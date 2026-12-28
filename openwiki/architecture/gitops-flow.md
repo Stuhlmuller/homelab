@@ -22,10 +22,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/modules/tailscale-access/main.tf
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-27T05:12:06.450Z" }
+generated: { by: "unknown", at: "2026-12-28T10:35:06.948Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T05:47:40.445Z
+    at: 2026-12-28T10:35:06.948Z
 ---
 
 # GitOps Flow
@@ -232,8 +232,8 @@ certificate validation and unrelated names. For the current set, inspect
 [resolver values](../../clusters/homelab/platform/tailnet-dns/values.yaml).
 Test private DNS and HTTPS before any further retirement.
 The `tailnet-dns` Terragrunt unit depends on Tailscale, Traefik and Image Updater.
-After the source handoff, the registration reenrolls the Codeberg proxy image
-selector with polling paused. Argo CD owns the
+Image Updater polls the Codeberg proxy with its scoped reader after the
+[DNS checks](../runbooks/tailnet-ingress.md) pass. Argo CD owns the
 stateless CoreDNS/k8s_gateway chart and configuration. Keep the Cloudflare Tunnel Deployment,
 old native catalog, credentials, and CI transport through their separate
 [ingress acceptance gates](../runbooks/tailnet-ingress.md). The cutover runbook

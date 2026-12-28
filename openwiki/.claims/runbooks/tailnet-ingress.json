@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:41d389b9ec5a8816091ecb196976e0371d7f9246b0b631e1dab32873dbf88f87",
+  "pageVersion": "sha256:b05a5c1dd53e469a8560c2cc96ec1b56ef3ea70765a13829d0b618170fa90452",
   "claims": [
     {
       "id": "claim_2f47141350cc4647a283d38719ccb3b4",
@@ -200,18 +200,18 @@
     },
     {
       "id": "claim_e2ed96204e6b4cfa8251b0160a582bbc",
-      "statement": "Tailnet DNS reenrolls its Codeberg proxy selector with polling paused and the scoped Codeberg pull reader. Its source handoff temporarily removes updater enrollment while retaining the Application.",
+      "statement": "Tailnet DNS enables polling of the k8s_gateway 1.12.1 Codeberg proxy image with its scoped reader.",
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L8-L16",
-          "version": "repo-lines-v1:sha256:5c7041bb32b2c9bbc42e7d8830c6c96487bffd4846e79a8583228cd3dcb9d160:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTA2NGZmZTEzYTY0ODYwZjAwMWIxNmI1OWM4NzQwMGVjMTViOWIyNTcwYjZjYmE0ZTc0YThlOGVhZmU0NDk1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmZiNDEwMzhmNTUwMmE0N2UyNTg2NDY1OGQ2NjIzY2E1MWQzMDU4NTRkMzc5YWQzNDdiMzk5YjY0MDNlODhkYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
+          "version": "repo-lines-v1:sha256:1866d78f0fc189cec5fa25b5a714d2ade9bb545a2de70e241f1ca6ccdaee3cc2:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTA2NGZmZTEzYTY0ODYwZjAwMWIxNmI1OWM4NzQwMGVjMTViOWIyNTcwYjZjYmE0ZTc0YThlOGVhZmU0NDk1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODNiMTI0MjljMDQ1ZGIyMDg0NGViYTI5MDk4ZWRhODg3OGIwZThlN2FhNzVkYmRhOGExZTQwNTNkMDdmZTFkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmZiNDEwMzhmNTUwMmE0N2UyNTg2NDY1OGQ2NjIzY2E1MWQzMDU4NTRkMzc5YWQzNDdiMzk5YjY0MDNlODhkYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjk2YjEyYWNhZmZmMTA5NGFhMDliOTdiY2UwYjU5NWE2YmEzODZiMWUxODY2MDkxM2YyNTE2MTRkZDhmZmViNyJ9"
         },
         {
           "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L169-L193",
           "version": "repo-lines-v1:sha256:6298579b8eb72e47a616a07d845f4e39f0782d3e95c5798f839e6b50b20bda9f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2ZGYxMGMzMzFhY2JkNzZlMmE4ZTFkMWQxYTYzNDE4NjU5YTBmYWY1ZDM5NmI5NzllOTI2YWZkODVkYjgyMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhYWY3MTU3MzQ2NTE4MTI4YWU1OGIzYjIwMTRkMmE3MTZkYzAxMjQ3ZWI1ZDAwOWE4MzcxODkyMzM4NmE2MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU3ZTczZGFjYjk1NGM5MTk4NTE0MjhkYzYyOWQyZGM3ZTAxYjI1NmYzYjNiODVhZWY5ZjJhMWYwMTU4YTgwMGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMWUyMTA4YTc1N2NkOTBiYjg4MTZlMDQxZGQwZWNhZTBiNjE5NDZlNzdiM2RiNmNiYWFjMWIwZDRlMTdlY2QifQ"
         },
         {
-          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/variables.tf#L120-L136",
+          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/variables.tf#L126-L142",
           "version": "repo-lines-v1:sha256:09a42dd1e01be1b6925d2d3755b089108e3b715f11b1f76613a22aa2fd728296:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkZjc0MGQ4NTdhMDEzMjIwYzYyMDBlN2QyYWI4ZjA0M2Y4ZWRjMjdmNmQ2ODRhMTBkMjMwYzM1NjM4MmQ4ODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjNWI0MDA0Zjg3MzM4N2QyNGRkZDRkNjdlOTU1NmY0ZTViOWQ3YzEyNGIzZmE5MTA3YmY0MzE5MDk0YWI0OGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmYzVkOGVjN2Q1M2E5MTkzMzI1NjYzZGMwZTdjYmZiZDgzZTg3ZGY3N2UxYzk2NmI2NjU3ZmU2NTc4NDBlMGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmNzM5YTA2YzFjYmIxMjQ0ZTMzNjNkMzhiY2Y5ZmE1MGNlODRmZWQzOTljMjE5M2EzYzdmMDhkNTk5MThiMmEifQ"
         }
       ]
@@ -311,6 +311,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T05:47:40.445Z"
+    "at": "2026-12-28T10:35:06.948Z"
   }
 }

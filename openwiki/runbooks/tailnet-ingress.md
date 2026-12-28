@@ -68,10 +68,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/variables.tf
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-27T19:43:00.042Z" }
+generated: { by: "unknown", at: "2026-12-28T10:35:06.948Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T05:47:40.445Z
+    at: 2026-12-28T10:35:06.948Z
 ---
 
 # Tailnet And App Ingress
@@ -564,8 +564,9 @@ go to public resolvers. The selected Gateway or Traefik route owns HTTPS.
 The `tailnet-dns` Application uses the `k8s-gateway:4.0.0` chart through
 Harbor’s Codeberg proxy. The resolver values select the digest-pinned
 `k8s_gateway:1.12.1` Linux amd64 manifest through the same proxy project.
-Keep polling paused until tag discovery and manifest reads each complete
-within the promotion service’s 20-second timeout. Verify private DNS with
+Image Updater polls this tag with the scoped Codeberg reader. During a source
+change, keep polling paused until tag discovery and manifest reads each
+complete within the promotion service’s 20-second timeout. Verify private DNS with
 the resolver labels required by the host firewall. For an isolated test,
 use an unmet readiness gate and confirm both Services exclude the test Pod
 from ready endpoints before querying it directly. Talos reaches
