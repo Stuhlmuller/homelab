@@ -29,6 +29,18 @@ spec:
   hostnames: [adventurelog.stinkyboi.com]
   rules:
     - matches:
+        - method: GET
+          path: {type: Exact, value: /}
+        - method: GET
+          path: {type: Exact, value: /signup}
+        - method: GET
+          path: {type: Exact, value: /signup/}
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            path: {type: ReplaceFullPath, replaceFullPath: /dashboard}
+            statusCode: 302
+    - matches:
         - path: {type: PathPrefix, value: /}
       timeouts: {request: 0s, backendRequest: 0s}
       backendRefs:
