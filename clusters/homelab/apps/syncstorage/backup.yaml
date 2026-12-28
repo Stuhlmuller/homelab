@@ -55,7 +55,7 @@ spec:
                   pg_dump -w --lock-wait-timeout=15s -Fc -f /scratch/database.dump "$PGUSER"
                   unset PGPASSWORD
                   export PGHOST=/scratch PGDATA=/scratch/db
-                  initdb -D "$PGDATA" -U "$PGUSER" --auth-local=trust --auth-host=reject >/dev/null
+                  initdb -c shared_buffers=16MB -D "$PGDATA" -U "$PGUSER" --auth-local=trust --auth-host=reject >/dev/null
                   pg_ctl -D "$PGDATA" -l /scratch/restore.log -o "-k /scratch -c listen_addresses='' -c shared_buffers=16MB" -w start
                   pg_restore -e --no-owner --no-privileges -d postgres /scratch/database.dump
                   test "$(psql -XAtq -v ON_ERROR_STOP=1 -d postgres -c 'SELECT 1 FROM nodes LIMIT 1')" = 1
@@ -66,7 +66,7 @@ spec:
                 capabilities:
                   drop: [ALL]
               resources:
-                requests: {cpu: 50m, memory: 640Mi}
+                requests: {cpu: 50m, memory: 160Mi}
                 limits: {cpu: "1", memory: 1536Mi}
               volumeMounts:
                 - name: scratch
