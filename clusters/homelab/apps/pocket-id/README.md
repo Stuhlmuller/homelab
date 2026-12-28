@@ -8,7 +8,12 @@ Reuse the existing groups and set their display names as follows. Keep the machi
 | Media Admin | `media-admins` | Radarr, Sonarr, Deluge, Prowlarr, Maintainerr, Seerr, Shelfmark and Calibre-Web |
 | User | `homelab-users` | Seerr, Shelfmark, Calibre-Web, Immich, Home Assistant, AFFiNE, openGym and Dawarich |
 
-Assign the existing administrator all three memberships and the non-admin only User.
+Open self-service signup grants only User through `SIGNUP_DEFAULT_USER_GROUP_IDS`.
+Only a Pocket ID administrator should add Media Admin or Admin.
+Explicit groups on an invitation or admin-created account replace the default,
+so include User when granting additional access at creation.
+Keep all three memberships on the existing administrator.
+If rebuilding without a database restore, update the User group ID in `server.yaml` before reopening signup.
 Media Admin alone does not grant access to personal apps.
 Keep Shelfmark administration restricted to Media Admin.
 Pocket ID controls sign-in. Check application privileges separately, including Harbor's existing read-only account.
