@@ -18,6 +18,7 @@
   "pinchflat": ["media-admins"],
   "plex": ["media-admins", "homelab-users"],
   "prowlarr": ["media-admins"],
+  "rackula": ["infrastructure-admins"],
   "radarr": ["media-admins"],
   "seerr": ["media-admins", "homelab-users"],
   "shelfmark": ["media-admins", "homelab-users"],

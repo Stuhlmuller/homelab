@@ -1,0 +1,67 @@
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  namespace: rackula
+  name: rackula-oidc
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  length: 48
+  digits: 10
+  symbols: 0
+  allowRepeat: true
+  noUpper: false
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  namespace: rackula
+  name: rackula-oidc
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: rackula-oidc
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: rackula-oidc
+---
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  namespace: rackula
+  name: rackula-session
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  length: 48
+  digits: 10
+  symbols: 0
+  allowRepeat: true
+  noUpper: false
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  namespace: rackula
+  name: rackula-session
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: rackula-session
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: rackula-session

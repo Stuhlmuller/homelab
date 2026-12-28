@@ -88,6 +88,8 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: opengym
     - server: https://kubernetes.default.svc
+      namespace: rackula
+    - server: https://kubernetes.default.svc
       namespace: nora
     - server: https://kubernetes.default.svc
       namespace: openwiki
