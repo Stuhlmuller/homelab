@@ -70,6 +70,10 @@ kube-state-metrics:
     requests:
       memory: 128Mi
 prometheusOperator:
+  thanosImage:
+    registry: harbor.stinkyboi.com
+    repository: proxy-dhi/thanos
+    tag: 0-debian13@sha256:4a110c38d1f85718e5b7e54369e088b06548fea860d2302775d376d8e6942ed7
   admissionWebhooks:
     patch:
       image:
