@@ -20,7 +20,8 @@ jobs:
     if: github.repository == 'Stuhlmuller/homelab' && github.ref == 'refs/heads/main' && github.event_name == 'push'
     name: Verify batch ${{ matrix.batch }}
     environment: homelab-production
-    runs-on: ubuntu-24.04
+    # Skopeo 1.13 on Ubuntu 24.04 drops OCI descriptor artifactType during index cloning.
+    runs-on: ubuntu-26.04
     timeout-minutes: 90
     defaults:
       run:
@@ -89,8 +90,29 @@ jobs:
           AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
         run: aws ssm get-parameter --region us-west-2 --name /homelab/harbor/mirror-robot-pull-password --with-decryption --query Parameter.Value --output text > "$RUNNER_TEMP/reader/password" 2>/dev/null
       - run: skopeo login --authfile "$RUNNER_TEMP/reader/auth.json" --username "robot\$mirror+pull" --password-stdin harbor.stinkyboi.com < "$RUNNER_TEMP/reader/password" >/dev/null 2>&1
-      - run: skopeo sync --src yaml --dest dir --src-authfile auth.json --all --preserve-digests --scoped sync.yaml images >/dev/null 2>&1
+      - id: transfer
+        run: skopeo sync --src yaml --dest dir --src-authfile auth.json --all --preserve-digests --scoped sync.yaml images >transfer.log 2>&1
         working-directory: ${{ runner.temp }}/reader
+      - name: Report only known transfer errors
+        if: failure() && steps.transfer.outcome == 'failure'
+        working-directory: ${{ runner.temp }}/reader
+        run: >-
+          grep -aFo
+          -e 'Manifest list must be converted'
+          -e 'Instructed to preserve digests'
+          -e 'digest mismatch'
+          -e 'manifest unknown'
+          -e 'blob unknown'
+          -e 'unauthorized'
+          -e 'no space left on device'
+          -e 'unexpected EOF'
+          -e 'connection reset by peer'
+          -e 'i/o timeout'
+          -e 'context deadline exceeded'
+          -e 'Bad Gateway'
+          -e 'Service Unavailable'
+          -e 'Gateway Timeout'
+          transfer.log
       - run: sha256sum --check --strict --quiet expected.sha256
         working-directory: ${{ runner.temp }}/reader
       - if: always() && steps.tailnet.outcome != 'skipped'

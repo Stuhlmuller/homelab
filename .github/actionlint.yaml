@@ -2,6 +2,8 @@ self-hosted-runner:
   labels:
     - cordium
     - cordium-canary
+    # GitHub-hosted label introduced after the pinned actionlint release.
+    - ubuntu-26.04
 
 # actionlint v1.7.12 predates GitHub's queue: max; repository checks pin the protected workflows.
 paths:
