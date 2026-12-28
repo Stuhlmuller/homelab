@@ -87,6 +87,9 @@ def main():
             "DELUGE_HOST": "deluge.media.svc.cluster.local",
             "DELUGE_PORT": "8112",
             "DELUGE_PASSWORD": deluge_password,
+            # Start at Deluge's final path so completion cannot race the import.
+            "DELUGE_SEPARATE_DOWNLOAD_DIRS": False,
+            "DELUGE_DOWNLOAD_DIR": "/downloads/complete",
             "PROWLARR_TORRENT_ACTION": "keep",
         },
     )
