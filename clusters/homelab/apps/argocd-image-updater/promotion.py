@@ -145,6 +145,13 @@ def verified(data, digest):
         raise ValueError("manifest digest mismatch")
 
 
+def single_image(pod, name, prefix):
+    (container,) = pod["containers"]
+    if container["name"] != name or not container["image"].startswith(prefix):
+        raise ValueError("unexpected workload container")
+    return container["image"].removeprefix(prefix)
+
+
 def current_images(repository, targets):
     """Check live Pods and overrides, including zero-replica Kustomize apps."""
     prefix = HARBOR + "/" + repository + ":"
@@ -167,10 +174,7 @@ def current_images(repository, targets):
                 namespace, job = ARCHIVES[RESTIC]
                 cron = kubernetes(f"/apis/batch/v1/namespaces/{namespace}/cronjobs/{job}")
                 pod = cron["spec"]["jobTemplate"]["spec"]["template"]["spec"]
-                (backup,) = pod["containers"]
-                if backup["name"] != "backup" or not backup["image"].startswith(prefix):
-                    raise ValueError("unexpected SyncStorage backup container")
-                active.append(backup["image"].removeprefix(prefix))
+                active.append(single_image(pod, "backup", prefix))
             for override in source["kustomize"].get("images", []):
                 if override.startswith(prefix.removesuffix(":") + "="):
                     target = override.partition("=")[2]
@@ -178,6 +182,14 @@ def current_images(repository, targets):
                         raise ValueError("unexpected override repository")
                     yield target.removeprefix(prefix)
         else:
+            if (
+                force
+                and name == "agentbox-local-path-provisioner"
+                and repository == "proxy-dockerhub/rancher/local-path-provisioner"
+            ):
+                deployment = kubernetes(f"/apis/apps/v1/namespaces/agentbox-storage/deployments/{name}")
+                pod = deployment["spec"]["template"]["spec"]
+                active.append(single_image(pod, "local-path-provisioner", prefix))
             key = renderer["helm"]["tag"]
             for param in source["helm"].get("parameters", []):
                 if param["name"] == key:
