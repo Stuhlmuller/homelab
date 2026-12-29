@@ -51,3 +51,10 @@ patches:
                 - key: kubernetes.io/hostname
                   operator: NotIn
                   values: [zimaboard-1]
+      - op: add
+        path: /spec/provider/kubernetes/envoyDeployment/strategy
+        value:
+          type: RollingUpdate
+          rollingUpdate:
+            maxSurge: 0
+            maxUnavailable: 1

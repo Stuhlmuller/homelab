@@ -40,6 +40,7 @@ test_messaging_proxies_leave_local_storage_node_available if {
 	every name in {"element", "matrix"} {
 		deployment := tailnet_envoy_deployment(name).envoyDeployment
 		deployment.container.resources.requests == {"cpu": "50m", "memory": "32Mi"}
+		deployment.strategy.rollingUpdate == {"maxSurge": 0, "maxUnavailable": 1}
 		affinity := deployment.pod.affinity.nodeAffinity
 		affinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[0].matchExpressions[0] == {
 			"key": "kubernetes.io/hostname",

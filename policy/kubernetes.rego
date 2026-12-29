@@ -471,7 +471,13 @@ reviewed_tailnet_proxy(name, route) if {
 	}}
 }
 
-tailnet_envoy_deployment(name) := {"envoyDeployment": {
+tailnet_envoy_deployment(name) := object.union(tailnet_envoy_resources(name), {"envoyDeployment": {
+	"strategy": {"type": "RollingUpdate", "rollingUpdate": {"maxSurge": 0, "maxUnavailable": 1}},
+}}) if {
+	name in {"element", "matrix"}
+} else := tailnet_envoy_resources(name)
+
+tailnet_envoy_resources(name) := {"envoyDeployment": {
 	"pod": pod,
 	"container": {"resources": {"requests": requests}},
 }} if {
