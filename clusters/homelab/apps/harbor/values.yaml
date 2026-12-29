@@ -254,6 +254,10 @@ trivy:
   javaDBRepository:
     - ghcr.io/aquasecurity/trivy-java-db:1
   offlineScan: true
+  # Disable check.trivy.dev requests while retaining both database updates.
+  extraEnvVars:
+    - {name: TRIVY_DISABLE_TELEMETRY, value: "true"}
+    - {name: TRIVY_SKIP_VERSION_CHECK, value: "true"}
   enabled: true
   image:
     repository: harbor.stinkyboi.com/proxy-dhi/harbor-trivy-adapter

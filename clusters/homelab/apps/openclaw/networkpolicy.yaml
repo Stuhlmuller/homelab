@@ -102,3 +102,19 @@ spec:
         - ports: [{port: "443", protocol: TCP}]
           serverNames:
             - en.wikipedia.org
+    # Bind each external fetch to its own DNS name and TLS server name.
+    - toFQDNs:
+        - matchName: cdn.discordapp.com
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+          serverNames: [cdn.discordapp.com]
+    - toFQDNs:
+        - matchName: raw.githubusercontent.com
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+          serverNames: [raw.githubusercontent.com]
+    - toFQDNs:
+        - matchName: api.weather.gov
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+          serverNames: [api.weather.gov]
