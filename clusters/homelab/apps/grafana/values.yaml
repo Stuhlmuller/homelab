@@ -341,28 +341,12 @@ alerting:
                     type: prometheus
                     uid: prometheus
                   editorMode: code
-                  # Match actual running container IDs to completed scans. Keep
-                  # zero scans so total telemetry loss still triggers NoData.
+                  # Scan gaps and collector failures have separate Prometheus alerts.
                   expr: |
-                    sum by (namespace) (
-                      max by (namespace, digest) (
-                        label_replace(
-                          (
-                            kube_pod_container_info
-                            and on (namespace, uid, container) (kube_pod_container_status_running == 1)
-                          ) or (
-                            kube_pod_init_container_info
-                            and on (namespace, uid, container) (kube_pod_init_container_status_running == 1)
-                          ),
-                          "digest", "$1", "image_id", ".*(sha256:[0-9a-f]{64})"
-                        )
-                      )
-                      * on (digest) group_left
-                      max by (digest) (harbor_image_critical_vulnerabilities)
-                    )
+                    sum by (namespace) (namespace_digest:harbor_critical_unresolved:bool)
                   instant: true
                   intervalMs: 1000
-                  legendFormat: Harbor critical CVEs
+                  legendFormat: Running images with unresolved critical findings
                   maxDataPoints: 43200
                   range: false
                   refId: A
@@ -409,12 +393,12 @@ alerting:
                   maxDataPoints: 43200
                   refId: C
                   type: threshold
-            noDataState: Alerting
-            execErrState: Alerting
+            noDataState: KeepLast
+            execErrState: KeepLast
             for: 5m
             annotations:
-              summary: Harbor reports critical vulnerabilities in a running image.
-              description: Check the running container image IDs in the affected namespace against Harbor Linux amd64 scans. Each image digest counts once per namespace.
+              summary: A running image has unresolved critical Harbor findings.
+              description: The value counts affected running digests in this namespace. Check the latest successful Linux amd64 reports and scan coverage before assuming a finding is current.
               runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/harbor-oci.md#image-scanning
             labels:
               severity: critical

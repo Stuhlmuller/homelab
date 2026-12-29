@@ -80,21 +80,45 @@ spec:
               successful report for 25 minutes. Triage Harbor scan jobs and
               backfill; this signal reports coverage, not CVE severity.
             runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/harbor-oci.md#scan-observability
+        # Match the live workload set before carrying any decision forward.
+        - record: namespace_digest:harbor_running_image:info
+          expr: |
+            max by (namespace, digest) (
+              label_replace(
+                (
+                  kube_pod_container_info
+                  and on (namespace, uid, container) (kube_pod_container_status_running == 1)
+                ) or (
+                  kube_pod_init_container_info
+                  and on (namespace, uid, container) (kube_pod_init_container_status_running == 1)
+                ),
+                "digest", "$1", "image_id", ".*(sha256:[0-9a-f]{64})"
+              )
+            )
+        # Normalize exporter labels before looking back so a newer clean
+        # report wins across Pod replacements. Never take a maximum over time.
+        - record: namespace_digest:harbor_critical_unresolved:bool
+          expr: |
+            (
+              namespace_digest:harbor_running_image:info
+              * on (digest) group_left()
+              (
+                last_over_time((
+                  max by (digest) (harbor_image_critical_vulnerabilities)
+                )[4h:1m]) > bool 0
+              )
+            )
+            or on (namespace, digest)
+            (
+              # After scan expiry retain only an existing open finding.
+              # An explicit zero above or a stopped image clears it.
+              (namespace_digest:harbor_critical_unresolved:bool == 1)
+              and on (namespace, digest) namespace_digest:harbor_running_image:info
+            )
         - alert: HarborRunningImageScanMissing
           expr: |
             count by (namespace) (
-              max by (namespace, digest) (
-                label_replace(
-                  (
-                    kube_pod_container_info
-                    and on (namespace, uid, container) (kube_pod_container_status_running == 1)
-                  ) or (
-                    kube_pod_init_container_info
-                    and on (namespace, uid, container) (kube_pod_init_container_status_running == 1)
-                  ),
-                  "digest", "$1", "image_id", ".*(sha256:[0-9a-f]{64})"
-                )
-              )
+              namespace_digest:harbor_running_image:info
               unless on (digest) harbor_image_critical_vulnerabilities
             )
             and on () (time() - max(harbor_vulnerability_collector_last_successful_timestamp_seconds) <= 660)

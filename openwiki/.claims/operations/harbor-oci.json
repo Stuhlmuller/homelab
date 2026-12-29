@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d19a1748dcb2706ece894c4000cc09ffa6a2ccdfa4b0dca8ebcf84c1255c2ab3",
+  "pageVersion": "sha256:336f5473077ca1c5e968587fe47c6f9ff2f665b428496b806e97f08b5f624766",
   "claims": [
     {
       "id": "claim_0a59e498ea474869b56bee24c9a1f386",
@@ -167,7 +167,7 @@
           "version": "repo-lines-v1:sha256:c2ca7d070b65a73538248ef95536f05574a0b08d8b0eb1146fd375acaa8410ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZmNzI4YTdhOTY4YWZkNjUxNjQ5YTA4ZmE1NzZiN2MwMDgyYzhiZjQ4ZjVkNTE5MWFlMzAxODUzMjU5ZWMwMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTU2M2UzZTVjNWJlZjczOWViMjc1YmEwN2RlNTQ4ODM1Nzg4MTAyMDdhMDg2MGU4YmJiMjllYzljZDJlZDkyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2FhY2NjZDU3MDU0NTkyMGQ1ODk1YzE5NzJkYWM5YTQ3MmFjOGY1MzRhNzIwOWQwNTE2ZWM3ZDFkZTExZGFhZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L144-L145",
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L148-L149",
           "version": "repo-lines-v1:sha256:2f130029728d8bea6b44863042e9670b468ddcfc8f6db70838f8323ec1bd9dcb:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTlkZjAyOWZkMzc0NzQ1ODY0ZGIwODk0MzVjN2JkMTliZjQ4Zjk1MWVmN2EzODFmYzA5N2M2MjI2OWVjYWJjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjRlNzAyZTZkODBjMjYzMDJkMWI5Mjk2YWI4ZDhiZjExZmQ3MDNiNjdiNmVhMTYxYTJlNmEzYTc5MjdmYjRjOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWUzNDBkNDk0Mjc2ZWMxM2Q2Mzc3NzJjZmMzMGIwMzNkZDcwMzM1YjhlYTE2YjFkNzAwYjMxNWJiYzA5OThhNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjQ1NTgwNTdkMGU0ZmYzYTg2MDQ2M2Y4NGQ3NWQ0OTMzZDQwYjExYzI0YTRjOWNjOGUxYWY0MTcwNmQ3Zjg5YSJ9"
         },
         {
@@ -291,11 +291,11 @@
           "version": "repo-lines-v1:sha256:95ca95f01ba1e2a2b05e31235cbfd7bd74370c5809bc146611f8b0a66f7ff883:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q4YTI1NTdkYjkwYjYwMDFmZjkwMDM3YjkzOTU5YTA1MDFiNzNiN2EzN2VkMzdkMzk0MzIzYmVlMDI0OWMxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2YwYjEyZmYxOWQwM2FiYzU2YTI4ZDk3OGRlZDg1Y2I3YjZkNjk2NmNlZTk4NjhmNDE0NTBlODQ0YWE4OTgxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGU5N2I5MmU3MjFhMTZkYTBlNWVjNWQxMThjMzhjYjcwNDE5ZmEzYTAxYmJjZWMyMWZmMzA0ODg4NTRkMGM4NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTc3NWYyNGMwZmM0ZjhiNjMzYWQxMDJlM2FhNTVjZjgxMjIzNmQzZGRmNGI2ODVmYjBiYjE5ZTQ5Y2RiYTFiMSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/harbor/values.yaml#L258-L261",
+          "resource": "repo://clusters/homelab/apps/harbor/values.yaml#L262-L265",
           "version": "repo-lines-v1:sha256:a4193c04eae614644e65ea893907146432556b743af51e0ca1db9bca50049b3b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q4YTI1NTdkYjkwYjYwMDFmZjkwMDM3YjkzOTU5YTA1MDFiNzNiN2EzN2VkMzdkMzk0MzIzYmVlMDI0OWMxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDRjNDc2NzBkNjY0YWI0MzRiYjc0OTkwYmQxMTk1ZmUwNTgxMGIwM2Y4M2E0ZjY1NDBiZDU3MGZlODA2Y2RlNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjZmNGE5MDE3YTkzZTEzZDU5ZmM1NGVjYTQ5ODc1OWY3MDY3Mzc4N2M1NmQ0MDlhZDZlNzM1YWRlYjIyODdiZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmFiOTdjZDNhZDRjMGI3ZTg5ZWJiOGJlMGFjNzJlZDQxZTNhMzM4NGJlYjkwYzAyOTY5OGQ5ODM2N2RjZGVmYSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/harbor/values.yaml#L284-L287",
+          "resource": "repo://clusters/homelab/apps/harbor/values.yaml#L288-L291",
           "version": "repo-lines-v1:sha256:2c9cd00b19d0148cdaba937e8bb405c3d1062a66b9a757ba9365d84258a31903:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q4YTI1NTdkYjkwYjYwMDFmZjkwMDM3YjkzOTU5YTA1MDFiNzNiN2EzN2VkMzdkMzk0MzIzYmVlMDI0OWMxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDk3ZDU4ZDRlZjY5ZGI4ODBkZjZkZjg2NDE0MjkzNjUzMjkyMTRlZjE5OWI0Mzc2MjJmYzA1MDdjYjM0YTllYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWExMjJlNjRhZmE0NGRjMzgyNzkwM2M0ZDU3ZGMwY2QzMGJkNDM5NDE3Y2FhYjFkNDU4ODQzYjQ2ZjNjNWVhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzE5OTQxOTUxYjNhOGNmNGQzOTVjZWJkY2NiYzEwZjk4MWFhYWYxOGRhYWFjYTYyNTE0NWU5MzZlZmNiZGJiNCJ9"
         },
         {
@@ -331,10 +331,40 @@
           "version": "repo-lines-v1:sha256:35aa44ebada578edbdc5b1340e611f4d736f90b34ae54580b82e76ceeb7eb8e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5ODZlODEzN2E3ZTExZmE1ZGJmODc0Y2Q4ZWU5MWRlOGYyZjk4NjI3ZmZjMDdkOTg5YTY0ZmViNGFmMjY2MTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzZmM5NzIwMzk0YWM0ZTk4ZjQ1ZmYxYzc3NzA1ZWMzZDM4MWQ4MmZlM2ViZmVmYTIzOWRmNjY0MzBlYjQ5MmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjZmIwNTQzOWY3MzcyODUzZGY0YTRjMGNjZTdlMzAzZGVjNGQ2OTQzYjY5MTMxYmY2MDg1Mjk1ZDlhNjdmOTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_066c0d6b4f484ef190c9e470323678e2",
+      "statement": "Prometheus uses four hours of successful report samples and preserves an unresolved critical finding for a still-running digest after sample expiry until a clean report or removal.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/prometheus/harbor-scan-health-prometheusrules.yaml#L83-L117",
+          "version": "repo-lines-v1:sha256:b5d8b81940e38c7a9c39baf5fe3acbdae037865c285aff6c65b5eb16d03e2fe1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZGQwN2E1YjVkYWRlYmZkMWE5ZTFhNzU5NzM3MDEzMzEyZjI4NzhjMGFjNTk1NmM4OGMyOTM0M2FlZDQ1YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MDMyZTk2NGQwOTMyMzUxZTVkMTg1MjY5MjgxYjE3MWEzYTA5YjA4YjI4NmU2NjFlYTQ3MDMyM2M4MmViNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxZGQyYjZlMGRjNmVlZGRjZGNiMDdlMGJjYmNjNWM4NDRiMTBiMTBhYTNhODhjNjdmZWEzNzY2YzAzNjAwNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU5MTViNjNmMDI2YWFlZDYyM2IwMDZkZjAwYWI4YmMzODc3NTM5MDY1ZWY4MjgyMjM1ZjZiNGY2NTRiYjE2ZWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fc2abdac223d43b884e5cb4892b0a439",
+      "statement": "Grafana counts affected running digests per namespace and keeps its previous alert state when queries fail or return no data.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/grafana/values.yaml#L330-L402",
+          "version": "repo-lines-v1:sha256:6e4f724922e85d46b768ff082afc2c73aaf6d458f7eca4b465a0bc26ed40a43e:eyJzZWxlY3RlZExpbmVDb3VudCI6NzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyMWFkZGZhZmExMDllYmViOTNlOGI2YjI2NjEyNDhhODM0OTFlYjE0NzNhYzkxYTc4NDJhYWYwNDc2MjdlOTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllOTRkM2Q1NGYyMzdhNzc0NzllYjMwNDllNmEwZDliYTRjOGQ0MmRiZDgyMWFkNmJlMTc3YWMyMzhlZjViNGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkNTg4MGUwZjc4Yzc5ZmI4NmQ5M2I3YTRlODI2ZmUxNzNkZDQxMGE4NGQzZDIzOWFhNDMzMzEyNmFhMThkOWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxNzVhMDQ2NmU4NzlhMjQxN2I1OGU4YTUzNDg1NGY4ZmQwMTYwOGVkZjljZDkyNDgyOWNmMDQ1ZWI3YzY2YTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c9246469fc9a4dad8abdf6feffb0a33f",
+      "statement": "The running-image coverage warning checks live scan reports independently of retained findings.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/prometheus/harbor-scan-health-prometheusrules.yaml#L118-L133",
+          "version": "repo-lines-v1:sha256:41ee552e026fba1083a763a0571f08496e0b8db5340f68be157533a9809e9cc5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmNjczYTgyY2UyMWQxNGU0ODkyYmRiMzVkN2EzZjRlYTkzOGM1YTgzMWJiYTc5OWY2NTYwOWJkMmVmYjg2NTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3Mzg0YjJmY2FmODU0ZGM0ZjQyMmNiNTZkMTFlOGZmMTI3MTJlMzJhNjM3OGQwMjBjNjFkNWE5Y2I5OGM2NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiMWQ5YzlmNDc3NDI3YWEzYzliNjRmZmNhN2VkMmIzOTk2ODA5YmU5NGY5MTk5NDJiYmZhODk1OGY4ZDFlZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxYmJjYjkxZDc0Njg0NzUwY2ExNDMxN2RlMjI2Y2I4YWU3MGMyMzQ1YmI5MzM2MDUwNjNmZTE2NGQxZDg4OWEifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-29T01:47:17.784Z"
+    "at": "2026-12-29T02:03:41.024Z"
   }
 }

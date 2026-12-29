@@ -1,0 +1,61 @@
+rule_files: [harbor-scan-health.yaml]
+evaluation_interval: 1m
+tests:
+  - name: A rescan preserves findings, while raw scan coverage still warns
+    interval: 1m
+    input_series:
+      - series: 'kube_pod_container_info{namespace="app",uid="a",container="web",image_id="example/app@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}'
+        values: '1x250'
+      - series: 'kube_pod_container_status_running{namespace="app",uid="a",container="web"}'
+        values: '1x250'
+      - series: 'kube_pod_init_container_info{namespace="app",uid="b",container="init",image_id="sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}'
+        values: '1x250'
+      - series: 'kube_pod_init_container_status_running{namespace="app",uid="b",container="init"}'
+        values: '1x250'
+      - series: 'harbor_image_critical_vulnerabilities{pod="old",digest="sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}'
+        values: '6 stale'
+      - series: 'harbor_image_critical_vulnerabilities{pod="new",digest="sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}'
+        values: '_x245 0 stale'
+      - series: 'harbor_vulnerability_collector_last_successful_timestamp_seconds'
+        values: '1+60x250'
+    promql_expr_test:
+      - expr: sum by (namespace) (namespace_digest:harbor_critical_unresolved:bool)
+        eval_time: 30m
+        exp_samples:
+          - {labels: '{namespace="app"}', value: 1}
+      - expr: count by (namespace) (ALERTS{alertname="HarborRunningImageScanMissing",alertstate="firing"})
+        eval_time: 30m
+        exp_samples:
+          - {labels: '{namespace="app"}', value: 1}
+      - expr: sum by (namespace) (namespace_digest:harbor_critical_unresolved:bool)
+        eval_time: 244m
+        exp_samples:
+          - {labels: '{namespace="app"}', value: 1}
+      - expr: sum by (namespace) (namespace_digest:harbor_critical_unresolved:bool)
+        eval_time: 246m
+        exp_samples:
+          - {labels: '{namespace="app"}', value: 0}
+  - name: Only running digests with evidence can have open findings
+    interval: 1m
+    input_series:
+      - series: 'kube_pod_init_container_info{namespace="job",uid="a",container="init",image_id="sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}'
+        values: '1x250'
+      - series: 'kube_pod_init_container_status_running{namespace="job",uid="a",container="init"}'
+        values: '1x20 0x225 1x3'
+      - series: 'harbor_image_critical_vulnerabilities{digest="sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}'
+        values: '3 stale'
+    promql_expr_test:
+      - expr: sum by (namespace) (namespace_digest:harbor_critical_unresolved:bool)
+        eval_time: 15m
+        exp_samples:
+          - {labels: '{namespace="job"}', value: 1}
+      - expr: count(ALERTS{alertname="HarborScanCollectorStale",alertstate="firing"})
+        eval_time: 15m
+        exp_samples:
+          - {labels: '{}', value: 1}
+      - expr: namespace_digest:harbor_critical_unresolved:bool
+        eval_time: 21m
+        exp_samples: []
+      - expr: namespace_digest:harbor_critical_unresolved:bool
+        eval_time: 248m
+        exp_samples: []
