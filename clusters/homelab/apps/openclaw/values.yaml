@@ -74,6 +74,9 @@ controllers:
             # Initialize only the hostPath root; runtime verification runs as UID 1000.
             chown 1000:1000 /openclaw-runtime-volume
             chmod 700 /openclaw-runtime-volume
+            # Matrix keeps a SQLite database and its owner guard under the same root.
+            chown 1000:1000 /openclaw-matrix
+            chmod 700 /openclaw-matrix
         resources:
           requests:
             cpu: 500m
@@ -673,6 +676,18 @@ persistence:
         app:
           - path: /runtime-volume
             readOnly: true
+  runtime-matrix:
+    enabled: true
+    type: persistentVolumeClaim
+    existingClaim: openclaw-runtime-matrix-local
+    advancedMounts:
+      openclaw:
+        00-operator-toolbox:
+          - path: /openclaw-matrix
+        bootstrap-config:
+          - path: /data/openclaw/matrix
+        app:
+          - path: /data/openclaw/matrix
   runtime-database:
     enabled: true
     type: persistentVolumeClaim

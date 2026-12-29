@@ -113,3 +113,38 @@ spec:
   persistentVolumeReclaimPolicy: Retain
   storageClassName: openclaw-runtime-local
   volumeMode: Filesystem
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: openclaw-runtime-matrix-local
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+    argocd.argoproj.io/sync-wave: "-2"
+  labels:
+    app.kubernetes.io/name: openclaw
+    app.kubernetes.io/part-of: homelab-ai
+    homelab.stuhlmuller.dev/storage-backend: talos-ephemeral-local
+spec:
+  accessModes:
+    - ReadWriteOnce
+  capacity:
+    storage: 512Mi
+  claimRef:
+    name: openclaw-runtime-matrix-local
+    namespace: ai
+  hostPath:
+    # Direct hostPath mounts avoid kubelet-namespace subPath resolution on Talos.
+    path: /var/lib/openclaw-runtime/runtime/matrix
+    type: DirectoryOrCreate
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - zimaboard-1
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: openclaw-runtime-local
+  volumeMode: Filesystem

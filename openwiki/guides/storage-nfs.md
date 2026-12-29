@@ -32,6 +32,8 @@ sources:
     resource: repo://clusters/homelab/apps/media-postgres/verify-restore.sh
   - id: openwiki-source-96ea6d2065ec7eb8d95f3ffc
     resource: repo://clusters/homelab/apps/n8n-postgres/pvc.yaml
+  - id: openwiki-source-c96446cc3f9fca597f351531
+    resource: repo://clusters/homelab/apps/openclaw/assistant/runtime-storage.py
   - id: openwiki-source-00d374aa17b82a33b8b28024
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
@@ -52,10 +54,10 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/backup-ownership.yaml
   - id: openwiki-source-b8e8b7405b7234a1ce62dc56
     resource: repo://clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml
-generated: { by: "codex", at: "2026-12-27T08:27:22.010Z" }
+generated: { by: "codex", at: "2026-12-29T06:22:20.961Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T19:04:40.234Z
+    at: 2026-12-29T06:22:20.961Z
 ---
 
 # NFS Storage
@@ -604,7 +606,7 @@ A backup on the same NAS does not protect against loss of the NAS.
 | [DevLake](../workloads/inventory.md#devlake-delivery-metrics) MySQL | `acer` | Schema creation stalled on NFS. The original NFS claim has no production history. Before an upgrade, verify an isolated restore of both schemas with the matching encrypted Secret. There is no scheduled dump. |
 | Bazarr configuration | `zimaboard-0` | Treat the SQLite claim as live even between backup Jobs. Repeat the [stopped-state comparison](#paused-media-backup-recovery) against a fresh archive before moving it. |
 | Deluge configuration | `zimaboard-0` | Verify restored torrent and session state with the original writer stopped. Check the VPN and kill switch on the destination before resuming transfers. |
-| [OpenClaw runtime](../operations/openclaw-personal-assistant.md) | `zimaboard-1` | Fence the gateway and its init containers before copying the runtime, shared state and agent claims. Test SQLite recovery together with the matching NAS configuration. |
+| [OpenClaw runtime](../operations/openclaw-personal-assistant.md) | `zimaboard-1` | Fence the gateway and its init containers before copying the runtime, shared state, Matrix device and agent claims. Test SQLite recovery together with the matching NAS configuration. |
 | [AgentBox pilot workspace](agentbox-pilot.md) | `acer` | Verify isolated restore, ownership and private file modes before moving the workspace. Keep the separate data claim intact. |
 
 Join local and hostPath PVs to running and starting Pods and unsuspended
@@ -1284,7 +1286,7 @@ coverage and identifies retained recovery data for retired workloads.
 | radarr | `radarr-config-qnap` `active/`, PostgreSQL app/log databases, movies and downloads | `nfs-default` config and archive claims, local `media-postgres`, and static `/media` PVs | Nightly verified config archive on `radarr-config` with 14-day retention and PostgreSQL logical dump. `/media` needs separate backup coverage | Restore to `radarr-config-qnap` using the [config recovery procedure](#radarr-and-sonarr-configuration-recovery) | Preserve the current config and retained `radarr-config-local` for recovery |
 | sonarr | `sonarr-config-qnap` `active/`, PostgreSQL app/log databases, TV and downloads | `nfs-default` config and archive claims, local `media-postgres`, and static `/media` PVs | Nightly verified config archive on `sonarr-config` with 14-day retention and PostgreSQL logical dump. `/media` needs separate backup coverage | Restore to `sonarr-config-qnap` using the [config recovery procedure](#radarr-and-sonarr-configuration-recovery) | Preserve the current config and retained `sonarr-config-local` for recovery |
 | litellm | Native PostgreSQL caller-key and encrypted provider state, Git-managed routing, and SSM-backed bootstrap credentials | Dedicated `litellm-postgres` StatefulSet claim on `qnap-nfs41-retain` | Cover PostgreSQL and keep the current master and database credentials in their private store | Restore the full database under the [credential recovery contract](secrets-aws-ssm.md#litellm-native-key-and-provider-recovery) and verify caller authorization before reopening the gateway | Preserve the data claim and credentials |
-| [OpenClaw](../operations/openclaw-personal-assistant.md) | NAS configuration and workspace plus local runtime, shared state and per-agent SQLite/Codex state | Three retained static claims share the same `zimaboard-1` host storage. Retained NAS claims hold workspace, snapshots and archive staging | Runtime capture runs daily. Retain the verified versioned off-NAS retirement archive | Verify and restore the exact archive into isolated scratch with original writers fenced. The [compatible offline boot](../evidence/openclaw-enterprise-acceptance.md) is still unproven | Preserve all original claims, archive versions and private credentials |
+| [OpenClaw](../operations/openclaw-personal-assistant.md) | NAS configuration and workspace plus local runtime, shared state and per-agent SQLite/Codex state | Four retained static claims, including Matrix device state, share the same `zimaboard-1` host storage. Retained NAS claims hold workspace, snapshots and archive staging | Runtime capture runs daily and excludes the Matrix device. Retain the verified versioned off-NAS retirement archive | Verify and restore the exact archive into isolated scratch with original writers fenced. The [compatible offline boot](../evidence/openclaw-enterprise-acceptance.md) is still unproven | Preserve all original claims, archive versions and private credentials |
 | n8n-postgres | n8n workflows, users, credentials metadata, and execution history | `qnap-nfs41-retain` | NFS backup plus PostgreSQL logical dump before upgrades | Restore PostgreSQL PVC or logical dump before n8n app sync | Preserve PVC unless intentionally rebuilding from exports |
 | n8n | instance config, encryption-key settings, and file-backed runtime data | `nfs-default` | NFS backup plus workflow export when available | Restore n8n PVC and n8n-postgres before app sync | Snapshot first, preserve PVC |
 
