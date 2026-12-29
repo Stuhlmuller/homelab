@@ -32,10 +32,10 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
   - id: openwiki-source-1c737fbc1fe673a07dcb4b73
     resource: repo://clusters/homelab/platform/storage/openclaw-runtime.yaml
-generated: { by: "codex", at: "2026-12-29T06:22:20.961Z" }
+generated: { by: "codex", at: "2026-12-29T06:27:48.738Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T06:22:20.961Z
+    at: 2026-12-29T06:27:48.738Z
 ---
 
 # OpenClaw personal assistant
@@ -163,14 +163,17 @@ Keep the server name stable because it is part of every user ID.
    restricted and close the temporary registration window even on failure.
 3. Use the [Synapse registration API](https://element-hq.github.io/synapse/latest/admin_api/register_api.html)
    over loopback inside the server Pod with the generated registration key.
-   Create a non-admin `openclaw` account with a random password and retain
+   Create a non-admin `openclaw-dm` account with a random password and retain
    only its device access token. Write it directly to the shared SecureString
    `/homelab/openclaw/matrix-access-token` without logging the response.
    Refresh `ai/openclaw-matrix` using the [manual sync procedure](../guides/secrets-aws-ssm.md#manual-synchronization)
    and confirm the Secret is current. Deploy the matching Matrix plugin and
    import the device token into bootstrap and the gateway in one rollout.
 4. Check `openclaw channels status --probe` and `openclaw matrix verify status`.
-   Send an encrypted DM to `@openclaw:matrix.stinkyboi.com`. Check the full
+   Confirm the projected token identifies the intended bot and device.
+   Check that its public keys have reached Synapse, its local SQLite database
+   exists and sync continues past the first health check.
+   Send an encrypted DM to `@openclaw-dm:matrix.stinkyboi.com`. Check the full
    sender ID with `openclaw pairing list matrix` before running
    `openclaw pairing approve matrix CODE`. Verify a reply, a silent group
    mention and continued Discord operation.
@@ -184,6 +187,11 @@ invites before room classification on the private server. Group turns and
 join introductions stay disabled. Only this account opts into a private
 homeserver URL over mesh mTLS. To disable it, revoke the device token,
 restore the placeholder, refresh the Secret and roll OpenClaw.
+
+When the bot is ready, sign in to Element on the tailnet with Pocket ID.
+Start an encrypted one-to-one conversation with `@openclaw-dm:matrix.stinkyboi.com`.
+Send a greeting to request pairing. Confirm the Matrix ID and pairing code
+with the operator over a trusted channel. Keep recovery keys private.
 
 The Matrix plugin keeps its account database and owner guard together under
 `/data/openclaw/matrix` on a [retained local mount](../../clusters/homelab/apps/openclaw/values.yaml).
