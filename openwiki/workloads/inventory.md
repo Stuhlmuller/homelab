@@ -160,10 +160,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-29T04:19:17.046Z" }
+generated: { by: "codex", at: "2026-12-29T04:25:01.173Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T04:19:17.046Z
+    at: 2026-12-29T04:25:01.173Z
 ---
 
 # Workload Inventory
@@ -1081,7 +1081,7 @@ At 11:12 UTC the [Grafana backup CronJob](../../clusters/homelab/apps/grafana/ba
 reads SQLite through the online backup API into a 256 MiB disk-backed
 `emptyDir` on `acer`. A memory-backed copy previously required a 192 MiB
 request that could prevent scheduling on the only node with the database.
-Each sequential stage requests 64 MiB memory and 288 MiB ephemeral storage.
+Each sequential stage requests 24 MiB memory and 288 MiB ephemeral storage.
 For a pending Pod, check allocatable capacity against requests including
 restartable init containers, and check for another exclusive batch Pod.
 

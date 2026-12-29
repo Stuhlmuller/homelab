@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b5f19d856819e51ccc93749be6ba7fc4c9f398edce57c1570d42c429321fe40a",
+  "pageVersion": "sha256:3cd0378d09db5a8935531d2870340f2c4d86784d841a31f5285858189bf2cf7e",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -787,17 +787,17 @@
       ]
     },
     {
-      "id": "claim_b5171133a71a44be85a567677cb73fe8",
-      "statement": "Grafana backup capture and publication share a 256 MiB disk-backed scratch volume and each request 64 MiB memory and 288 MiB ephemeral storage.",
+      "id": "claim_8d83c54f859f492e831a2ee40d34eb57",
+      "statement": "Grafana backup capture and publication share a 256 MiB disk-backed scratch volume and each request 24 MiB memory and 288 MiB ephemeral storage.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/grafana/backup.yaml#L75-L109",
-          "version": "repo-lines-v1:sha256:9cd70eb2e5d95cdce199932b488bfa9e17289a1542fdec5c8823a24bc71f9127:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkZjYzOTExZGNhZmVmYmEyY2UwYjc2YTIwODNiMTA2ZWJhNTdlYjViNTY5ZmU5ZTMzYmI2NzdiNjZkMjU4YzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmOGNlZGYyNTAwOWM3ZDE5ZTI1NmFlNDdkNzBhMzMyYmIyMjA3MTg0N2EwZjYwMWI3MDYxNWM0NjMyNjY1OGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwODYyYmY5MWI4MjRlZDQxNzAyNzEyMmI1NzVmMWM0YTYxZWU5YmJjNTNlMjUwMTVkYzc2NGM1ODE1NDY1M2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5NzFmNzZjNTIyZmI2MDc2YTkyYjMyNDY5NzhkNGIxZDlmNDFiNmJjNjYyZTA5ZDVkM2I2N2VmMDVlZDA0Y2IifQ"
+          "version": "repo-lines-v1:sha256:96494a62fffd6d8c33904803c59ef7c9396d8a2bffbed244dadabfa4356b5e3d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkZjYzOTExZGNhZmVmYmEyY2UwYjc2YTIwODNiMTA2ZWJhNTdlYjViNTY5ZmU5ZTMzYmI2NzdiNjZkMjU4YzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmOGNlZGYyNTAwOWM3ZDE5ZTI1NmFlNDdkNzBhMzMyYmIyMjA3MTg0N2EwZjYwMWI3MDYxNWM0NjMyNjY1OGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQwODYyYmY5MWI4MjRlZDQxNzAyNzEyMmI1NzVmMWM0YTYxZWU5YmJjNTNlMjUwMTVkYzc2NGM1ODE1NDY1M2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5NzFmNzZjNTIyZmI2MDc2YTkyYjMyNDY5NzhkNGIxZDlmNDFiNmJjNjYyZTA5ZDVkM2I2N2VmMDVlZDA0Y2IifQ"
         }
       ]
     },
     {
-      "id": "claim_5d6c00cad3c848149f2e4d313d5c4186",
+      "id": "claim_2f4386b9d4744043b0c9634454e81aa1",
       "statement": "Grafana caps the capture file at 256 MiB, verifies the staged archive before replacement and removes the local readback on publisher exit.",
       "evidence": [
         {
@@ -809,6 +809,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-29T04:19:17.046Z"
+    "at": "2026-12-29T04:25:01.173Z"
   }
 }
