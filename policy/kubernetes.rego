@@ -476,6 +476,7 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 	"container": {"resources": {"requests": requests}},
 }} if {
 	pod := tailnet_envoy_pod(name)
+	messaging := {"cpu": "50m", "memory": "32Mi"}
 	small := {"cpu": "50m", "memory": "64Mi"}
 	bursty := {"cpu": "50m", "memory": "96Mi"}
 	profiles := {
@@ -484,8 +485,8 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 		"dawarich": bursty,
 		"freqtrade": bursty,
 		"home-assistant": bursty,
-		"element": small,
-		"matrix": small,
+		"element": messaging,
+		"matrix": messaging,
 		"immich": small,
 		"langfuse": small,
 		"litellm": small,
@@ -500,7 +501,17 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 	requests := object.get(profiles, name, {"cpu": "90m", "memory": "96Mi"})
 }
 
-tailnet_envoy_pod(name) := pod if {
+tailnet_envoy_pod(name) := object.union(portable_tailnet_pod(name), {"affinity": {"nodeAffinity": {
+	"requiredDuringSchedulingIgnoredDuringExecution": {"nodeSelectorTerms": [{"matchExpressions": [{
+		"key": "kubernetes.io/hostname",
+		"operator": "NotIn",
+		"values": ["zimaboard-1"],
+	}]}]},
+}}}) if {
+	name in {"element", "matrix"}
+} else := portable_tailnet_pod(name)
+
+portable_tailnet_pod(name) := pod if {
 	name in {"adguard-admin", "adventurelog", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "openclaw", "matrix", "element", "opengym", "rackula", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
 	pod := {
 		"labels": {

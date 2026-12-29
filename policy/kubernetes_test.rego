@@ -36,6 +36,19 @@ test_allows_seerr_tailscale_service_without_nodeports if {
 	count(violations) == 0
 }
 
+test_messaging_proxies_leave_local_storage_node_available if {
+	every name in {"element", "matrix"} {
+		deployment := tailnet_envoy_deployment(name).envoyDeployment
+		deployment.container.resources.requests == {"cpu": "50m", "memory": "32Mi"}
+		affinity := deployment.pod.affinity.nodeAffinity
+		affinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[0].matchExpressions[0] == {
+			"key": "kubernetes.io/hostname",
+			"operator": "NotIn",
+			"values": ["zimaboard-1"],
+		}
+	}
+}
+
 test_tailnet_proxy_resource_requests if {
 	every name in {"dawarich", "freqtrade", "home-assistant", "maintainerr", "openclaw", "pinchflat", "prowlarr", "seerr"} {
 		tailnet_envoy_deployment(name).envoyDeployment.container.resources.requests == {"cpu": "50m", "memory": "96Mi"}
