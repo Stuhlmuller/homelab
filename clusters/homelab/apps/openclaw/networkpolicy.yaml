@@ -99,6 +99,16 @@ spec:
         - ports:
             - {port: "15008", protocol: TCP}
     - toFQDNs:
+        - matchName: auth.openai.com
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+          serverNames: [auth.openai.com]
+    - toFQDNs:
+        - matchName: chatgpt.com
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+          serverNames: [chatgpt.com]
+    - toFQDNs:
         - matchName: en.wikipedia.org
       toPorts:
         - ports: [{port: "443", protocol: TCP}]

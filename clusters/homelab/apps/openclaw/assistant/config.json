@@ -9,6 +9,11 @@
       "models": {
         "openrouter/free": {
           "alias": "free"
+        },
+        "openai/gpt-6-astra": {
+          "agentRuntime": {
+            "id": "openclaw"
+          }
         }
       },
       "thinkingDefault": "medium",
@@ -16,6 +21,7 @@
       "timeoutSeconds": 3600,
       "heartbeat": {
         "every": "1h",
+        "isolatedSession": true,
         "model": "openrouter/free",
         "target": "owner",
         "activeHours": {
@@ -64,6 +70,18 @@
   },
   "models": {
     "providers": {
+      "openai": {
+        "baseUrl": "https://chatgpt.com/backend-api/codex",
+        "api": "openai-chatgpt-responses",
+        "models": [
+          {
+            "id": "gpt-6-astra",
+            "name": "GPT-6 Astra",
+            "reasoning": true,
+            "input": ["text", "image"]
+          }
+        ]
+      },
       "openrouter": {
         "baseUrl": "http://litellm.ai.svc.cluster.local:4000/v1",
         "api": "openai-completions",

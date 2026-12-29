@@ -55,6 +55,8 @@ before starting another. Daily review may improve local notes and draft one
 repo change; managed prompts, tools, and schedules change through the same PR
 workflow. The mounted assistant bundle is the source of truth for its managed
 sections. Preserve the owner's pause/disable choices for scheduled jobs.
+Always schedule isolated runs with model `openrouter/free` and empty fallbacks,
+including jobs announced to a DM. Reserve ChatGPT for direct conversations.
 
 ## Discord behavior
 
