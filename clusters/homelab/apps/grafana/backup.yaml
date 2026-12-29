@@ -75,11 +75,13 @@ spec:
               resources: &resources
                 requests:
                   cpu: 50m
-                  memory: 192Mi
+                  # The snapshot and readback share one local disk slot.
+                  memory: 64Mi
+                  ephemeral-storage: 288Mi
                 limits:
                   cpu: "1"
                   memory: 384Mi
-                  ephemeral-storage: 32Mi
+                  ephemeral-storage: 320Mi
               volumeMounts:
                 - &code {name: code, mountPath: /code, readOnly: true}
                 - &scratch {name: scratch, mountPath: /scratch}
@@ -104,7 +106,6 @@ spec:
                 readOnly: true
             - name: scratch
               emptyDir:
-                medium: Memory
                 sizeLimit: 256Mi
             - name: backups
               persistentVolumeClaim:
