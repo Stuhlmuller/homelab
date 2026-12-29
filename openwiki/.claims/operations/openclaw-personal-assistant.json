@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f8f6ba8e28f1ad3cffe5bf828548f5be4e89af2017c9e374031a4ef6136b7f0c",
+  "pageVersion": "sha256:5cd265f01f64377213ce206849bad58132428b32207b312c863ccae62d110225",
   "claims": [
     {
       "id": "claim_0fbeb92fdcbf49c1b760a2ad62165d41",
@@ -33,8 +33,8 @@
           "version": "repo-lines-v1:sha256:d6150bc69d30f52013b597de0632d346ceaf535de239e864a27cacf8af24f3bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlMGFlYzYyMmM0MDU5ZDhkODQwMjA4Mjg2YTAxYjViMzg5YzkxNGYwZjFmNzQ1YzExMDBkZGVjYWE1YjA5NTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1NTU0NGNhODcwMWQ1MmYzYTBlY2U4YmM4ZGVkYmU0NzY3YmYyMmM4NDgxNDY2MDJmYTllZGY1MmYxMTk4ZGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlODIyYTYxMGU0YTRlOGE3NjU0NjViZTFkNTkxYjZlMmRjZjcxODQzZDk2MzM5N2U0ZTkxNmUzOTU1Yjg2YjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5ZjIwMWUxOTExYjUwYmRmOWZkMzAyNjIxMzM3OWQ3NTY3ZThlNDMxNzQzYzQ1NTVlMjIxMTM5NjdlNTZiZGYifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L56-L91",
-          "version": "repo-lines-v1:sha256:cbd54ee5178a6aa8cdd43998019cca7efab87382077185088c7b15da672e4ba7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiMmI3Y2ZhMDlmM2VhOTEyOWZlNTIyNzg5ZDg4YjZmMGIwOTFmMjI0MWNlNDgxNTc0ZDRiNzllZjNlODA2NzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4NWRjZDQxNzQxMjllZDY4ZjBjOTE0N2RhMzMwNGM1ZTJlYTkxMmE2Y2RmZTJhYjI5NDZhZTdmNzlhMWU0OWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxMTc5YzVmOTVhMDJlMTg2NTczYjkzNDhhYTYzOTZkNjZiNDUzNjgwZWEzODNjM2M1ZjUxMGFiYThhNGZlZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3YzYwMzIxYTJhMDIwYzU3NmJhYmNlN2M2ZjIxZGIwZjFhNjdiM2IwN2EwZDIxNjM0MWViNDczYTU4ZjdhYTQifQ"
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L56-L90",
+          "version": "repo-lines-v1:sha256:672d5d45d08239a059d7b31f6ee66f1c9a1bd21d88a8ccf83165e03f46435dcc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiMmI3Y2ZhMDlmM2VhOTEyOWZlNTIyNzg5ZDg4YjZmMGIwOTFmMjI0MWNlNDgxNTc0ZDRiNzllZjNlODA2NzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4NWRjZDQxNzQxMjllZDY4ZjBjOTE0N2RhMzMwNGM1ZTJlYTkxMmE2Y2RmZTJhYjI5NDZhZTdmNzlhMWU0OWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxMTc5YzVmOTVhMDJlMTg2NTczYjkzNDhhYTYzOTZkNjZiNDUzNjgwZWEzODNjM2M1ZjUxMGFiYThhNGZlZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3YzYwMzIxYTJhMDIwYzU3NmJhYmNlN2M2ZjIxZGIwZjFhNjdiM2IwN2EwZDIxNjM0MWViNDczYTU4ZjdhYTQifQ"
         }
       ]
     },
@@ -67,7 +67,7 @@
       "statement": "The managed GitHub CLI rejects missing App IDs before requesting an installation token.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/assistant/AGENTS.md#L151-L155",
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/AGENTS.md#L153-L157",
           "version": "repo-lines-v1:sha256:fa5213e0fc904df142de65c0e3ca0aeaf915f7ad9bcffe23148a971f6e22456f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTEyNjcwMDYxZjMwYTc1MjU5N2UyZTgwMGRkMjczMTZmNWMzZjkwNDlhNzA4OTc1ZjI3ZGVmNjM1ZTRlMTRhMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMwMjllOWJlMTIzOGNmMWVjNDZmNzNjODY0ODFjYTM1NjZmYzY4MTgxZWEyMDg0MzQ5NjRlMTg1YTc4OTNmMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDczNmQxYzNmNDQxYTIyNDA5NzM1Nzg1MDNlMDQyMWZkYzQ3MGVmMjI4M2Q1ZDhhZDAyMzhhYmIxZDBjZWVmNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjAxYTQ2ZjQ4MGIyOGEwNDQ2NzBkMjA2NjUwOTI4ZGNhN2UxOGVjMzcxM2EzNzM2ZjA0ZGM2MjZiZTYyZjYwZSJ9"
         },
         {
@@ -99,7 +99,7 @@
       "statement": "Tool instructions live in AGENTS.md and the configured per-file budget is 24,000 characters.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/assistant/AGENTS.md#L120-L124",
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/AGENTS.md#L122-L126",
           "version": "repo-lines-v1:sha256:5ce0d47f17924e75b3776b40720b648272a6b05986b7664fc6b4cc512fefeff8:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjRkNjZmOTg5ZTRmOTYwMTJmZjk4ODUwZTY4ZmY2MjhhYjhhYzY4MGRiOTE1ZTNlMjdjZDJlN2FmMzcxYzBmYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDM1ZDBkY2JjOWNlZDI0ZWJiNmM4M2RiYThjNjdmYTNjYjY1YjNhMmMwNDE5NzA4M2YyOTVlZTljNWM1ZDgzOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2I0MzIwYTE1Y2Y4NTM2ZGM5OGI5MWYwMzNhYTExZDNlMTM5ZDUxZDQyOGNhZjViY2U5ZjZlZDUyNWMzMWUxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzg1NWVkNzg4NjJmYmFiOGE2NjcyNjI3NWUxNTMyNDA5MDM1MzkzYjM0NjBiOGUzZGFlOTYyODUzNzg2MjMzNSJ9"
         },
         {
@@ -189,6 +189,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-29T04:23:38.785Z"
+    "at": "2026-12-29T04:28:26.947Z"
   }
 }

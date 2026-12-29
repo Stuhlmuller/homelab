@@ -14,10 +14,10 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/assistant/config.json
   - id: openwiki-source-c57b21a36000ab1c2d16e210
     resource: repo://clusters/homelab/apps/openclaw/assistant/install_sections.py
-generated: { by: "codex", at: "2026-12-29T04:23:38.785Z" }
+generated: { by: "codex", at: "2026-12-29T04:28:26.947Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T04:23:38.785Z
+    at: 2026-12-29T04:28:26.947Z
 ---
 
 # AI observability
@@ -370,7 +370,7 @@ The former bootstrap merged providers/models and appended to existing
 allowlists, so omitting old entries from the managed patch did not remove them.
 The October configuration disabled subscription routing. The current
 [bootstrap](../../clusters/homelab/apps/openclaw/assistant/install_sections.py)
-keeps the free model as the default and only permitted automation override.
+keeps the free model as the default for automations and heartbeats.
 Paired Matrix DMs and the Discord owner's DMs use the ChatGPT subscription
 through the embedded OpenClaw runtime. Check these in the gateway because
 they bypass LiteLLM. The October 6

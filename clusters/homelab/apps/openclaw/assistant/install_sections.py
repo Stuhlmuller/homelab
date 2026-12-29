@@ -70,8 +70,7 @@ def discord_owner(config):
 
 
 def configure_direct_chats(config):
-    # Native channel defaults apply to inbound chat. Keep the agent primary and
-    # the model override allowlist free-only for automations and heartbeats.
+    # Only inbound chats need an override. The scheduler inherits the free primary.
     channels = config["channels"]
     routes = channels.setdefault("modelByChannel", {})
     model = "openai/" + config["models"]["providers"]["openai"]["models"][0]["id"]
@@ -104,7 +103,8 @@ def install(bundle, state, config_path):
     for agent in [defaults, *config["agents"].get("entries", {}).values()]:
         agent["model"] = {"primary": model, "fallbacks": []}
         agent["models"] = catalog
-        agent.setdefault("modelPolicy", {})["allow"] = [model]
+        # OpenClaw also checks channel defaults against the agent allowlist.
+        agent.setdefault("modelPolicy", {})["allow"] = list(catalog) if agent is defaults or agent is main else [model]
         agent.pop("agentRuntime", None)
         if "heartbeat" in agent:
             agent["heartbeat"]["model"] = model

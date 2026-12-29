@@ -32,10 +32,10 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-12-29T04:23:38.785Z" }
+generated: { by: "codex", at: "2026-12-29T04:28:26.947Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T04:23:38.785Z
+    at: 2026-12-29T04:28:26.947Z
 ---
 
 # OpenClaw personal assistant
@@ -64,8 +64,9 @@ Paired Matrix DMs and the Discord owner's direct messages use
 `openai/gpt-6-astra` through the embedded OpenClaw runtime. Matrix rejects
 groups. Discord matches the single configured owner ID. Project channels,
 isolated heartbeats and automations use `openrouter/free` through LiteLLM
-with the file-backed caller key and no fallback. The scheduler rejects a
-subscription model override. Delivery to a DM does not change the job model.
+with the file-backed caller key and no fallback. Delivery to a DM does not change the job model.
+When adding jobs, explicitly select `openrouter/free` and no fallbacks. The
+main agent shares one model allowlist across chats and scheduled runs.
 
 Bootstrap enables the OpenAI provider and preserves private OAuth profiles.
 The separate Codex plugin stays disabled. To renew the subscription, run

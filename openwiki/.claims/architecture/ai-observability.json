@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:688711b1f863166df235c082b5a0fc40404970ae4c1a9a67d830adadb1dda381",
+  "pageVersion": "sha256:0ce1110480dd6c4ddfe08ab03037dec2a7ea1193b9c8be938d4d98df6218ddb7",
   "claims": [
     {
       "id": "claim_387c6dac73fc4932ade43a20ef912aef",
-      "statement": "OpenClaw keeps openrouter/free as the default and sole model override for automations. Private Matrix and Discord owner chats use the embedded OpenClaw runtime with the ChatGPT subscription backend outside LiteLLM.",
+      "statement": "OpenClaw keeps openrouter/free as the default for automations and heartbeats. Private Matrix and Discord owner chats use the embedded OpenClaw runtime with the ChatGPT subscription backend outside LiteLLM.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/assistant/config.json#L5-L17",
@@ -15,12 +15,12 @@
           "version": "repo-lines-v1:sha256:fd9ba63e7ce9a5b986c2567c012ce0f9c3d12544f04e88972afcefe2d78a67d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxY2I3ZDUxYzljYjAwNzQzMGJmNjk5ZGJkZWFhMWJkZGRkNDdkODZmYzI5ODdmYWI4ZmFiM2JhMTEwYTk4N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTRhMTJjNDBkOTkwZDVmYzNlNjNiN2U0MmY3MDJlOGNkOTYwYmVmOTc4ZmIyYWE1YzQzYzI5ZDY4Y2NhODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwNWQxYjdlZDA1ODkyZmU3YzNkZjRmMjZkMmU3NTNiZTVhM2ZmOTU0MGU0ZWJmM2Y5NTQxYjY2MWQ5N2JhNDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkYzUwYWNmMWQyNmQ5MmZhMWNkMDBlZmE4ZDJjMjdkMTdkMDFmMjAzMGY0MTJkZGJlMDdhYWI2Y2Y4MWU4NGYifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L101-L118",
-          "version": "repo-lines-v1:sha256:dfdee6e4962e6efe4b128fa89d06a2895c75eaa0601b3761ee53e8f3c6e5e003:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjZmQzMTU0MzFkNmExNzQ0Y2MxNzc3YzExZjc1MTQyNGM0ZjFkMjk0NjYwZTcxNmY4ZTY1ZDU3MGJjZDdhZDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1ZWNlYTcxMGQ3ZGRjYmQxNzY5M2RmZjk0NjgyMGQ5OWEzY2FhNDYwODZlNjRlMDYwYTg5N2Q3NGJmYWM3YjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MGY3MDA1N2FjNTk0Nzk1NjE0NDc3MDk4NWI1MTY4MjY2MzllNmY5Mjg2ZGM3YTdmOTQ0ZTE5NDkzOWZjOTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1YmU3MjFkZTBhNzI5ODUwYTkyYThjNjZkYjA0NzAxZTdiN2NmN2RjYjRkMzRjYzYxODM5YjcwMGQwM2E4NDIifQ"
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L100-L118",
+          "version": "repo-lines-v1:sha256:70aaa56ca75282ffdf043350832b2be2362103f0ca9772df5e63d0a072280e3e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjZmQzMTU0MzFkNmExNzQ0Y2MxNzc3YzExZjc1MTQyNGM0ZjFkMjk0NjYwZTcxNmY4ZTY1ZDU3MGJjZDdhZDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1ZWNlYTcxMGQ3ZGRjYmQxNzY5M2RmZjk0NjgyMGQ5OWEzY2FhNDYwODZlNjRlMDYwYTg5N2Q3NGJmYWM3YjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MGY3MDA1N2FjNTk0Nzk1NjE0NDc3MDk4NWI1MTY4MjY2MzllNmY5Mjg2ZGM3YTdmOTQ0ZTE5NDkzOWZjOTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1YmU3MjFkZTBhNzI5ODUwYTkyYThjNjZkYjA0NzAxZTdiN2NmN2RjYjRkMzRjYzYxODM5YjcwMGQwM2E4NDIifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L72-L91",
-          "version": "repo-lines-v1:sha256:894626b264c37ad5c79a6316a16340f46b54daced86aa3035cb4588435e2fed3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MjBiNzJiODg5NTBlMDM0MjZiOGE3Zjg5NTNlNjE2OWRiNDE4NjMzODcxYmFkYWUyYWQyODYzYWRhZGQ5ZWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4NWRjZDQxNzQxMjllZDY4ZjBjOTE0N2RhMzMwNGM1ZTJlYTkxMmE2Y2RmZTJhYjI5NDZhZTdmNzlhMWU0OWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4ZDc2ZGVjODgyYjRkMTM3MTU3NWE1NTY4MjI3NTk3ZmExODA5MmJkMGJiNTA3YzJlMTYxYzYzZDhiMWVmY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3YzYwMzIxYTJhMDIwYzU3NmJhYmNlN2M2ZjIxZGIwZjFhNjdiM2IwN2EwZDIxNjM0MWViNDczYTU4ZjdhYTQifQ"
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L72-L90",
+          "version": "repo-lines-v1:sha256:3c0c9fe8a4a03d31cc46feb69f7a3a45ad65c718f65b0331c1c7eef90f574995:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MjBiNzJiODg5NTBlMDM0MjZiOGE3Zjg5NTNlNjE2OWRiNDE4NjMzODcxYmFkYWUyYWQyODYzYWRhZGQ5ZWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4NWRjZDQxNzQxMjllZDY4ZjBjOTE0N2RhMzMwNGM1ZTJlYTkxMmE2Y2RmZTJhYjI5NDZhZTdmNzlhMWU0OWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4ZDc2ZGVjODgyYjRkMTM3MTU3NWE1NTY4MjI3NTk3ZmExODA5MmJkMGJiNTA3YzJlMTYxYzYzZDhiMWVmY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3YzYwMzIxYTJhMDIwYzU3NmJhYmNlN2M2ZjIxZGIwZjFhNjdiM2IwN2EwZDIxNjM0MWViNDczYTU4ZjdhYTQifQ"
         }
       ]
     },
@@ -45,6 +45,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-29T04:23:38.785Z"
+    "at": "2026-12-29T04:28:26.947Z"
   }
 }

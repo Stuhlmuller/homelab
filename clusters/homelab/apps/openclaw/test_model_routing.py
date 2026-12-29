@@ -49,7 +49,7 @@ class RoutingChecks(unittest.TestCase):
         self.assertEqual(providers["openrouter"]["baseUrl"], "http://litellm.ai.svc.cluster.local:4000/v1")
         for agent in (config["agents"]["defaults"], config["agents"]["entries"]["main"]):
             self.assertEqual(agent["model"], {"primary": FREE, "fallbacks": []})
-            self.assertEqual(agent["modelPolicy"]["allow"], [FREE])
+            self.assertEqual(agent["modelPolicy"]["allow"], [FREE, CHAT])
             self.assertEqual(agent["models"][CHAT]["agentRuntime"]["id"], "openclaw")
             self.assertEqual(agent["heartbeat"]["model"], FREE)
             self.assertTrue(agent["heartbeat"]["isolatedSession"])

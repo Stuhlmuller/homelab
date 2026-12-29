@@ -9,11 +9,11 @@
       "completedRunId": "c0438071-0a02-49d7-9b2c-a98ba19d006a"
     },
     "/openwiki/architecture/ai-observability.md": {
-      "pageVersion": "sha256:688711b1f863166df235c082b5a0fc40404970ae4c1a9a67d830adadb1dda381",
+      "pageVersion": "sha256:0ce1110480dd6c4ddfe08ab03037dec2a7ea1193b9c8be938d4d98df6218ddb7",
       "completedBy": "codex",
-      "completedRunId": "e1f79fff-ace6-4562-b0cf-a23016e0efd1",
-      "gitHead": "dc1e6590a27aca2caa33354cf4ae9be651da1d30",
-      "sourceFingerprint": "sha256:75905e02ea82ab997728989afbd70156c11964f0a410403164e6f7acb64b1860"
+      "completedRunId": "9f98d366-264b-4c07-b081-a03d984e34d7",
+      "gitHead": "fe4910347beaa46eb64a9d77441e92ef256d6880",
+      "sourceFingerprint": "sha256:391f318bc600847925cf9526ad0b9b09189b303b51b52d0d93247fc025fb5762"
     },
     "/openwiki/architecture/cluster-topology.md": {
       "gitHead": "df0daa539baf7d1e197d8c420044ed1f7233c1e9",
@@ -261,11 +261,11 @@
       "completedRunId": "fd0206c1-9c45-4dda-bd8d-18f53e590772"
     },
     "/openwiki/operations/openclaw-personal-assistant.md": {
-      "pageVersion": "sha256:f8f6ba8e28f1ad3cffe5bf828548f5be4e89af2017c9e374031a4ef6136b7f0c",
+      "pageVersion": "sha256:5cd265f01f64377213ce206849bad58132428b32207b312c863ccae62d110225",
       "completedBy": "codex",
-      "completedRunId": "e1f79fff-ace6-4562-b0cf-a23016e0efd1",
-      "gitHead": "dc1e6590a27aca2caa33354cf4ae9be651da1d30",
-      "sourceFingerprint": "sha256:75905e02ea82ab997728989afbd70156c11964f0a410403164e6f7acb64b1860"
+      "completedRunId": "9f98d366-264b-4c07-b081-a03d984e34d7",
+      "gitHead": "fe4910347beaa46eb64a9d77441e92ef256d6880",
+      "sourceFingerprint": "sha256:391f318bc600847925cf9526ad0b9b09189b303b51b52d0d93247fc025fb5762"
     },
     "/openwiki/operations/openclaw-runtime-state.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
