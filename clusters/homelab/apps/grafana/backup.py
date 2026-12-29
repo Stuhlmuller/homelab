@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import resource
 import shutil
 import socket
 import sqlite3
@@ -76,7 +77,7 @@ def publish(snapshot, destination):
                 archive.comment = expected
             stream.flush()
             os.fsync(stream.fileno())
-        # Reuse the bounded memory volume. The live database is not mounted here.
+        # Reuse the same scratch file for readback. The live database is not mounted here.
         snapshot.unlink()
         with ZipFile(pending) as archive:
             with archive.open("grafana.db") as source, snapshot.open("xb") as output:
@@ -91,11 +92,17 @@ if __name__ == "__main__":
     os.umask(0o077)
     check_sockets()
     if sys.argv[1:] == ["capture"]:
+        # Disk-backed emptyDir quotas are checked asynchronously by kubelet.
+        maximum = 256 * 1024 * 1024
+        resource.setrlimit(resource.RLIMIT_FSIZE, (maximum, maximum))
         capture(Path("/source/grafana.db"), SCRATCH)
     elif sys.argv[1:] == ["publish"]:
-        check_mount()
-        weekday = datetime.now(timezone.utc).isoweekday()
-        publish(SCRATCH, BACKUPS / f"grafana-day-{weekday}.zip")
+        try:
+            check_mount()
+            weekday = datetime.now(timezone.utc).isoweekday()
+            publish(SCRATCH, BACKUPS / f"grafana-day-{weekday}.zip")
+        finally:
+            SCRATCH.unlink(missing_ok=True)
         print("Verified QNAP readback, SHA-256, SQLite integrity, dashboards and datasource")
     else:
         raise SystemExit("expected capture or publish")
