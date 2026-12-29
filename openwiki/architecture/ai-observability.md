@@ -14,10 +14,10 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/assistant/config.json
   - id: openwiki-source-c57b21a36000ab1c2d16e210
     resource: repo://clusters/homelab/apps/openclaw/assistant/install_sections.py
-generated: { by: "codex", at: "2026-12-29T04:28:26.947Z" }
+generated: { by: "codex", at: "2026-12-29T04:29:36.087Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T04:28:26.947Z
+    at: 2026-12-29T04:29:36.087Z
 ---
 
 # AI observability

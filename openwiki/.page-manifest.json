@@ -9,11 +9,11 @@
       "completedRunId": "c0438071-0a02-49d7-9b2c-a98ba19d006a"
     },
     "/openwiki/architecture/ai-observability.md": {
-      "pageVersion": "sha256:0ce1110480dd6c4ddfe08ab03037dec2a7ea1193b9c8be938d4d98df6218ddb7",
+      "pageVersion": "sha256:431c053e39c22b37eb7d6253217f7b79c00a491a154c6fa84b06d8e4375dbe08",
       "completedBy": "codex",
-      "completedRunId": "9f98d366-264b-4c07-b081-a03d984e34d7",
-      "gitHead": "fe4910347beaa46eb64a9d77441e92ef256d6880",
-      "sourceFingerprint": "sha256:391f318bc600847925cf9526ad0b9b09189b303b51b52d0d93247fc025fb5762"
+      "completedRunId": "8c72f206-fc84-4ac2-baf3-3a946b2daf28",
+      "gitHead": "a4de9a920ee38b43e7216e4237823ca6c325320e",
+      "sourceFingerprint": "sha256:4591b7b81c785f5646d93a5fc6262d9d91e1d0b854c7d20b171f843d2c60fff8"
     },
     "/openwiki/architecture/cluster-topology.md": {
       "gitHead": "df0daa539baf7d1e197d8c420044ed1f7233c1e9",
@@ -261,11 +261,11 @@
       "completedRunId": "fd0206c1-9c45-4dda-bd8d-18f53e590772"
     },
     "/openwiki/operations/openclaw-personal-assistant.md": {
-      "pageVersion": "sha256:5cd265f01f64377213ce206849bad58132428b32207b312c863ccae62d110225",
+      "pageVersion": "sha256:2198a9295445d237a28738bea538d43554a8660f2f90fba561a46e22e6ea4370",
       "completedBy": "codex",
-      "completedRunId": "9f98d366-264b-4c07-b081-a03d984e34d7",
-      "gitHead": "fe4910347beaa46eb64a9d77441e92ef256d6880",
-      "sourceFingerprint": "sha256:391f318bc600847925cf9526ad0b9b09189b303b51b52d0d93247fc025fb5762"
+      "completedRunId": "8c72f206-fc84-4ac2-baf3-3a946b2daf28",
+      "gitHead": "a4de9a920ee38b43e7216e4237823ca6c325320e",
+      "sourceFingerprint": "sha256:4591b7b81c785f5646d93a5fc6262d9d91e1d0b854c7d20b171f843d2c60fff8"
     },
     "/openwiki/operations/openclaw-runtime-state.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
@@ -506,11 +506,11 @@
       "completedRunId": "886ff1d0-de29-419b-b824-c6e25a3613f3"
     },
     "/openwiki/workloads/inventory.md": {
-      "gitHead": "5403dd95c88ca16b4ee1cc139b82e83eee350725",
-      "sourceFingerprint": "sha256:d92ff1ea07da5f9aa76dd05f2c81bca702bbabef47b8029650814468f25cd505",
-      "pageVersion": "sha256:9eadef6a86f03e2797f166fa9129b15e0d83c240ddea2bb965071d1f98bc8395",
+      "gitHead": "ad17f13db7f3c5445e6c73174352022e49910fc1",
+      "sourceFingerprint": "sha256:065307df9ce0d8262f4e89531a2e907537d321cc0d242f00b85e11c2857cf9a7",
+      "pageVersion": "sha256:3cd0378d09db5a8935531d2870340f2c4d86784d841a31f5285858189bf2cf7e",
       "completedBy": "codex",
-      "completedRunId": "db4ced93-cfd1-4398-bcc7-17acc06559ab"
+      "completedRunId": "156a097f-3fb4-4ba6-8ae6-e2c3cea4e64f"
     }
   }
 }

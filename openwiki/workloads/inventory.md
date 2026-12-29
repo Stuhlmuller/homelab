@@ -36,6 +36,10 @@ sources:
     resource: repo://clusters/homelab/apps/freqtrade/secret.yaml
   - id: openwiki-source-f0b75e440ad4e6ddafebe643
     resource: repo://clusters/homelab/apps/freqtrade/strategy.py
+  - id: openwiki-source-ce8fae5b24fae8ec53861a34
+    resource: repo://clusters/homelab/apps/grafana/backup.py
+  - id: openwiki-source-9d23a603c8f15383cfa262cf
+    resource: repo://clusters/homelab/apps/grafana/backup.yaml
   - id: openwiki-source-f0c31030eecc89c23d45bff8
     resource: repo://clusters/homelab/apps/harbor/nginx-access.yaml
   - id: openwiki-source-827cecf9eca9139ac8e7367a
@@ -156,10 +160,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-29T04:03:51.117Z" }
+generated: { by: "codex", at: "2026-12-29T04:25:01.173Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T04:03:51.117Z
+    at: 2026-12-29T04:25:01.173Z
 ---
 
 # Workload Inventory
@@ -1073,15 +1077,23 @@ The original `grafana` claim holds the offline cutover copy, including the
 pre-v13 backup. It does not receive new writes. Keep it for rollback and
 reconcile later writes offline before switching back.
 
-At 11:12 UTC the `grafana-backup` CronJob reads SQLite through the online
-backup API into a 256 MiB memory volume. Only the publisher mounts the QNAP
-`grafana-backups` claim. Both containers require the Unix-only profile on
-`acer`. The publisher reads the staged ZIP back into memory and checks its
-SHA-256, SQLite integrity, both delivery dashboards and the DevLake datasource
-before replacing that UTC weekday's archive. A failed run leaves the previous
-archive in place. Check the last successful Job and archive time before
-upgrades. If the database outgrows scratch space, review available memory
-before increasing the bound.
+At 11:12 UTC the [Grafana backup CronJob](../../clusters/homelab/apps/grafana/backup.yaml)
+reads SQLite through the online backup API into a 256 MiB disk-backed
+`emptyDir` on `acer`. A memory-backed copy previously required a 192 MiB
+request that could prevent scheduling on the only node with the database.
+Each sequential stage requests 24 MiB memory and 288 MiB ephemeral storage.
+For a pending Pod, check allocatable capacity against requests including
+restartable init containers, and check for another exclusive batch Pod.
+
+Both containers require the Unix-only profile. Only the publisher mounts
+the QNAP `grafana-backups` claim. The [backup program](../../clusters/homelab/apps/grafana/backup.py)
+caps capture file size at 256 MiB and reuses the private scratch path for
+readback. It checks SHA-256, SQLite integrity, both delivery dashboards and
+the DevLake datasource before replacing that UTC weekday's archive. The
+publisher removes the local snapshot on exit. A verification failure leaves
+the previous archive in place. Check the last successful Job and archive
+time before upgrades. If the database outgrows scratch space, review local
+disk capacity, file size and ephemeral storage limits together.
 
 For recovery, mount the backup claim read-only and extract `grafana.db`
 from the newest verified `grafana-day-1.zip` through `grafana-day-7.zip`
