@@ -37,7 +37,7 @@ test_allows_seerr_tailscale_service_without_nodeports if {
 }
 
 test_messaging_proxies_leave_local_storage_node_available if {
-	every name in {"element", "matrix"} {
+	every name in {"element", "matrix", "openclaw"} {
 		deployment := tailnet_envoy_deployment(name).envoyDeployment
 		deployment.container.resources.requests == {"cpu": "50m", "memory": "32Mi"}
 		deployment.strategy.rollingUpdate == {"maxSurge": 0, "maxUnavailable": 1}
@@ -51,7 +51,7 @@ test_messaging_proxies_leave_local_storage_node_available if {
 }
 
 test_tailnet_proxy_resource_requests if {
-	every name in {"dawarich", "freqtrade", "home-assistant", "maintainerr", "openclaw", "pinchflat", "prowlarr", "seerr"} {
+	every name in {"dawarich", "freqtrade", "home-assistant", "maintainerr", "pinchflat", "prowlarr", "seerr"} {
 		tailnet_envoy_deployment(name).envoyDeployment.container.resources.requests == {"cpu": "50m", "memory": "96Mi"}
 	}
 	every name in {"adguard-admin", "affine", "immich", "langfuse", "litellm", "pocket-id", "sonarr"} {
@@ -63,7 +63,7 @@ test_tailnet_proxy_resource_requests if {
 }
 
 test_tailnet_proxy_pod_profiles if {
-	every name in {"adguard-admin", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "maintainerr", "openclaw", "pinchflat", "pocket-id", "prowlarr", "radarr"} {
+	every name in {"adguard-admin", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "maintainerr", "pinchflat", "pocket-id", "prowlarr", "radarr"} {
 		tailnet_envoy_pod(name) == portable_proxy_pod
 	}
 	tailnet_envoy_pod("unverified") == ambient_proxy_pod
