@@ -29,8 +29,32 @@ patches:
   - target:
       group: gateway.envoyproxy.io
       kind: EnvoyProxy
-      name: "adguard-admin|affine|element|matrix|immich|langfuse|litellm|pocket-id|sonarr"
+      name: "adguard-admin|affine|immich|langfuse|litellm|pocket-id|sonarr"
     patch: |-
       - op: replace
         path: /spec/provider/kubernetes/envoyDeployment/container/resources/requests/memory
         value: 64Mi
+  # Leave zimaboard-1 available for Synapse and OpenClaw's local disks.
+  - target:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: "element|matrix"
+    patch: |-
+      - op: replace
+        path: /spec/provider/kubernetes/envoyDeployment/container/resources/requests/memory
+        value: 32Mi
+      - op: add
+        path: /spec/provider/kubernetes/envoyDeployment/pod/affinity/nodeAffinity/requiredDuringSchedulingIgnoredDuringExecution
+        value:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: NotIn
+                  values: [zimaboard-1]
+      - op: add
+        path: /spec/provider/kubernetes/envoyDeployment/strategy
+        value:
+          type: RollingUpdate
+          rollingUpdate:
+            maxSurge: 0
+            maxUnavailable: 1
