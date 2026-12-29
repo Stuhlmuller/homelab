@@ -12,14 +12,24 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/assistant/gh
   - id: openwiki-source-c57b21a36000ab1c2d16e210
     resource: repo://clusters/homelab/apps/openclaw/assistant/install_sections.py
+  - id: openwiki-source-50def51fecdf76d86f12acdd
+    resource: repo://clusters/homelab/apps/openclaw/assistant/reconcile.py
+  - id: openwiki-source-d21a9fd52b87951b7c672cd8
+    resource: repo://clusters/homelab/apps/openclaw/assistant/SOUL.md
+  - id: openwiki-source-d5a10a017808218071de7577
+    resource: repo://clusters/homelab/apps/openclaw/externalsecret.yaml
+  - id: openwiki-source-df94d6406e64c190589692a0
+    resource: repo://clusters/homelab/apps/openclaw/networkpolicy.yaml
   - id: openwiki-source-00d374aa17b82a33b8b28024
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-12-26T22:08:54.473Z" }
+  - id: openwiki-source-1f0ad12bbff1986d64be6620
+    resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
+generated: { by: "codex", at: "2026-12-29T01:47:17.784Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T15:55:08.620Z
+    at: 2026-12-29T01:47:17.784Z
 ---
 
 # OpenClaw personal assistant
@@ -114,6 +124,31 @@ assessing rollout success. This extends the existing
 [Measured startup cost](openclaw-bootstrap-batching.md#measured-startup-cost); profile or batch
 configuration writes through reviewed code, preserve backup and runtime gates,
 and evaluate declared rollout budgets against the measured startup bound.
+
+## Telegram direct messages and Discord notifications
+
+Use Telegram for private chat and Discord for project threads and notifications.
+The [bootstrap](../../clusters/homelab/apps/openclaw/assistant/install_sections.py)
+requires pairing, disables Telegram groups and separates direct sessions by
+channel and sender. Discord retains its owner and project rules. The
+[scheduler](../../clusters/homelab/apps/openclaw/assistant/reconcile.py)
+still targets the owner's Discord DM. Check actual job status with
+`openclaw automations list --all` and preserve paused jobs.
+
+1. Save the dedicated BotFather token in the us-west-2 SecureString
+   `/homelab/openclaw/telegram-bot-token`. Keep the value out of Git and logs.
+   An absent or placeholder token leaves Telegram inactive.
+2. Follow [manual synchronization](../guides/secrets-aws-ssm.md#manual-synchronization)
+   for the separate `ai/openclaw-telegram` ExternalSecret. Verify a fresh sync
+   before restarting the gateway. The pod reads the token at startup.
+3. Check `openclaw channels status --probe` in the app container. The bot uses
+   outbound HTTPS to `api.telegram.org`. No inbound webhook is required.
+4. DM the bot and verify the owner's request with `openclaw pairing list telegram`.
+   Approve only the matching code with `openclaw pairing approve telegram CODE`.
+   Verify a private reply and check Discord independently.
+
+To disable Telegram, restore the placeholder, refresh the secret and restart
+the gateway. Revoke the token with BotFather if it was compromised.
 
 ## Recover a misplaced workspace section
 
