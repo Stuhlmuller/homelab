@@ -30,10 +30,12 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/test_matrix.py
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-12-29T05:33:55.071Z" }
+  - id: openwiki-source-1c737fbc1fe673a07dcb4b73
+    resource: repo://clusters/homelab/platform/storage/openclaw-runtime.yaml
+generated: { by: "codex", at: "2026-12-29T06:22:20.961Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T05:33:55.071Z
+    at: 2026-12-29T06:22:20.961Z
 ---
 
 # OpenClaw personal assistant
@@ -182,6 +184,14 @@ invites before room classification on the private server. Group turns and
 join introductions stay disabled. Only this account opts into a private
 homeserver URL over mesh mTLS. To disable it, revoke the device token,
 restore the placeholder, refresh the Secret and roll OpenClaw.
+
+The Matrix plugin keeps its account database and owner guard together under
+`/data/openclaw/matrix` on a [retained local mount](../../clusters/homelab/apps/openclaw/values.yaml).
+The NAS maps the private coordinator directory to UID 65534, which prevents
+the plugin from opening SQLite. Preserve the entire local directory with
+the gateway stopped before replacing the storage node. The two-database
+OpenClaw backup does not include the Matrix device. Never remove an owner
+guard to force startup. Inspect blocked stores with `openclaw matrix doctor inspect`.
 
 The [retained local volume](../../clusters/homelab/apps/matrix/local-storage.yaml)
 is tied to zimaboard-1. Its declared capacity does not impose a disk quota.

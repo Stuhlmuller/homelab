@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:37010b9b8c9fa8703d1d9265db0f9e66545afda80a5edf8b5c04df87416723a3",
+  "pageVersion": "sha256:0a8015c0cc7107e8494786b1b4dd74ff844cfdab0c7c0101e23019a91cf77a36",
   "claims": [
     {
       "id": "claim_0c892e80af0141478bd286bcbb3f9366",
@@ -14,15 +14,19 @@
     },
     {
       "id": "claim_d134a07629394930a6adabf64b3fad50",
-      "statement": "OpenClaw mounts three local runtime claims with scheduled runtime backup enabled daily.",
+      "statement": "OpenClaw mounts four local runtime claims. Its daily runtime backup covers the shared and agent databases.",
       "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/runtime-storage.py#L34-L38",
+          "version": "repo-lines-v1:sha256:eeb283cf738f62f6b0b4732393c8cf841194ad083032ee052abe4c254344a49f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGMzZGM1YmJlOTAxNGM5YzY2ODhkZjJmNjU4NWIxMjY5M2FjYjY2ZmI1ZjI5OTRmMjBiYTUxYjFlMTFiYmRjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTY2MmZmZmNkZWM0OTBhNzZhMjEzNzIxMjhkNjUyYjkxOThlY2MzNTRjZTM2M2Y2MjQ0ODkwYzQwZWNiYTVkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmJlMDY3MGQxOWFhN2Y0MDM5NGFlYzZjOTVjZmYyNWU0N2M1MjIwNmRmMTI2MWY0MDY4NDMyMTRmYzhiYmEwMiJ9"
+        },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml#L10-L14",
           "version": "repo-lines-v1:sha256:2b578f6aea75106ca577efc0b962ff5b6fd9f4e96c49a8d3119ed733675f980a:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDUzMjFlN2IwMGNiY2ZjYTZhZTA4N2EwYTYwMzYyMjdiMDY2MjgxMTQ5MDU1M2M3ZDYwMDc0N2U4OGZjZTY0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ1NWQ5NDZhMTIyMzhhNjc3NTgxYzdjNzc5NzBhYjg1MzNhYjViNGUxYzZkZTcyMmI3YjQzMzFjNzdjZmYyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGM5NTg4ZjMwNWY5ZTRkZmMwOWY3NGUyNGY1M2U2MWU5YWEyZjllNWVjOWM4YjJiM2MxYmQ0ZDliZDNkMDdiMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDQ2ODNmYTQzMTgxNTlkNzZjYzcwYThlN2YyYmEwNTlmMjJkMmNhN2VmN2VjYjczMWNlYmFmODc1YTU5YjBiMSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L643-L676",
-          "version": "repo-lines-v1:sha256:c20a88b08f0ae46a6e6e4ef8a9c64634e5101b10339637a741c68fe61893c18c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExZDVmMjhkZDJkYTFiZjc3YWVhNjI1N2Q3MmUyZWUwY2JmYzRhMmYxZWFmZjdkMDI2Mzk5MDFmOTQ1YTdjNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0YzI0MGNmZDQ2ZjVkMzA4YjQzYzQ0NmQ4NTNjNDY1OTAyOWZiMzFkOWNmZDcxYmVmMDIwMzQ0YWExYzM1OWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3OTdkZTY4MjJlNWI4MGU2NDgyOTg1OGY0YjkxMmE3NjJlYzJiOGI2NDUwN2M1OTlhODdmNzI5YzlkNmE1ZjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzODg0NTNiNDQ5ZTkyYjQwZjAyZGU3ZjVmOGVkMjcxYzljMDZlMzQyYTYyOTkxMTU1OWNjYWRkMjY5NWY0ZmEifQ"
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L663-L704",
+          "version": "repo-lines-v1:sha256:0cc0e053918e46a54a5eb7576c9b0cd8cc683558f508fc43352aac94e1b04459:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExZDVmMjhkZDJkYTFiZjc3YWVhNjI1N2Q3MmUyZWUwY2JmYzRhMmYxZWFmZjdkMDI2Mzk5MDFmOTQ1YTdjNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0ZDcwMGU3NzYxYzBmMGZhMWVmMTNiNDJkYjViNTRmYzk2YWQ5YTk4YjVkNGQyOTRhZWExMzA2ODIzNDJmMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3OTdkZTY4MjJlNWI4MGU2NDgyOTg1OGY0YjkxMmE3NjJlYzJiOGI2NDUwN2M1OTlhODdmNzI5YzlkNmE1ZjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjOWQ4Y2U5MzBmZTg2ZGJhMjQ1MDg5NmFjNDRlYjNmNmNkMzc3NGQxMTkxMTcwZjNmYjk1YjA2OWQzZTU5OTAifQ"
         }
       ]
     },
@@ -31,11 +35,11 @@
       "statement": "Deluge uses local configuration storage and a separate host TUN device for Gluetun.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L316-L322",
+          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L346-L352",
           "version": "repo-lines-v1:sha256:0a5f199bd3693c0d57c353778a17e098f2e9d8369442e4e8e975c4673280ad26:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDNiNTUwYmY5MWVlNDMyNmVhZGMyNzQ1Nzg0ODFjNDgyZDc2ODEwMDY2OGQzM2MxYjI1MWZjODJjMmRlOTMzZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU4NjVmMGYzNGMxYmE3MmZmNzVhMGI3NmJmZWUzNTRiNTlhYTBkNzUyNTRkZGE2ZWYyYmE5ZDJlYTRiYmM2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2NiZmY2NzUwMjE5ODZlMTkxMmQ4MWNlMGE2ZTkwMTc5Y2JhYzg1NDA3ZmYzYzY4YjVhMmQ3YTZkOGU1OTk1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGQ4MmU2MDFmY2Q2Y2ZmODIzMGZkMTJjYmIwNTRmZGRkNzI2YWViOTYyMTE2NmNiNTU1NDU2ZmU3ZDFmZGMxYSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L356-L364",
+          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L398-L406",
           "version": "repo-lines-v1:sha256:3ed1146b5a0d9889dbf0230cc1e15d5b95484a110bffc820a2aa77a297436bc7:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjMxMDAyMGY4NDc5MjA4M2QwM2I1ODZjZTYzODhmMTA5NjJmZmM2M2NlY2UzODZmZWVlMWJlN2MwM2Q2MjIxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzc3YzcwNjM4Nzg3ZDFmNjg1NTY3MGJlNjNjYjkzNTdlOGMyNzk0MTdmNDIyYWY2NDE1NDg2MDUxMDIxOThmYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWVhMGVkZDgwNDJlYzZiYmY0NTRmNjQ0ZjQyMWZlMTNiNDJlOTEzM2RhOGFlNmIxNGUwNjYwNTkzZTY2ODMxNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmZmYjAwZWQzODM0NzM4ZGJkY2U3OGY4ZTNhYzMzZDZmZjA5ZTZiZDEwZDA4ZWFjMzM4OGI5YTFiZGE0ZWQwMSJ9"
         }
       ]
@@ -153,7 +157,7 @@
       "statement": "The target for an idle retained nfs-default archive is the provisioner’s NFSv4.1, hard, local_lock=none mount policy with Retain.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml#L27-L42",
+          "resource": "repo://clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml#L29-L44",
           "version": "repo-lines-v1:sha256:d5fcc481c20fc6abf4f9289b370a291bb3973b88f5f4bd1d11a8c4d22a6e1c1b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyZTA3MmFkMmQwNjdkOGFjYzBkMDg2NTAxNDA0MTJhNTEyMmFlMjIxOTliYjQ0ZWQwZjNmMTgwMTcyMWQ0YzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyM2MxMzNmOGFlZjFhYmQ3Y2Q3M2IyMGQ4ZDhkMzYwNzM2NzA5ZDM1MmVhYjI5YzYxYTdkMThhMDY3MTkwNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4NjhjMWNmOWM2N2NlZTVjY2ZkNzNjZmQ0MmY3NmEwYWJjYmFhNGMyNzQ5MWE4ZTAzMjFkYTM5ZGY4Zjk2ZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkMjJmNDVhMTJiMzQ2N2MwMDI0ODg2ZjIxYTVhZDM5ZDBiMjIxMTFiYmQ3ZTA1MzgxMTQ3NzVlMjNjZTFjNmUifQ"
         }
       ]
@@ -261,11 +265,11 @@
       "statement": "Shelfmark mounts the downloads subdirectory of media-downloads read-only.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/shelfmark/deployment.yaml#L126-L126",
+          "resource": "repo://clusters/homelab/apps/shelfmark/deployment.yaml#L128-L128",
           "version": "repo-lines-v1:sha256:2b99226c271fc7bcc071f2516c32035c479ad3adc1f9b88b7d30b2ef8adcee84:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmI5OTIyNmMyNzFmYzdiY2MwNzFmMjUxNmMzMjAzNWM0NzlhZDNhZGMxZjliODhiN2QzMGIyZWY4YWRjZWU4NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmI5OTIyNmMyNzFmYzdiY2MwNzFmMjUxNmMzMjAzNWM0NzlhZDNhZGMxZjliODhiN2QzMGIyZWY4YWRjZWU4NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWZkNDRjODM5M2I4ZDUyNGM2M2U4NjQ4ZDM0ZTQ0Y2ViZTYzODFiZTRlYzUzNGUwNTU2MTVkZDM0ZjBiNTgyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjc3ZjQxOTdiNGQyMjU1NjY5YzZlNjNhZmEwZGU3OWRhMzI3NzU5YTY4MzMzOTQ5YWY5N2UxN2JhODVlNTY0ZiJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/shelfmark/deployment.yaml#L135-L136",
+          "resource": "repo://clusters/homelab/apps/shelfmark/deployment.yaml#L137-L138",
           "version": "repo-lines-v1:sha256:87b9288e8605908e6569c5a20bd2a86c42f3dec0bdcb082b33d734b60d394880:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjMyNjMzZmY3MDc1ODcwNGIyNmNlMDI2ODkwN2ZkNGJjMGJmOWNjZjViOThkMmJmYzI1ZjI5MjBjOWRiNDNkZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQ0MmZhMTA3NWFhNzhlOTNiY2NlM2U2OTBiMWY3MDkwZGRkNTQzNmZkOTZkNDI5NDE4NzE4YWUyZDY3YmUzNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjI2MTljYWZmMjY4ZDE2MThkNmRjNWJiYTVmNDk1NDYwYWM5NDk2NTQyNTYyYjllYjc0OTI0YTllNzMzZGNkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzBmMmNlZjUzMTlkODMwYzM0ZWUwNjg2MDUwMzQ1YjdmMjk3Y2Q1MGMzMTQ4MjMwODA0M2Y2Nzc1YjY1NTU2YyJ9"
         }
       ]
@@ -273,6 +277,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T19:04:40.234Z"
+    "at": "2026-12-29T06:22:20.961Z"
   }
 }

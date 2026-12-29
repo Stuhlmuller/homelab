@@ -63,3 +63,25 @@ spec:
   storageClassName: openclaw-runtime-local
   volumeMode: Filesystem
   volumeName: openclaw-runtime-agent-local
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: openclaw-runtime-matrix-local
+  namespace: ai
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+    argocd.argoproj.io/sync-wave: "-2"
+  labels:
+    app.kubernetes.io/name: openclaw
+    app.kubernetes.io/part-of: homelab-ai
+    homelab.stuhlmuller.dev/storage-backend: talos-ephemeral-local
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 512Mi
+  storageClassName: openclaw-runtime-local
+  volumeMode: Filesystem
+  volumeName: openclaw-runtime-matrix-local
