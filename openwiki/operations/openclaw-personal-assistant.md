@@ -34,10 +34,10 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
   - id: openwiki-source-896d2475329ed85d0665ae55
     resource: repo://IaC/homelab/us-west-2/shared/terragrunt.stack.hcl
-generated: { by: "codex", at: "2026-12-29T02:03:52.727Z" }
+generated: { by: "codex", at: "2026-12-29T02:09:21.067Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T02:03:52.727Z
+    at: 2026-12-29T02:09:21.067Z
 ---
 
 # OpenClaw personal assistant

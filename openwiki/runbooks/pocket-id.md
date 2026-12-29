@@ -18,10 +18,10 @@ sources:
     resource: repo://clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2026-12-29T02:03:52.727Z" }
+generated: { by: "codex", at: "2026-12-29T02:09:21.067Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T02:03:52.727Z
+    at: 2026-12-29T02:09:21.067Z
 ---
 
 # Pocket ID enrollment and recovery

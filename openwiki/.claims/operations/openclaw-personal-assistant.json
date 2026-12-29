@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:52064c7f1a1d755eda2a486c53e3c7a47d356ca9ab8eaecfd2e5a0f1011ca8b7",
+  "pageVersion": "sha256:36b1838e9f7cd2a858ab50cbef24c1ffac7f50c9d442ee0ef950374674536b6e",
   "claims": [
     {
       "id": "claim_0fbeb92fdcbf49c1b760a2ad62165d41",
@@ -143,7 +143,7 @@
       ]
     },
     {
-      "id": "claim_535cb4861d1340e6a58be67b2be9804c",
+      "id": "claim_2b1b30c09c294bd7b051f3bbad1ea24b",
       "statement": "OpenClaw installs the matching Matrix plugin when supplied with a device token and configures encrypted paired DMs without group turns.",
       "evidence": [
         {
@@ -161,7 +161,7 @@
       ]
     },
     {
-      "id": "claim_34ffdc556be5489c829c6b508a1d2045",
+      "id": "claim_baf0bff43c984672953cb663918d049d",
       "statement": "The private Synapse service uses Pocket ID, disables passwords and federation, and retains SQLite and media on zimaboard-1. Element Web uses a separate origin.",
       "evidence": [
         {
@@ -185,6 +185,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-29T02:03:52.727Z"
+    "at": "2026-12-29T02:09:21.067Z"
   }
 }

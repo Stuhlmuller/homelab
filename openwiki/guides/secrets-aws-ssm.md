@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-29T02:03:52.727Z" }
+generated: { by: "codex", at: "2026-12-29T02:09:21.067Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T02:03:52.727Z
+    at: 2026-12-29T02:09:21.067Z
 ---
 
 # AWS SSM Secret References

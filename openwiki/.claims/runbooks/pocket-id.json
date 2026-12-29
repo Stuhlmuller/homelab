@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:75c5e4e1d3a07f65477d2afdccc0a0919e62b26d0d273ffea314759827e2a159",
+  "pageVersion": "sha256:406ca1210687e544ac3ef00c6c0cf95b30ee8f790d4db853e0157916adbb0014",
   "claims": [
     {
       "id": "claim_eebb6e260d1b42ba921ae81721b86b1e",
@@ -97,7 +97,7 @@
       ]
     },
     {
-      "id": "claim_c7b801b14bb44e2f9f41062431956fff",
+      "id": "claim_6b2fef8896004bb58689b041628435f8",
       "statement": "Matrix uses Synapse for OIDC callbacks and the Element route for launcher discovery.",
       "evidence": [
         {
@@ -113,6 +113,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-29T02:03:52.727Z"
+    "at": "2026-12-29T02:09:21.067Z"
   }
 }
