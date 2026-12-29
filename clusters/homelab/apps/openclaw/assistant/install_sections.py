@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import tempfile
 from pathlib import Path
 
@@ -52,6 +53,44 @@ def atomic_write(path, content):
         temporary.unlink(missing_ok=True)
 
 
+def discord_owner(config):
+    discord = config.get("channels", {}).get("discord", {})
+    if discord.get("enabled") is not True:
+        raise ValueError("Discord must be enabled before scheduling owner messages")
+    explicit = config.get("commands", {}).get("ownerAllowFrom", [])
+    candidates = explicit or discord.get("allowFrom", [])
+    owners = set()
+    for candidate in candidates:
+        match = re.fullmatch(r"(?:discord:)?(?:user:)?([0-9]{15,22})", str(candidate))
+        if match:
+            owners.add(match[1])
+    if len(owners) != 1:
+        raise ValueError("configure one explicit Discord owner; never guess a delivery destination")
+    return owners.pop()
+
+
+def configure_direct_chats(config):
+    # Native channel defaults apply to inbound chat. Keep the agent primary and
+    # the model override allowlist free-only for automations and heartbeats.
+    channels = config["channels"]
+    routes = channels.setdefault("modelByChannel", {})
+    model = "openai/" + config["models"]["providers"]["openai"]["models"][0]["id"]
+    for channel in ("matrix", "discord"):
+        # Remove only our previous routes when a channel or its owner changes.
+        if channel in routes:
+            routes[channel] = {key: value for key, value in routes[channel].items() if value != model}
+            if not routes[channel]:
+                del routes[channel]
+    matrix = channels.get("matrix", {})
+    if matrix.get("enabled") and matrix.get("groupPolicy") == "disabled":
+        routes.setdefault("matrix", {})["*"] = model
+    try:
+        owner = discord_owner(config)
+    except ValueError:
+        return  # Never use a wildcard on the shared Discord channel.
+    routes.setdefault("discord", {})[owner] = model
+
+
 def install(bundle, state, config_path):
     config = json.loads(config_path.read_text())
     defaults = config.setdefault("agents", {}).setdefault("defaults", {})
@@ -61,26 +100,22 @@ def install(bundle, state, config_path):
         raise ValueError("main workspace must be inside persistent OpenClaw state")
     patch = json.loads((bundle / "config.json").read_text())
     model = patch["agents"]["defaults"]["model"]["primary"]
-    # Inference routing is managed, not additive: retaining subscription models
-    # lets saved aliases and agent overrides bypass the gateway after migration.
+    catalog = patch["agents"]["defaults"]["models"]
     for agent in [defaults, *config["agents"].get("entries", {}).values()]:
         agent["model"] = {"primary": model, "fallbacks": []}
-        agent["models"] = {model: {"alias": "free"}}
+        agent["models"] = catalog
         agent.setdefault("modelPolicy", {})["allow"] = [model]
         agent.pop("agentRuntime", None)
         if "heartbeat" in agent:
             agent["heartbeat"]["model"] = model
     config.setdefault("models", {})["providers"] = {}
     plugins = config.setdefault("plugins", {})
-    for retired in ("openai", "codex"):
-        plugins.setdefault("entries", {})[retired] = {"enabled": False}
-        if isinstance(plugins.get("allow"), list):
-            plugins["allow"] = [name for name in plugins["allow"] if name != retired]
-    # Remove active subscription references, not private credential files/backups.
-    profiles = config.get("auth", {}).get("profiles", {})
-    for name, profile in list(profiles.items()):
-        if profile.get("provider") in {"openai", "openai-codex", "codex"}:
-            del profiles[name]
+    entries = plugins.setdefault("entries", {})
+    entries["openai"] = {"enabled": True}
+    entries["codex"] = {"enabled": False}
+    allowed = plugins.get("allow")
+    if isinstance(allowed, list) and allowed and "openai" not in allowed:
+        allowed.append("openai")
     if "heartbeat" in main:
         main["heartbeat"] = patch["agents"]["defaults"]["heartbeat"]
     existing_tools = config.get("tools", {}).get("alsoAllow", [])
@@ -91,6 +126,7 @@ def install(bundle, state, config_path):
         bundled.append("gog")
     merge(config, patch)
     configure_matrix(config, os.environ.get("OPENCLAW_MATRIX_TOKEN", ""))
+    configure_direct_chats(config)
     updates = []
     for name in FILES:
         path = workspace / name

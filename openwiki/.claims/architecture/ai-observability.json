@@ -1,14 +1,26 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e9522606309b1fba696839394697752239e4f1f0843bef1ff7860fe1306110af",
+  "pageVersion": "sha256:688711b1f863166df235c082b5a0fc40404970ae4c1a9a67d830adadb1dda381",
   "claims": [
     {
       "id": "claim_387c6dac73fc4932ade43a20ef912aef",
-      "statement": "Current OpenClaw bootstrap replaces provider/model maps, limits configured agents to the gateway model, disables OpenAI/Codex plugins and removes their active auth-profile references while preserving private credentials and original backups; the older additive retirement gap is historical.",
+      "statement": "OpenClaw keeps openrouter/free as the default and sole model override for automations. Private Matrix and Discord owner chats use the embedded OpenClaw runtime with the ChatGPT subscription backend outside LiteLLM.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L63-L83",
-          "version": "repo-lines-v1:sha256:e3003c14e6737ec1e4458ca692292eca39b263e38bced3c9b199c888b650c395:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzY2I0NjBiNjczYjU1ZTE2Mzc2NWNmMTMyOTZkNTJjNmQwOWJlYzUxODI3ZTc5NGU2MDIwNzgyMjYxZDZjZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkZjZkM2JlYzIyYTFhZmVmNzlmZmFlODI0OTY3YzFjYzk3YTIxNDYxNTQyMTI1MzhkMWIxMjU4ZWQ0MGQ2MjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3YzA5MDQ3NzM4NTNhY2FmZGFiMTMxZmE1N2I4OWI2YWMwYmM1NDQ0Y2U3NGRiOTU4M2Q1M2FiZTUxN2Y3MjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1YmU3MjFkZTBhNzI5ODUwYTkyYThjNjZkYjA0NzAxZTdiN2NmN2RjYjRkMzRjYzYxODM5YjcwMGQwM2E4NDIifQ"
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/config.json#L5-L17",
+          "version": "repo-lines-v1:sha256:e5c9fca015320d3aa00836990c784031cb8469860f4973bf0883fbf299162587:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5MWJiZjVkNmJiNjViMzQ5MTgwNTFmYjE3MDMzMGNlNzM1ZjhmY2JmMzg2OTllM2VmMTY4ZGZmMWVkYmE0MTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY0OTUwNGJiNDI3MDcxMjQ3ZjNhMjg4MGIyZDFlOTdjODk4Y2IyY2M3MjJkYjA1OTkwYTZmMmEzMDBmOTZlMGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjOWMzMDA4NGZlNTA0YzFlMzE5YzU2ZjkxMGVjZjRjNDdmMWE4N2YzOGFhYjk2MjRlYmU0M2JlN2M3ZTFkODQifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/config.json#L73-L87",
+          "version": "repo-lines-v1:sha256:fd9ba63e7ce9a5b986c2567c012ce0f9c3d12544f04e88972afcefe2d78a67d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxY2I3ZDUxYzljYjAwNzQzMGJmNjk5ZGJkZWFhMWJkZGRkNDdkODZmYzI5ODdmYWI4ZmFiM2JhMTEwYTk4N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5OTRhMTJjNDBkOTkwZDVmYzNlNjNiN2U0MmY3MDJlOGNkOTYwYmVmOTc4ZmIyYWE1YzQzYzI5ZDY4Y2NhODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwNWQxYjdlZDA1ODkyZmU3YzNkZjRmMjZkMmU3NTNiZTVhM2ZmOTU0MGU0ZWJmM2Y5NTQxYjY2MWQ5N2JhNDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkYzUwYWNmMWQyNmQ5MmZhMWNkMDBlZmE4ZDJjMjdkMTdkMDFmMjAzMGY0MTJkZGJlMDdhYWI2Y2Y4MWU4NGYifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L101-L118",
+          "version": "repo-lines-v1:sha256:dfdee6e4962e6efe4b128fa89d06a2895c75eaa0601b3761ee53e8f3c6e5e003:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjZmQzMTU0MzFkNmExNzQ0Y2MxNzc3YzExZjc1MTQyNGM0ZjFkMjk0NjYwZTcxNmY4ZTY1ZDU3MGJjZDdhZDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1ZWNlYTcxMGQ3ZGRjYmQxNzY5M2RmZjk0NjgyMGQ5OWEzY2FhNDYwODZlNjRlMDYwYTg5N2Q3NGJmYWM3YjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MGY3MDA1N2FjNTk0Nzk1NjE0NDc3MDk4NWI1MTY4MjY2MzllNmY5Mjg2ZGM3YTdmOTQ0ZTE5NDkzOWZjOTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1YmU3MjFkZTBhNzI5ODUwYTkyYThjNjZkYjA0NzAxZTdiN2NmN2RjYjRkMzRjYzYxODM5YjcwMGQwM2E4NDIifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L72-L91",
+          "version": "repo-lines-v1:sha256:894626b264c37ad5c79a6316a16340f46b54daced86aa3035cb4588435e2fed3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MjBiNzJiODg5NTBlMDM0MjZiOGE3Zjg5NTNlNjE2OWRiNDE4NjMzODcxYmFkYWUyYWQyODYzYWRhZGQ5ZWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4NWRjZDQxNzQxMjllZDY4ZjBjOTE0N2RhMzMwNGM1ZTJlYTkxMmE2Y2RmZTJhYjI5NDZhZTdmNzlhMWU0OWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4ZDc2ZGVjODgyYjRkMTM3MTU3NWE1NTY4MjI3NTk3ZmExODA5MmJkMGJiNTA3YzJlMTYxYzYzZDhiMWVmY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3YzYwMzIxYTJhMDIwYzU3NmJhYmNlN2M2ZjIxZGIwZjFhNjdiM2IwN2EwZDIxNjM0MWViNDczYTU4ZjdhYTQifQ"
         }
       ]
     },
@@ -25,7 +37,7 @@
           "version": "repo-file-v1:sha256:ddf93cdf40f924dd91c8e581182f8d5f87b0cbd320a53273844da69d0c71cf42"
         },
         {
-          "resource": "repo://clusters/homelab/apps/n8n/values.yaml#L91-L95",
+          "resource": "repo://clusters/homelab/apps/n8n/values.yaml#L92-L96",
           "version": "repo-lines-v1:sha256:8c10c990d0203d1f5690472574c736a33f766f10b48076e743240327c7cf9a9c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWZkYTBiMDAwNGJlMjNlYTNmMWY3ZjVjNzgyY2NlM2MzMDhjNTg4NTE1ZTI4ZWE3ZTk2YWU2YjkxMGViOTgxZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDc1OGM1ODZhNmJhM2JiMjYzNDNlMjczMTExYWQxZDk2ZWQ5ZTNiZGY1MDdmNTRkMWIwZmZhNGYyMWU5MGM4NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjVhODhhYWIyYzgzY2QzMDVjZTI4NzU4NTI5N2FjNmRkMzk2OTdmMTE3OThiYmRmZmNkOWIyZWI1ZmJlYTgyMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTFiYzM3YWMyNWQzMGVkYzI2ODM5MmE0ZjhjZjM5YzY5NjgxZGYzOWYxZmM1ZDBkYTNkMDJhZmJkZjUyNTEyZSJ9"
         }
       ]
@@ -33,6 +45,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T23:29:10.300Z"
+    "at": "2026-12-29T04:23:38.785Z"
   }
 }

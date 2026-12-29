@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Idempotently register managed jobs through the running gateway's public CLI."""
 import json
-import re
 import subprocess
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from bootstrap import atomic_write
+from bootstrap import atomic_write, discord_owner
 
 BUNDLE = Path("/etc/openclaw-assistant")
 CONFIG = Path("/data/openclaw/config/openclaw.json")
@@ -17,22 +16,6 @@ STATUS = Path("/data/openclaw/assistant-reconciliation.json")
 def status(state, detail):
     atomic_write(STATUS, json.dumps({"state": state, "detail": detail,
                                     "updatedAt": datetime.now(timezone.utc).isoformat()}) + "\n")
-
-
-def owner_destination(config):
-    discord = config.get("channels", {}).get("discord", {})
-    if discord.get("enabled") is not True:
-        raise ValueError("Discord must be enabled before scheduling owner messages")
-    explicit = config.get("commands", {}).get("ownerAllowFrom", [])
-    candidates = explicit or discord.get("allowFrom", [])
-    owners = set()
-    for candidate in candidates:
-        match = re.fullmatch(r"(?:discord:)?(?:user:)?([0-9]{15,22})", str(candidate))
-        if match:
-            owners.add(match[1])
-    if len(owners) != 1:
-        raise ValueError("configure one explicit Discord owner; never guess a delivery destination")
-    return "user:" + owners.pop()
 
 
 def command(job, destination):
@@ -50,7 +33,7 @@ def command(job, destination):
 
 def reconcile():
     try:
-        destination = owner_destination(json.loads(CONFIG.read_text()))
+        destination = "user:" + discord_owner(json.loads(CONFIG.read_text()))
     except ValueError as error:
         status("deferred", str(error))
         print("Assistant schedules deferred; configure Discord and one owner", flush=True)

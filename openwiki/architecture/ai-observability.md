@@ -10,12 +10,14 @@ sources:
     resource: repo://clusters/homelab/apps/n8n/kustomization.yaml
   - id: openwiki-source-5eb041b69ecfffa36cf7ffbb
     resource: repo://clusters/homelab/apps/n8n/values.yaml
+  - id: openwiki-source-1a1a01e3db3c30a111cb3145
+    resource: repo://clusters/homelab/apps/openclaw/assistant/config.json
   - id: openwiki-source-c57b21a36000ab1c2d16e210
     resource: repo://clusters/homelab/apps/openclaw/assistant/install_sections.py
-generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
+generated: { by: "codex", at: "2026-12-29T04:23:38.785Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T23:29:10.300Z
+    at: 2026-12-29T04:23:38.785Z
 ---
 
 # AI observability
@@ -169,7 +171,7 @@ gateway generation and its Langfuse trace. Follow the
 
 | Caller | Gateway identity | State |
 | --- | --- | --- |
-| OpenClaw | `/homelab/openclaw/litellm-app-token` | Routed to `openrouter/free`; Codex subscription runtime removed. |
+| OpenClaw | `/homelab/openclaw/litellm-app-token` | Jobs, heartbeats and default traffic use `openrouter/free`. Private chat uses ChatGPT OAuth outside LiteLLM. |
 | Multica | `/homelab/multica/litellm-token` | OpenCode uses the internal gateway; Codex runtime removed. |
 | NOFX | `/homelab/nofx/litellm-token` | Backend uses the internal gateway through a file-backed route and dedicated read-only token mount; its pinned image includes patch `0013`. |
 | n8n | `/homelab/n8n/litellm-token` | The [ExternalSecret](../../clusters/homelab/apps/n8n/externalsecret.yaml) supplies the OpenAI credential override. The [application resources](../../clusters/homelab/apps/n8n/kustomization.yaml) omit the former conversion job. Keep the gateway key out of workflow JSON. |
@@ -366,11 +368,12 @@ and `openai/gpt-5.5` / `openai/gpt-6-astra` model and allowlist entries.
 The default used LiteLLM, but full subscription retirement was not established.
 The former bootstrap merged providers/models and appended to existing
 allowlists, so omitting old entries from the managed patch did not remove them.
-Current `assistant/install_sections.py` replaces provider/model maps, restricts each
-configured agent to the gateway model, disables OpenAI/Codex plugins, and removes
-subscription auth-profile references. Original config and private credential
-files are retained, not revoked or erased. Offline regression covers legacy
-defaults, non-main overrides, unrelated settings and idempotence. The October 6
+The October configuration disabled subscription routing. The current
+[bootstrap](../../clusters/homelab/apps/openclaw/assistant/install_sections.py)
+keeps the free model as the default and only permitted automation override.
+Paired Matrix DMs and the Discord owner's DMs use the ChatGPT subscription
+through the embedded OpenClaw runtime. Check these in the gateway because
+they bypass LiteLLM. The October 6
 follow-up above records deployed configuration and a real agent turn. Inspect
 session overrides and actual-agent traces before making broader routing claims.
 The offline CLI displays 16 old Codex model/runtime associations among 37

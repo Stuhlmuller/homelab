@@ -32,10 +32,10 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-12-29T04:08:56.269Z" }
+generated: { by: "codex", at: "2026-12-29T04:23:38.785Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T04:08:56.269Z
+    at: 2026-12-29T04:23:38.785Z
 ---
 
 # OpenClaw personal assistant
@@ -60,14 +60,26 @@ After a cold start, verify both containers stay Ready and the private
 respond while the gateway is still starting. Check for restarts and
 repeat the readiness check after session migration.
 
-Current model routing: interactive turns, heartbeat, and managed jobs use
-`openrouter/free` through LiteLLM with no fallback. The managed provider targets
-`http://litellm.ai.svc.cluster.local:4000/v1` and authenticates with the dedicated
-file-backed caller key; LiteLLM owns upstream OpenRouter authentication.
-Bootstrap replaces provider/model maps and disables OpenAI/Codex plugins and
-their active auth references. Private historical credentials and backups remain
-intact, but do not provide an active subscription recovery route. Bootstrap
-installs the Discord plugin at the pinned gateway version. The toolbox
+Paired Matrix DMs and the Discord owner's direct messages use
+`openai/gpt-6-astra` through the embedded OpenClaw runtime. Matrix rejects
+groups. Discord matches the single configured owner ID. Project channels,
+isolated heartbeats and automations use `openrouter/free` through LiteLLM
+with the file-backed caller key and no fallback. The scheduler rejects a
+subscription model override. Delivery to a DM does not change the job model.
+
+Bootstrap enables the OpenAI provider and preserves private OAuth profiles.
+The separate Codex plugin stays disabled. To renew the subscription, run
+the following from a trusted terminal and complete the device login privately.
+
+~~~sh
+kubectl -n ai exec -it deploy/openclaw -c app -- openclaw models auth login --provider openai --device-code
+~~~
+
+Leave the default model unchanged. Check a fresh DM and inspect the model
+in the next heartbeat and scheduled run. A saved session override can take
+precedence over a channel default. Clear it with `/model default` if needed.
+
+Bootstrap installs the Discord plugin at the pinned gateway version. The toolbox
 checks the path-list digest, copies signed packages from the
 [NORA cache](harbor-oci.md) and creates the profile offline. The verified
 profile excludes the Codex CLI and code-mode host. If installation fails,
