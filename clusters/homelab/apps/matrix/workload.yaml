@@ -11,6 +11,8 @@ kind: Deployment
 metadata:
   name: matrix
   namespace: matrix
+  annotations:
+    checkov.io/skip1: CKV_K8S_25=Only the ownership init adds CHOWN for the local claim root. Kustomize enforces both container profiles.
 spec:
   replicas: 1
   strategy:
