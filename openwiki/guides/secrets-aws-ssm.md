@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-28T16:57:14.487Z" }
+generated: { by: "codex", at: "2026-12-29T02:03:52.727Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T19:42:31.056Z
+    at: 2026-12-29T02:03:52.727Z
 ---
 
 # AWS SSM Secret References
@@ -144,7 +144,7 @@ separately reviewed cleanup of retained Fleet data and backup recovery needs.
 
 The [aws-ssm ClusterSecretStore manifest](../../clusters/homelab/apps/external-secrets/cluster-secret-store.yaml)
 defines eligible namespaces. It includes `public-tunnel`, `cordium-runners`,
-`dawarich`, `adventurelog`, and `rackula`. Add a namespace in the same PR that adds
+`dawarich`, `adventurelog`, `rackula`, `matrix`, and `element`. Add a namespace in the same PR that adds
 its first ExternalSecret.
 
 ## Tailscale CI credentials

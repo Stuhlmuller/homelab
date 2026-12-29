@@ -4,6 +4,14 @@ title: "OpenClaw personal assistant"
 description: "OpenClaw GitHub access restrictions, model routing, managed assistant behavior, and remaining deployment acceptance."
 tags: ["homelab", "navigation"]
 sources:
+  - id: openwiki-source-e90925160b708943cde5a306
+    resource: repo://clusters/homelab/apps/element/config.json
+  - id: openwiki-source-c1eccef28af276eebb868f45
+    resource: repo://clusters/homelab/apps/element/httproute.yaml
+  - id: openwiki-source-3c49c2387c5deab8c57b31e0
+    resource: repo://clusters/homelab/apps/matrix/homeserver.yaml
+  - id: openwiki-source-c01be7e69e99e96ed1fafa3b
+    resource: repo://clusters/homelab/apps/matrix/local-storage.yaml
   - id: openwiki-source-9eff23b3a602607cdbb5983b
     resource: repo://clusters/homelab/apps/openclaw/assistant/AGENTS.md
   - id: openwiki-source-1a1a01e3db3c30a111cb3145
@@ -26,10 +34,10 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
   - id: openwiki-source-896d2475329ed85d0665ae55
     resource: repo://IaC/homelab/us-west-2/shared/terragrunt.stack.hcl
-generated: { by: "codex", at: "2026-12-29T01:59:40.175Z" }
+generated: { by: "codex", at: "2026-12-29T02:03:52.727Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T01:59:40.175Z
+    at: 2026-12-29T02:03:52.727Z
 ---
 
 # OpenClaw personal assistant
@@ -124,6 +132,54 @@ assessing rollout success. This extends the existing
 [Measured startup cost](openclaw-bootstrap-batching.md#measured-startup-cost); profile or batch
 configuration writes through reviewed code, preserve backup and runtime gates,
 and evaluate declared rollout budgets against the measured startup bound.
+
+## Matrix direct messages
+
+Open [Element Web](https://element.stinkyboi.com) on the tailnet. Its
+[client settings](../../clusters/homelab/apps/element/config.json) select
+[Synapse](../../clusters/homelab/apps/matrix/homeserver.yaml) at
+`matrix.stinkyboi.com`. Use Pocket ID with the infrastructure administrator
+account. Separate browser origins isolate client storage from uploaded media.
+The server disables federation, password login, guest access and open signup.
+Keep the server name stable because it is part of every user ID.
+
+1. Verify both Argo applications, image digests, certificates and private
+   routes. Check `/_matrix/client/versions` and verify
+   `/_matrix/client/v3/login` offers SSO without a password flow. Expect
+   `/_synapse/admin/v1/register` to be unreachable through the Gateway.
+2. Follow [Pocket ID registration](../runbooks/pocket-id.md#client-registration)
+   with `python3 scripts/pocket-id-clients.py --app matrix`. Keep membership
+   restricted and close the temporary registration window even on failure.
+3. Use the [Synapse registration API](https://element-hq.github.io/synapse/latest/admin_api/register_api.html)
+   over loopback inside the server Pod with the generated registration key.
+   Create a non-admin `openclaw` account with a random password and retain
+   only its device access token. Write it directly to the shared SecureString
+   `/homelab/openclaw/matrix-access-token` without logging the response.
+   Refresh `ai/openclaw-matrix` using the [manual sync procedure](../guides/secrets-aws-ssm.md#manual-synchronization)
+   and roll the gateway after confirming the Secret is current.
+4. Check `openclaw channels status --probe` and `openclaw matrix verify status`.
+   Send an encrypted DM to `@openclaw:matrix.stinkyboi.com`. Check the full
+   sender ID with `openclaw pairing list matrix` before running
+   `openclaw pairing approve matrix CODE`. Verify a reply, a silent group
+   mention and continued Discord and Telegram operation.
+
+The [bootstrap](../../clusters/homelab/apps/openclaw/assistant/install_sections.py)
+enables pairing and separates sessions by sender and channel. It accepts
+invites before room classification on the private server. Group turns and
+join introductions stay disabled. Only this account opts into a private
+homeserver URL over mesh mTLS. To disable it, revoke the device token,
+restore the placeholder, refresh the Secret and roll OpenClaw.
+
+The [retained local volume](../../clusters/homelab/apps/matrix/local-storage.yaml)
+is tied to zimaboard-1. Its declared capacity does not impose a disk quota.
+Monitor free space. Before node replacement or a schema upgrade, stop Synapse
+through GitOps and take an encrypted off-node copy of the entire data directory,
+including SQLite journals, media, signing key and registration key. Restore
+the matching image and directory with owner 10001 before starting one replica.
+There is no scheduled Matrix backup. Preserve the OIDC credential separately,
+along with client recovery keys and OpenClaw device state. Element Web is
+stateless. Roll back the routes and client registration before retiring the
+server and retain its volume.
 
 ## Telegram direct messages and Discord notifications
 

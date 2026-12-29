@@ -81,6 +81,10 @@ patches:
                 io.cilium.k8s.policy.serviceaccount: opengym
                 app.kubernetes.io/name: opengym
             - matchLabels:
+                k8s:io.kubernetes.pod.namespace: matrix
+                io.cilium.k8s.policy.serviceaccount: matrix
+                app.kubernetes.io/name: matrix
+            - matchLabels:
                 k8s:io.kubernetes.pod.namespace: rackula
                 io.cilium.k8s.policy.serviceaccount: rackula
                 app.kubernetes.io/name: rackula
@@ -125,6 +129,7 @@ patches:
                   - cluster.local/ns/harbor/sa/harbor-core
                   - cluster.local/ns/home-assistant/sa/home-assistant
                   - cluster.local/ns/opengym/sa/opengym
+                  - cluster.local/ns/matrix/sa/matrix
                   - cluster.local/ns/rackula/sa/rackula
                   - cluster.local/ns/immich/sa/immich
                   - cluster.local/ns/affine/sa/affine

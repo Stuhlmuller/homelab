@@ -90,6 +90,10 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: opengym
     - server: https://kubernetes.default.svc
+      namespace: matrix
+    - server: https://kubernetes.default.svc
+      namespace: element
+    - server: https://kubernetes.default.svc
       namespace: rackula
     - server: https://kubernetes.default.svc
       namespace: nora

@@ -18,6 +18,8 @@
   "pinchflat": ["media-admins"],
   "plex": ["media-admins", "homelab-users"],
   "prowlarr": ["media-admins"],
+  "matrix": ["infrastructure-admins"],
+  "element": ["infrastructure-admins"],
   "rackula": ["infrastructure-admins"],
   "radarr": ["media-admins"],
   "seerr": ["media-admins", "homelab-users"],

@@ -22,6 +22,7 @@ NATIVE_CLIENTS = {
     "argocd": ["https://argocd.stinkyboi.com/api/dex/callback"],
     "shelfmark": ["https://shelfmark.stinkyboi.com/api/auth/oidc/callback"],
     "harbor": ["https://harbor.stinkyboi.com/c/oidc/callback"],
+    "matrix": ["https://matrix.stinkyboi.com/_synapse/client/oidc/callback"],
     "rackula": ["https://rackula.stinkyboi.com/auth/callback"],
     "opengym": ["https://gym.stinkyboi.com/api/oidc/callback"],
     "home-assistant": ["https://home.stinkyboi.com/auth/oidc/callback"],
@@ -109,6 +110,8 @@ def sync_launcher(api):
         matches = hosts.intersection(urlsplit(url).netloc for url in client["callbackURLs"] or []
                                      if url.startswith("https://"))
         origin = "https://" + next(iter(matches)) if len(matches) == 1 else None
+        if client["id"] == "homelab-matrix" and "element.stinkyboi.com" in hosts:
+            origin = "https://element.stinkyboi.com"
         current = client["launchURL"] or ""
         retired = re.fullmatch(r"https://[a-z0-9-]+\.stinkyboi\.com", current) and urlsplit(current).netloc not in hosts
         if not current or retired:

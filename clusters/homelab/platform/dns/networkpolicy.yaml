@@ -130,6 +130,16 @@ spec:
             io.cilium.k8s.policy.serviceaccount: envoy-opengym-opengym-d78c9d93
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: matrix
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: matrix
+            io.cilium.k8s.policy.serviceaccount: envoy-matrix-matrix-28949fd2
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: element
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: element
+            io.cilium.k8s.policy.serviceaccount: envoy-element-element-918848e9
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             k8s:gateway.envoyproxy.io/owning-gateway-name: rackula
             k8s:gateway.envoyproxy.io/owning-gateway-namespace: rackula
             io.cilium.k8s.policy.serviceaccount: envoy-rackula-rackula-ce27667a
@@ -259,6 +269,10 @@ spec:
             k8s:io.kubernetes.pod.namespace: opengym
             io.cilium.k8s.policy.serviceaccount: opengym
             app.kubernetes.io/name: opengym
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: matrix
+            io.cilium.k8s.policy.serviceaccount: matrix
+            app.kubernetes.io/name: matrix
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: rackula
             io.cilium.k8s.policy.serviceaccount: rackula

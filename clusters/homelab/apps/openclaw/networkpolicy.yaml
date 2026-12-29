@@ -86,6 +86,10 @@ spec:
             - openrouter.ai
     - toEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: matrix
+            io.cilium.k8s.policy.serviceaccount: matrix
+            app.kubernetes.io/name: matrix
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: nora
             io.cilium.k8s.policy.serviceaccount: nora
             app.kubernetes.io/name: nora
