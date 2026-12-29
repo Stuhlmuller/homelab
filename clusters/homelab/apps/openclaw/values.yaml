@@ -151,6 +151,12 @@ controllers:
               secretKeyRef:
                 name: openclaw-secrets
                 key: APP_SECRET
+          OPENCLAW_TELEGRAM_TOKEN:
+            valueFrom:
+              secretKeyRef:
+                name: openclaw-telegram
+                key: OPENCLAW_TELEGRAM_TOKEN
+                optional: true
           DISCORD_BOT_TOKEN:
             valueFrom:
               secretKeyRef:
@@ -467,6 +473,12 @@ controllers:
               secretKeyRef:
                 name: openclaw-secrets
                 key: LITELLM_TOKEN
+          OPENCLAW_TELEGRAM_TOKEN:
+            valueFrom:
+              secretKeyRef:
+                name: openclaw-telegram
+                key: OPENCLAW_TELEGRAM_TOKEN
+                optional: true
           DISCORD_BOT_TOKEN:
             valueFrom:
               secretKeyRef:

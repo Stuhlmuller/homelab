@@ -863,6 +863,10 @@ inputs = {
       description   = "OpenClaw Discord bot token used to configure the Discord channel account at startup."
       initial_value = local.placeholder
     }
+    "/homelab/openclaw/telegram-bot-token" = {
+      description   = "BotFather token for paired OpenClaw direct messages."
+      initial_value = local.placeholder
+    }
     "/homelab/openclaw/grafana/username" = {
       description   = "Grafana username for Claw to inspect homelab dashboards and alerts."
       initial_value = local.placeholder

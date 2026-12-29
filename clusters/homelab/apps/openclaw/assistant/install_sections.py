@@ -90,6 +90,7 @@ def install(bundle, state, config_path):
     if isinstance(bundled, list) and "gog" not in bundled:
         bundled.append("gog")
     merge(config, patch)
+    configure_telegram(config, os.environ.get("OPENCLAW_TELEGRAM_TOKEN", ""))
     updates = []
     for name in FILES:
         path = workspace / name
@@ -111,6 +112,31 @@ def install(bundle, state, config_path):
     atomic_write(config_path, json.dumps(config, indent=2) + "\n")
     digest = hashlib.sha256((bundle / "config.json").read_bytes()).hexdigest()
     print(f"Assistant workspace sections and model configured ({digest[:12]})")
+
+
+def configure_telegram(config, token):
+    # Avoid the built-in TELEGRAM_BOT_TOKEN fallback while SSM holds a placeholder.
+    channels = config.setdefault("channels", {})
+    plugins = config.setdefault("plugins", {})
+    entries = plugins.setdefault("entries", {})
+    if not token.strip() or token.strip() == "REPLACE_ME":
+        if "telegram" in channels:
+            channels["telegram"] = {"enabled": False}
+            entries["telegram"] = {"enabled": False}
+        return
+
+    allowed = plugins.get("allow")
+    if isinstance(allowed, list) and allowed and "telegram" not in allowed:
+        allowed.append("telegram")
+    entries["telegram"] = {"enabled": True}
+    channels["telegram"] = {
+        "enabled": True,
+        "botToken": {"source": "env", "provider": "default", "id": "OPENCLAW_TELEGRAM_TOKEN"},
+        "dmPolicy": "pairing",
+        "groupPolicy": "disabled",
+        "configWrites": False,
+    }
+    config.setdefault("session", {})["dmScope"] = "per-channel-peer"
 
 
 if __name__ == "__main__":

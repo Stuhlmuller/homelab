@@ -71,6 +71,7 @@ spec:
     - toFQDNs:
         - matchName: github.com
         - matchName: api.github.com
+        - matchName: api.telegram.org
         - matchName: discord.com
         - matchName: gateway.discord.gg
         - matchName: openrouter.ai
@@ -79,6 +80,7 @@ spec:
           serverNames:
             - github.com
             - api.github.com
+            - api.telegram.org
             - discord.com
             - gateway.discord.gg
             - openrouter.ai
@@ -94,6 +96,12 @@ spec:
       toPorts:
         - ports:
             - {port: "15008", protocol: TCP}
+    - toFQDNs:
+        - matchName: en.wikipedia.org
+      toPorts:
+        - ports: [{port: "443", protocol: TCP}]
+          serverNames:
+            - en.wikipedia.org
     # Bind each external fetch to its own DNS name and TLS server name.
     - toFQDNs:
         - matchName: cdn.discordapp.com
