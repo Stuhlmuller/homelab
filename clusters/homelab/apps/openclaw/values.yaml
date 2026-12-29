@@ -126,9 +126,6 @@ controllers:
             memory: 2Gi
         envFrom:
           - secretRef:
-              name: openclaw-telegram
-              optional: true
-          - secretRef:
               name: openclaw-matrix
               optional: true
         env:
@@ -461,9 +458,6 @@ controllers:
           repository: harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw
           tag: "2026.11.4@sha256:f019ffc78c8866dc38c5e965e748a474989c0bdd132ed307a87ae606d829bd26"
         envFrom:
-          - secretRef:
-              name: openclaw-telegram
-              optional: true
           - secretRef:
               name: openclaw-matrix
               optional: true

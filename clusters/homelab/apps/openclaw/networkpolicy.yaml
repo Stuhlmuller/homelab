@@ -71,7 +71,6 @@ spec:
     - toFQDNs:
         - matchName: github.com
         - matchName: api.github.com
-        - matchName: api.telegram.org
         - matchName: discord.com
         - matchName: gateway.discord.gg
         - matchName: openrouter.ai
@@ -80,7 +79,6 @@ spec:
           serverNames:
             - github.com
             - api.github.com
-            - api.telegram.org
             - discord.com
             - gateway.discord.gg
             - openrouter.ai

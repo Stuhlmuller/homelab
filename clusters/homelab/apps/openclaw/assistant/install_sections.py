@@ -91,7 +91,6 @@ def install(bundle, state, config_path):
         bundled.append("gog")
     merge(config, patch)
     configure_matrix(config, os.environ.get("OPENCLAW_MATRIX_TOKEN", ""))
-    configure_telegram(config, os.environ.get("OPENCLAW_TELEGRAM_TOKEN", ""))
     updates = []
     for name in FILES:
         path = workspace / name
@@ -119,6 +118,10 @@ def configure_matrix(config, token):
     channels = config.setdefault("channels", {})
     plugins = config.setdefault("plugins", {})
     entries = plugins.setdefault("entries", {})
+    # Retire the previous private channel even when Matrix is still provisioning.
+    if "telegram" in channels or "telegram" in entries:
+        channels["telegram"] = {"enabled": False}
+        entries["telegram"] = {"enabled": False}
     if not token.strip() or token.strip() == "REPLACE_ME":
         if "matrix" in channels:
             channels["matrix"] = {"enabled": False}
@@ -140,31 +143,6 @@ def configure_matrix(config, token):
         # Invites arrive before DM classification on this non-federated server.
         "autoJoin": "always",
         "joinIntro": False,
-        "groupPolicy": "disabled",
-        "configWrites": False,
-    }
-    config.setdefault("session", {})["dmScope"] = "per-channel-peer"
-
-
-def configure_telegram(config, token):
-    # Avoid the built-in TELEGRAM_BOT_TOKEN fallback while SSM holds a placeholder.
-    channels = config.setdefault("channels", {})
-    plugins = config.setdefault("plugins", {})
-    entries = plugins.setdefault("entries", {})
-    if not token.strip() or token.strip() == "REPLACE_ME":
-        if "telegram" in channels:
-            channels["telegram"] = {"enabled": False}
-            entries["telegram"] = {"enabled": False}
-        return
-
-    allowed = plugins.get("allow")
-    if isinstance(allowed, list) and allowed and "telegram" not in allowed:
-        allowed.append("telegram")
-    entries["telegram"] = {"enabled": True}
-    channels["telegram"] = {
-        "enabled": True,
-        "botToken": {"source": "env", "provider": "default", "id": "OPENCLAW_TELEGRAM_TOKEN"},
-        "dmPolicy": "pairing",
         "groupPolicy": "disabled",
         "configWrites": False,
     }
