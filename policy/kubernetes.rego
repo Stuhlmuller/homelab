@@ -474,7 +474,7 @@ reviewed_tailnet_proxy(name, route) if {
 tailnet_envoy_deployment(name) := object.union(tailnet_envoy_resources(name), {"envoyDeployment": {
 	"strategy": {"type": "RollingUpdate", "rollingUpdate": {"maxSurge": 0, "maxUnavailable": 1}},
 }}) if {
-	name in {"element", "matrix"}
+	name in {"element", "matrix", "openclaw"}
 } else := tailnet_envoy_resources(name)
 
 tailnet_envoy_resources(name) := {"envoyDeployment": {
@@ -497,7 +497,7 @@ tailnet_envoy_resources(name) := {"envoyDeployment": {
 		"langfuse": small,
 		"litellm": small,
 		"maintainerr": bursty,
-		"openclaw": bursty,
+		"openclaw": messaging,
 		"pinchflat": bursty,
 		"pocket-id": small,
 		"prowlarr": bursty,
@@ -514,7 +514,7 @@ tailnet_envoy_pod(name) := object.union(portable_tailnet_pod(name), {"affinity":
 		"values": ["zimaboard-1"],
 	}]}]},
 }}}) if {
-	name in {"element", "matrix"}
+	name in {"element", "matrix", "openclaw"}
 } else := portable_tailnet_pod(name)
 
 portable_tailnet_pod(name) := pod if {

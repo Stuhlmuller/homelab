@@ -38,7 +38,7 @@ patches:
   - target:
       group: gateway.envoyproxy.io
       kind: EnvoyProxy
-      name: "element|matrix"
+      name: "element|matrix|openclaw"
     patch: |-
       - op: replace
         path: /spec/provider/kubernetes/envoyDeployment/container/resources/requests/memory
