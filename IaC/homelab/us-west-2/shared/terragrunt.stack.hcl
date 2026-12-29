@@ -4,6 +4,10 @@ unit "aws_ssm_parameters" {
   no_dot_terragrunt_stack = true
   values = {
     identity_parameters = {
+      "/homelab/openclaw/telegram-bot-token" = {
+        description   = "BotFather token for paired OpenClaw direct messages."
+        initial_value = "REPLACE_ME"
+      }
       "/homelab/shelfmark/backup-recipient" = {
         description   = "Public CMS encryption certificate for Shelfmark database snapshots."
         initial_value = "REPLACE_ME"
