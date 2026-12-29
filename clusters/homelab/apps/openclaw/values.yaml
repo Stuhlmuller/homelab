@@ -124,6 +124,10 @@ controllers:
           limits:
             cpu: 1200m
             memory: 2Gi
+        envFrom:
+          - secretRef:
+              name: openclaw-telegram
+              optional: true
         env:
           # Preserve the original archive name only for its exact recovery pin.
           BACKUP_TARGET: >-
@@ -151,12 +155,6 @@ controllers:
               secretKeyRef:
                 name: openclaw-secrets
                 key: APP_SECRET
-          OPENCLAW_TELEGRAM_TOKEN:
-            valueFrom:
-              secretKeyRef:
-                name: openclaw-telegram
-                key: OPENCLAW_TELEGRAM_TOKEN
-                optional: true
           DISCORD_BOT_TOKEN:
             valueFrom:
               secretKeyRef:
@@ -450,6 +448,10 @@ controllers:
         image:
           repository: harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw
           tag: "2026.11.4@sha256:f019ffc78c8866dc38c5e965e748a474989c0bdd132ed307a87ae606d829bd26"
+        envFrom:
+          - secretRef:
+              name: openclaw-telegram
+              optional: true
         env:
           OPENCLAW_HOME: /data/openclaw
           OPENCLAW_CONFIG_PATH: /data/openclaw/config/openclaw.json
@@ -473,12 +475,6 @@ controllers:
               secretKeyRef:
                 name: openclaw-secrets
                 key: LITELLM_TOKEN
-          OPENCLAW_TELEGRAM_TOKEN:
-            valueFrom:
-              secretKeyRef:
-                name: openclaw-telegram
-                key: OPENCLAW_TELEGRAM_TOKEN
-                optional: true
           DISCORD_BOT_TOKEN:
             valueFrom:
               secretKeyRef:
