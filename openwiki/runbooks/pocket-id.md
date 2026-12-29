@@ -18,10 +18,10 @@ sources:
     resource: repo://clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2026-12-28T19:17:22.615Z" }
+generated: { by: "codex", at: "2026-12-29T02:09:21.067Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T19:42:31.056Z
+    at: 2026-12-29T02:09:21.067Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -199,6 +199,9 @@ the owner. Registration pins callback URLs and requires exact group membership.
 Admin groups contain only the owner. For the User group, pass each additional
 approved member with `--approved-user UUID`. It never changes membership. It stops on membership drift. Revoke the client in
 Pocket ID before removing its credentials if rolling back.
+
+The `homelab-matrix` client sends its OIDC callback to Synapse and opens
+Element Web in the launcher when its private route is accepted.
 
 Each successful registration syncs launcher metadata for all clients.
 For UI-created clients or ingress changes, use `python3 scripts/pocket-id-clients.py --sync-launcher`

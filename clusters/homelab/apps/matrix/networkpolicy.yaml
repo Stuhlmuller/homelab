@@ -1,0 +1,127 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: matrix
+  namespace: matrix
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: matrix
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: matrix
+  namespace: matrix
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: matrix
+      io.cilium.k8s.policy.serviceaccount: matrix
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: matrix
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: matrix
+            io.cilium.k8s.policy.serviceaccount: envoy-matrix-matrix-28949fd2
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            io.cilium.k8s.policy.serviceaccount: openclaw
+            app.kubernetes.io/name: openclaw
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            gateway.envoyproxy.io/owning-gateway-name: pocket-id
+            io.cilium.k8s.policy.serviceaccount: envoy-pocket-id-pocket-id-5d82c5fb
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: matrix
+  namespace: matrix
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: matrix
+  namespace: matrix
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: matrix
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/ai/sa/openclaw, cluster.local/ns/envoy-gateway-system/sa/envoy-matrix-matrix-28949fd2]
+      to:
+        - operation:
+            ports: ["8080"]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: matrix-envoy-controller
+  namespace: envoy-gateway-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: gateway-helm
+      app.kubernetes.io/instance: envoy-gateway
+      control-plane: envoy-gateway
+      io.cilium.k8s.policy.serviceaccount: envoy-gateway
+  enableDefaultDeny: {ingress: false, egress: false}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: matrix
+            gateway.envoyproxy.io/owning-gateway-namespace: matrix
+            io.cilium.k8s.policy.serviceaccount: envoy-matrix-matrix-28949fd2
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: matrix-envoy-controller
+  namespace: envoy-gateway-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gateway-helm
+      app.kubernetes.io/instance: envoy-gateway
+      control-plane: envoy-gateway
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/envoy-gateway-system/sa/envoy-matrix-matrix-28949fd2]
+      to:
+        - operation:
+            ports: ["18000"]

@@ -59,7 +59,7 @@ langfuse:
       resources:
         requests:
           cpu: 250m
-          memory: 1280Mi
+          memory: 928Mi
         limits:
           cpu: "1"
           memory: 2Gi

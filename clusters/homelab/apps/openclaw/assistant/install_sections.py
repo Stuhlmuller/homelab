@@ -90,6 +90,7 @@ def install(bundle, state, config_path):
     if isinstance(bundled, list) and "gog" not in bundled:
         bundled.append("gog")
     merge(config, patch)
+    configure_matrix(config, os.environ.get("OPENCLAW_MATRIX_TOKEN", ""))
     configure_telegram(config, os.environ.get("OPENCLAW_TELEGRAM_TOKEN", ""))
     updates = []
     for name in FILES:
@@ -112,6 +113,37 @@ def install(bundle, state, config_path):
     atomic_write(config_path, json.dumps(config, indent=2) + "\n")
     digest = hashlib.sha256((bundle / "config.json").read_bytes()).hexdigest()
     print(f"Assistant workspace sections and model configured ({digest[:12]})")
+
+
+def configure_matrix(config, token):
+    channels = config.setdefault("channels", {})
+    plugins = config.setdefault("plugins", {})
+    entries = plugins.setdefault("entries", {})
+    if not token.strip() or token.strip() == "REPLACE_ME":
+        if "matrix" in channels:
+            channels["matrix"] = {"enabled": False}
+            entries["matrix"] = {"enabled": False}
+        return
+
+    allowed = plugins.get("allow")
+    if isinstance(allowed, list) and allowed and "matrix" not in allowed:
+        allowed.append("matrix")
+    entries["matrix"] = {"enabled": True}
+    channels["matrix"] = {
+        "enabled": True,
+        "homeserver": "http://matrix.matrix.svc.cluster.local",
+        "network": {"dangerouslyAllowPrivateNetwork": True},
+        "userId": "@openclaw:matrix.stinkyboi.com",
+        "accessToken": {"source": "env", "provider": "default", "id": "OPENCLAW_MATRIX_TOKEN"},
+        "encryption": True,
+        "dm": {"policy": "pairing"},
+        # Invites arrive before DM classification on this non-federated server.
+        "autoJoin": "always",
+        "joinIntro": False,
+        "groupPolicy": "disabled",
+        "configWrites": False,
+    }
+    config.setdefault("session", {})["dmScope"] = "per-channel-peer"
 
 
 def configure_telegram(config, token):

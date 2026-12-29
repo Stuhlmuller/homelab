@@ -402,6 +402,8 @@ tailnet_gateways := {
 	"fleet": {"namespace": "fleet", "hostname": "fleet.stinkyboi.com"},
 	"home-assistant": {"namespace": "home-assistant", "hostname": "home.stinkyboi.com"},
 	"seerr": {"namespace": "media", "hostname": "seerr.stinkyboi.com"},
+	"matrix": {"namespace": "matrix", "hostname": "matrix.stinkyboi.com"},
+	"element": {"namespace": "element", "hostname": "element.stinkyboi.com"},
 	"rackula": {"namespace": "rackula", "hostname": "rackula.stinkyboi.com"},
 	"opengym": {"namespace": "opengym", "hostname": "gym.stinkyboi.com"},
 }
@@ -482,6 +484,8 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 		"dawarich": bursty,
 		"freqtrade": bursty,
 		"home-assistant": bursty,
+		"element": small,
+		"matrix": small,
 		"immich": small,
 		"langfuse": small,
 		"litellm": small,
@@ -497,7 +501,7 @@ tailnet_envoy_deployment(name) := {"envoyDeployment": {
 }
 
 tailnet_envoy_pod(name) := pod if {
-	name in {"adguard-admin", "adventurelog", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "openclaw", "opengym", "rackula", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
+	name in {"adguard-admin", "adventurelog", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "openclaw", "matrix", "element", "opengym", "rackula", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
 	pod := {
 		"labels": {
 			"istio.io/dataplane-mode": "ambient",
@@ -530,6 +534,8 @@ public_external_route if {
 
 external_secret_allowed_prefixes := {
 	"kube-system": {"harbor-proxy-dhi-pull", "harbor-proxy-dockerhub-pull"},
+	"matrix": set(),
+	"element": set(),
 	"rackula": set(),
 	"opengym": set(),
 	"crossplane-system": {"harbor-proxy-ghcr-pull"},
@@ -574,6 +580,12 @@ deny contains msg if {
 	# Keep workload pull keys out of the namespace-wide prefix list.
 	name := object.get(metadata, "name", "<unknown>")
 	readers := {
+		"matrix": {
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+		},
+		"element": {
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
+		},
 		"rackula": {
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 		},

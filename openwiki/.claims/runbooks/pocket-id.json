@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5aef5301b0769dcb126bbef464d69c8376efdd0a80ecd5cc952990bf40dd9962",
+  "pageVersion": "sha256:406ca1210687e544ac3ef00c6c0cf95b30ee8f790d4db853e0157916adbb0014",
   "claims": [
     {
       "id": "claim_eebb6e260d1b42ba921ae81721b86b1e",
@@ -56,7 +56,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/homepage/access.json",
-          "version": "repo-file-v1:sha256:426ca04d39c17e47f5b84276216fceffbad544ced8749ba03abd325365ce0cc9"
+          "version": "repo-file-v1:sha256:301e65d37159edc8fffe93bd70b8d7d75fca556c46fefd1143c92532862cd4b7"
         },
         {
           "resource": "repo://clusters/homelab/apps/homepage/catalog.cjs",
@@ -69,16 +69,16 @@
       "statement": "Successful registrations and --sync-launcher synchronize all clients using ingress hosts and logo discovery.",
       "evidence": [
         {
-          "resource": "repo://scripts/pocket-id-clients.py#L250-L255",
+          "resource": "repo://scripts/pocket-id-clients.py#L253-L258",
           "version": "repo-lines-v1:sha256:ab0020e124ac2d90b8b7ae8a0ab403ac0d845a1d2103d7e0ae89b057ee0a3eca:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjNjNmZjM2YzMWYzZTM3MjFkNDgyZTg4ZTUwYWUzNzRiYTg5NWUxMTdjYzk1NWFkZDA0Y2M1Mjg4MDRmYjhmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmY3MzkzNDc4MmYxYjExZTE2NmM3OTA5OWRkOTQyZjhlMThlNDc2MmJkYTk4ZDkzNzIxYTY0OTNmMDMyZTA2OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTM4NTVlZjBkYWIzMTVlNTQ5MTBjMjdhMWJjMDdmMmJlYzdiNmY5YWJjYTI4MjAyMThkN2M3YjhhZTNjZjAwZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2E0MjRjMGQzZDk5MWIzYmIwYjliZjA2MjkxMDliOTJmYjFhMGFiOWI5MjQyZmQxMDZjYzRmZjUzMWNjMzA0ZCJ9"
         },
         {
-          "resource": "repo://scripts/pocket-id-clients.py#L48-L67",
+          "resource": "repo://scripts/pocket-id-clients.py#L49-L68",
           "version": "repo-lines-v1:sha256:6b89ce3ba4d38daac5f4acc191a9bd7c22b62a5745e7c894ea5c48b15b26dc77:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZWMxNWZiNWRlOWIzN2I5YzE2MmZlY2RmNjk4NzRhZTlmNWQ5NWE3ZmZjNDhiMzBhNWYyNGQ3YzgxYWM5NGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4MDVmOGY4NGNjYzllMmMyOGVkYTY0MDAzZWEzZmM0N2JlY2FlNGNmYWRkODU5ZDZlN2QwMTA4MmMwYWQ3ZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3YmVlNjY1MjcxNmZjZDU4YThkMmM4YzViNTk3OGZkMmI3OGJhZGVjMWQzM2QxMDkyMzQ4ODFjZjJhMTAxZjAifQ"
         },
         {
-          "resource": "repo://scripts/pocket-id-clients.py#L82-L121",
-          "version": "repo-lines-v1:sha256:21395718ec1b38b7ed735daab76c7d32ff4781cbd40817314bcdf83925582e50:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5ZThkMmViZDk2MWM4ZmRjZWRhNWM3ZWRkNzk4OTRjN2Q0M2U2ODdkZTNiNmJhZTMyMWExN2Y4MWUwY2Q1N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3YWM0OGI5MTcyMzlhNmFjZjE4NTBiNWExYmE2Y2YxZDUwZDc3ZGM0N2YwYWI2ZTBmZWZhYmMwNzRjODViNGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0ZTg1MDVmMjE3MjY4Mjk0ZGZkNTE4ZTU5YTM1NTMxMTZiNmM0MDRmMmFlYjBhYzk1ZjliMGVhMzAzYTVkMWMifQ"
+          "resource": "repo://scripts/pocket-id-clients.py#L83-L124",
+          "version": "repo-lines-v1:sha256:4311f951ec22e569667c48e336262c3d479dacb1d3c81f84109332a645f77afc:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5ZThkMmViZDk2MWM4ZmRjZWRhNWM3ZWRkNzk4OTRjN2Q0M2U2ODdkZTNiNmJhZTMyMWExN2Y4MWUwY2Q1N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3YWM0OGI5MTcyMzlhNmFjZjE4NTBiNWExYmE2Y2YxZDUwZDc3ZGM0N2YwYWI2ZTBmZWZhYmMwNzRjODViNGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0ZTg1MDVmMjE3MjY4Mjk0ZGZkNTE4ZTU5YTM1NTMxMTZiNmM0MDRmMmFlYjBhYzk1ZjliMGVhMzAzYTVkMWMifQ"
         }
       ]
     },
@@ -87,18 +87,32 @@
       "statement": "Registration requires owner-only admin groups and explicitly approved additional User members.",
       "evidence": [
         {
-          "resource": "repo://scripts/pocket-id-clients.py#L161-L175",
+          "resource": "repo://scripts/pocket-id-clients.py#L164-L178",
           "version": "repo-lines-v1:sha256:5234bcec2d14d84aabcc1eb80199b6518b9de46a74698de9993032c400b0bc5f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkMjEzNWUwYzFjNGVkZjBmNGJiYmUwOWU0ZTk0OWMyMWY0ZDQ0Y2E1ZTUzZGE1ODQxNWYwY2M2OGZjMWY3MzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllZTU2YWViOGI2MTU2MjIzN2ZhODU2MjNmM2Q0NDRhNzQxZmM3NTg0MjdiM2Q1OTRiNGM5MmMxZWFmNDJjYjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxNjhiY2NmZGQyMjkyNTNjYWQxYjZmNjAyYjMxMDg5MzE0NGVhOWMyNjNlNTIwNzBhZTA5NDQzNTJhZGY4MTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmZGNlNzUzYzVjMzI1OGU0Mjc0ODY5YjJhNmUxMDRiM2NkOTg2NTkxNzI2OTNlMTQ0N2M2ZDVkNDIzZjM5NzkifQ"
         },
         {
-          "resource": "repo://scripts/pocket-id-clients.py#L258-L268",
+          "resource": "repo://scripts/pocket-id-clients.py#L261-L271",
           "version": "repo-lines-v1:sha256:81a554c1112b249315c95c6848172e8f896228886e0b04a29f4cb37c6b74b12c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0ZDQ2YmU2NjM1MGIyMGY2YzIxMDdjZmQxODBiMTY1OGI0YzI0MDEwNmQ3MThhOTg3NDQwMjYzMDIzNzZjMWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkMjQ2MjUyYzBkZmJkNjFmMzZhNGI1MGU0OTY1OTYzZTk0MTIwZTk4YjZiN2ZlZWEyZWVjNTE1MzU0MmQ5M2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ0NjEwZmUzYmNjYThhM2Y5MWQxZGY3MTM4Njc5MTQxMzk4MzhlZGI0NWM2NTU4ZjM5N2JkYjI3ZWU3NjE4NDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwZWZjYzY4OGRmN2Y4YjFlY2VhNWY1NzQ1YmVlMDFhYzRmODQ0ZGU1YTAzMmQ1NWNlZjlkMjNmN2U2YzM0MjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6b2fef8896004bb58689b041628435f8",
+      "statement": "Matrix uses Synapse for OIDC callbacks and the Element route for launcher discovery.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/pocket-id-clients.py#L103-L119",
+          "version": "repo-lines-v1:sha256:72370ccc438b834d1565fe1d12fe0254e579f8ba5843f4277b2d95928350b0b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MWE0Zjc1YjhjZjdhYjQzODVkNTEzOGJkZjU5MWQwNzkxODYyMDU2YjU4MmQ1MzM5OTg2Y2Q0NzVjOWU0ZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1YzcwNWYzMDA5Y2QwZGIxNjcxNGRjMzc0ODNjMjU4YTM5ZjlmMDg2ZjhiODQ0N2UwYjFlMDQ3ODQ2OWZjZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiNTJjZTY3MGEwYjU4ZDBkZDU5Njk3ZGFhYWE4ZGFkZTI4YmQ0ODc5YjNhY2I1N2NlNjExZDM4ZTM0ZTYzN2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQwNWI2NDBhMmI0OTNhYmY5YTViNWZhYjRmNzQ1OWQwMzZmZjdiYmYwMTk1YjA5YmNlNDFiNjJhYTA4NjdjNTMifQ"
+        },
+        {
+          "resource": "repo://scripts/pocket-id-clients.py#L25-L25",
+          "version": "repo-lines-v1:sha256:169d9d5bb53abe25060ec977243de243483677dbb864304da1a2056f3a3d2450:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTY5ZDlkNWJiNTNhYmUyNTA2MGVjOTc3MjQzZGUyNDM0ODM2NzdkYmI4NjQzMDRkYTFhMjA1NmYzYTNkMjQ1MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTY5ZDlkNWJiNTNhYmUyNTA2MGVjOTc3MjQzZGUyNDM0ODM2NzdkYmI4NjQzMDRkYTFhMjA1NmYzYTNkMjQ1MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzRlZTBlYmNmZmFiNzA0NjBlY2NmODJhOTc3YzgwMzlmOWEwYWEzNDlkNTRjNWRlZDFjZWNhNzQ4NjlmMWI4MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTIyZDQ0OTQ5M2UwZmJjMDA4NTdkOTE4ZDBmNTY4YjhjY2UwYmM2MmQxYmZiMTFiNWM5ODc5NDA4OTY1ZTQyYyJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T19:42:31.056Z"
+    "at": "2026-12-29T02:09:21.067Z"
   }
 }

@@ -128,6 +128,9 @@ controllers:
           - secretRef:
               name: openclaw-telegram
               optional: true
+          - secretRef:
+              name: openclaw-matrix
+              optional: true
         env:
           # Preserve the original archive name only for its exact recovery pin.
           BACKUP_TARGET: >-
@@ -300,51 +303,60 @@ controllers:
             fi
 
             openclaw_version="$(openclaw --version | awk 'NR == 1 { if ($1 == "OpenClaw") print $2; else print $1 }')"
-            : "${openclaw_version:?failed to parse OpenClaw version for Discord plugin install}"
-            verify_discord_plugin() {
-              openclaw plugins inspect discord --runtime --json |
+            : "${openclaw_version:?failed to parse OpenClaw version for channel plugin install}"
+            verify_channel_plugin() {
+              openclaw plugins inspect "$1" --runtime --json |
                 python3 -c '
             import json
             import pathlib
             import sys
 
-            expected_version, expected_status = sys.argv[1:]
+            channel, expected_version, expected_status = sys.argv[1:]
             report = json.load(sys.stdin)
             plugin = report["plugin"]
             install = report.get("install") or {}
             root = pathlib.Path(plugin["rootDir"])
             package = json.loads((root / "package.json").read_text())
             valid = (
-                plugin.get("id") == "discord"
+                plugin.get("id") == channel
                 and plugin.get("origin") == "global"
                 and install.get("source") == "npm"
-                and install.get("spec") == f"@openclaw/discord@{expected_version}"
+                and install.get("spec") == f"@openclaw/{channel}@{expected_version}"
                 and install.get("version") == expected_version
-                and package.get("name") == "@openclaw/discord"
+                and package.get("name") == f"@openclaw/{channel}"
                 and package.get("version") == expected_version
                 and (expected_status != "loaded" or plugin.get("status") == "loaded")
             )
-            valid or sys.exit("Discord external runtime verification failed")
-            ' "$openclaw_version" "$1"
+            valid or sys.exit("Channel external runtime verification failed")
+            ' "$1" "$openclaw_version" "$2"
             }
-            if ! verify_discord_plugin installed; then
+            ensure_channel_plugin() {
+              if verify_channel_plugin "$1" installed; then
+                return 0
+              fi
               installed=false
               for delay in 0 5 15 30; do
                 [ "$delay" -eq 0 ] || sleep "$delay"
-                echo "Installing Discord channel plugin (retry delay ${delay}s)"
+                echo "Installing $1 channel plugin (retry delay ${delay}s)"
                 if openclaw plugins install \
-                  "npm:@openclaw/discord@${openclaw_version}" \
+                  "npm:@openclaw/$1@${openclaw_version}" \
                   --pin --force --accept-capabilities; then
                   installed=true
                   break
                 fi
               done
               "$installed" || {
-                echo "Exact Discord plugin install failed after bounded retries" >&2
+                echo "Exact $1 plugin install failed after bounded retries" >&2
                 exit 1
               }
+              verify_channel_plugin "$1" installed
+            }
+            ensure_channel_plugin discord
+            if [ -n "${OPENCLAW_MATRIX_TOKEN:-}" ] && [ "$OPENCLAW_MATRIX_TOKEN" != REPLACE_ME ]; then
+              ensure_channel_plugin matrix
+              openclaw plugins enable matrix --accept-capabilities
+              verify_channel_plugin matrix loaded
             fi
-            verify_discord_plugin installed
             openclaw config validate
 
             # Config CLI batches preserve unrelated keys in one validated write per phase.
@@ -421,7 +433,7 @@ controllers:
             else
               echo "DISCORD_BOT_TOKEN is populated; configuring the Discord channel"
               openclaw plugins enable discord --accept-capabilities
-              verify_discord_plugin loaded
+              verify_channel_plugin discord loaded
               config_batch <<'OPENCLAW_DISCORD_BATCH'
             [
               {"path":"channels.discord.enabled","value":true},
@@ -451,6 +463,9 @@ controllers:
         envFrom:
           - secretRef:
               name: openclaw-telegram
+              optional: true
+          - secretRef:
+              name: openclaw-matrix
               optional: true
         env:
           OPENCLAW_HOME: /data/openclaw

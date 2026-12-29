@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:15843bede9535eb7b0bb761e04cea597be6b3e14367c200fe12a387577c6bb40",
+  "pageVersion": "sha256:beeadb1fea569593e9632b24e609b138c142aa5fd51b7e54a71b85c487865574",
   "claims": [
     {
       "id": "claim_2f47141350cc4647a283d38719ccb3b4",
@@ -17,11 +17,11 @@
       "statement": "Tailnet DNS allowlists Seerr and selects approved Services by label.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L70-L70",
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L71-L71",
           "version": "repo-lines-v1:sha256:1c1e8947449812975cbbff92735ddc77f8a774962c1b026ad26e09acead8b755:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWMxZTg5NDc0NDk4MTI5NzVjYmJmZjkyNzM1ZGRjNzdmOGE3NzQ5NjJjMWIwMjZhZDI2ZTA5YWNlYWQ4Yjc1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWMxZTg5NDc0NDk4MTI5NzVjYmJmZjkyNzM1ZGRjNzdmOGE3NzQ5NjJjMWIwMjZhZDI2ZTA5YWNlYWQ4Yjc1NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzA1ODljZjY3ZjM4ZWMyYmZkNTVjMTk5Y2UxMTExOTQwNmU2NzMxNWQyZThjNGQ3OWQ0OTVjZmEwNGJjMGE1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzY1ZTc0YWVkNjg4MDc0Y2RiYTk2OTk5MGYwYzlhYjJkZmUwMTViZGIxNThhYjExM2M1ZTFmNWRjYzZlZWY5MSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L72-L77",
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L73-L78",
           "version": "repo-lines-v1:sha256:d49f8fc841d14d79dab8a85505a0ab3fe6aafbe73f020315e4abc26b2572c1de:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAyNzA0MzNkOTc4ODBjOWVjYTlmOTZkYjdmNTYzODM1Y2U2MzY3MDg4N2VhMGIzMzIyNTRlYzhjNTIxNmE3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjkyODAyNTk4NGNlZjdlODBjYjViNmYxZTk0ZGI3NzU1NWEzMGRkMjQwY2NlMjQwODUzODZkMDYxMjA2YjRhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNThiYmExYWRhYzEzMzY4MTEwNGM3OTNlNmJkNDRlNDVjMTFlMDIzYmJiMTM5YjJkMjlkNDg2ZTllYWVkNTNhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDg3MjQ5MWZjZGRhNjc5Y2ZkZTg0Njc4NTNlZjc0MjBkMDA1NzEzZDliYzU2YjFlNGI3NDRiNGExYzA0ODlmYSJ9"
         }
       ]
@@ -304,13 +304,13 @@
         },
         {
           "resource": "repo://clusters/homelab/components/portable-gateway/kustomization.yaml#L21-L28",
-          "version": "repo-lines-v1:sha256:c464e5250b6d3904e73bec098c6342008917ed371ee810c9918874ffc6492b46:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZThjYjEwODQ1MTVkYjNmM2MxMzAwNjViY2UwMDJlMTExNmEwYTA5NWVmMThjNzdkODc3N2VlMDMzZGZkN2NmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBkNGI2NWI2YTYwNzhlOGEwMTZjMzMyODQ1Zjk0ZTA3NjgwNjlkYzEyNTU2MDc4YjE4MjFiNzZjYTJkNmRjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWJiNTVhNTE1ZDM4YTY5ZWI5YTEzYjk4ZGRhNTJjN2FmY2Q2ZTJmODE4OGYwNzA3MWQxZDcyYjI5YzQyOTNiNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTVlNGQ0NzM5NGE3MTRmM2EyNGFlYWFmNmVhZTlhNWE3MWU1M2U1MGY3MmY3NmY3NjlhODBlODZjYTk2MjFjOSJ9"
+          "version": "repo-lines-v1:sha256:c0f671f0023ad4cf5d667bc4cf450629e3ad977e06a0d03d363f20fb19c0a4c1:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZThjYjEwODQ1MTVkYjNmM2MxMzAwNjViY2UwMDJlMTExNmEwYTA5NWVmMThjNzdkODc3N2VlMDMzZGZkN2NmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBkNGI2NWI2YTYwNzhlOGEwMTZjMzMyODQ1Zjk0ZTA3NjgwNjlkYzEyNTU2MDc4YjE4MjFiNzZjYTJkNmRjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWJiNTVhNTE1ZDM4YTY5ZWI5YTEzYjk4ZGRhNTJjN2FmY2Q2ZTJmODE4OGYwNzA3MWQxZDcyYjI5YzQyOTNiNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTVlNGQ0NzM5NGE3MTRmM2EyNGFlYWFmNmVhZTlhNWE3MWU1M2U1MGY3MmY3NmY3NjlhODBlODZjYTk2MjFjOSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T19:23:07.357Z"
+    "at": "2026-12-29T02:09:21.067Z"
   }
 }
