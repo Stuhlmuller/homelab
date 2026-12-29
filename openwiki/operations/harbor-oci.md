@@ -60,10 +60,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
   - id: openwiki-source-a306e9bba17f678eb5981d6c
     resource: repo://projects/harbor-vulnerability-exporter/vulnerability-exporter.py
-generated: { by: "codex", at: "2026-12-29T02:00:40.136Z" }
+generated: { by: "codex", at: "2026-12-29T02:03:41.024Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T02:00:40.136Z
+    at: 2026-12-29T02:03:41.024Z
 ---
 
 # Harbor Private OCI Registry

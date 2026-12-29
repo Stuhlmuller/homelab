@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:476385c6e4be949b6402e7d39caf67315bf30474762905b2118a2c56659f3e8f",
+  "pageVersion": "sha256:336f5473077ca1c5e968587fe47c6f9ff2f665b428496b806e97f08b5f624766",
   "claims": [
     {
       "id": "claim_0a59e498ea474869b56bee24c9a1f386",
@@ -167,7 +167,7 @@
           "version": "repo-lines-v1:sha256:c2ca7d070b65a73538248ef95536f05574a0b08d8b0eb1146fd375acaa8410ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZmNzI4YTdhOTY4YWZkNjUxNjQ5YTA4ZmE1NzZiN2MwMDgyYzhiZjQ4ZjVkNTE5MWFlMzAxODUzMjU5ZWMwMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTU2M2UzZTVjNWJlZjczOWViMjc1YmEwN2RlNTQ4ODM1Nzg4MTAyMDdhMDg2MGU4YmJiMjllYzljZDJlZDkyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2FhY2NjZDU3MDU0NTkyMGQ1ODk1YzE5NzJkYWM5YTQ3MmFjOGY1MzRhNzIwOWQwNTE2ZWM3ZDFkZTExZGFhZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L144-L145",
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L148-L149",
           "version": "repo-lines-v1:sha256:2f130029728d8bea6b44863042e9670b468ddcfc8f6db70838f8323ec1bd9dcb:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTlkZjAyOWZkMzc0NzQ1ODY0ZGIwODk0MzVjN2JkMTliZjQ4Zjk1MWVmN2EzODFmYzA5N2M2MjI2OWVjYWJjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjRlNzAyZTZkODBjMjYzMDJkMWI5Mjk2YWI4ZDhiZjExZmQ3MDNiNjdiNmVhMTYxYTJlNmEzYTc5MjdmYjRjOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWUzNDBkNDk0Mjc2ZWMxM2Q2Mzc3NzJjZmMzMGIwMzNkZDcwMzM1YjhlYTE2YjFkNzAwYjMxNWJiYzA5OThhNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjQ1NTgwNTdkMGU0ZmYzYTg2MDQ2M2Y4NGQ3NWQ0OTMzZDQwYjExYzI0YTRjOWNjOGUxYWY0MTcwNmQ3Zjg5YSJ9"
         },
         {
@@ -333,7 +333,7 @@
       ]
     },
     {
-      "id": "claim_7a09f6f875e04855be40fcdfd8de0cb1",
+      "id": "claim_066c0d6b4f484ef190c9e470323678e2",
       "statement": "Prometheus uses four hours of successful report samples and preserves an unresolved critical finding for a still-running digest after sample expiry until a clean report or removal.",
       "evidence": [
         {
@@ -343,7 +343,7 @@
       ]
     },
     {
-      "id": "claim_c68b7cfe47a34722ad697e58bc00307e",
+      "id": "claim_fc2abdac223d43b884e5cb4892b0a439",
       "statement": "Grafana counts affected running digests per namespace and keeps its previous alert state when queries fail or return no data.",
       "evidence": [
         {
@@ -353,7 +353,7 @@
       ]
     },
     {
-      "id": "claim_8d83460f763f4011964d661582554855",
+      "id": "claim_c9246469fc9a4dad8abdf6feffb0a33f",
       "statement": "The running-image coverage warning checks live scan reports independently of retained findings.",
       "evidence": [
         {
@@ -365,6 +365,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-29T02:00:40.136Z"
+    "at": "2026-12-29T02:03:41.024Z"
   }
 }
