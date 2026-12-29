@@ -2,25 +2,27 @@
 import json
 import unittest
 
-from assistant.install_sections import configure_matrix, configure_telegram
+from assistant.install_sections import configure_matrix
 
 
 class MatrixChecks(unittest.TestCase):
     def test_paired_dms_only(self):
         config = {
             "channels": {"discord": {"enabled": True}},
-            "plugins": {"allow": ["discord"]},
+            "plugins": {"allow": ["discord"], "entries": {"discord": {"enabled": True}}},
             "commands": {"ownerAllowFrom": ["discord:123"]},
         }
-        configure_telegram(config, "telegram-token")
         before = json.dumps(config)
         for token in ("", "  ", "REPLACE_ME"):
             configure_matrix(config, token)
             self.assertEqual(before, json.dumps(config))
+        config["channels"]["telegram"] = {"enabled": True, "botToken": "retired"}
+        configure_matrix(config, "")
+        self.assertEqual(config["channels"]["telegram"], {"enabled": False})
         for _ in range(2):
             configure_matrix(config, "device-token")
         self.assertNotIn("device-token", json.dumps(config))
-        self.assertEqual(config["plugins"]["allow"], ["discord", "telegram", "matrix"])
+        self.assertEqual(config["plugins"]["allow"], ["discord", "matrix"])
         self.assertEqual(config["commands"]["ownerAllowFrom"], ["discord:123"])
         self.assertEqual(config["session"]["dmScope"], "per-channel-peer")
         channel = config["channels"]["matrix"]
@@ -34,4 +36,4 @@ class MatrixChecks(unittest.TestCase):
         self.assertEqual(config["channels"]["matrix"], {"enabled": False})
         self.assertFalse(config["plugins"]["entries"]["matrix"]["enabled"])
         self.assertTrue(config["channels"]["discord"]["enabled"])
-        self.assertTrue(config["channels"]["telegram"]["enabled"])
+        self.assertFalse(config["plugins"]["entries"]["telegram"]["enabled"])

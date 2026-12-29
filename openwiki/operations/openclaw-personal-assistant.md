@@ -32,12 +32,10 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-  - id: openwiki-source-896d2475329ed85d0665ae55
-    resource: repo://IaC/homelab/us-west-2/shared/terragrunt.stack.hcl
-generated: { by: "codex", at: "2026-12-29T02:09:21.067Z" }
+generated: { by: "codex", at: "2026-12-29T04:08:56.269Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T02:09:21.067Z
+    at: 2026-12-29T04:08:56.269Z
 ---
 
 # OpenClaw personal assistant
@@ -156,12 +154,13 @@ Keep the server name stable because it is part of every user ID.
    only its device access token. Write it directly to the shared SecureString
    `/homelab/openclaw/matrix-access-token` without logging the response.
    Refresh `ai/openclaw-matrix` using the [manual sync procedure](../guides/secrets-aws-ssm.md#manual-synchronization)
-   and roll the gateway after confirming the Secret is current.
+   and confirm the Secret is current. Deploy the matching Matrix plugin and
+   import the device token into bootstrap and the gateway in one rollout.
 4. Check `openclaw channels status --probe` and `openclaw matrix verify status`.
    Send an encrypted DM to `@openclaw:matrix.stinkyboi.com`. Check the full
    sender ID with `openclaw pairing list matrix` before running
    `openclaw pairing approve matrix CODE`. Verify a reply, a silent group
-   mention and continued Discord and Telegram operation.
+   mention and continued Discord operation.
 
 The [bootstrap](../../clusters/homelab/apps/openclaw/assistant/install_sections.py)
 enables pairing and separates sessions by sender and channel. It accepts
@@ -181,32 +180,16 @@ along with client recovery keys and OpenClaw device state. Element Web is
 stateless. Roll back the routes and client registration before retiring the
 server and retain its volume.
 
-## Telegram direct messages and Discord notifications
+## Discord projects and notifications
 
-Use Telegram for private chat and Discord for project threads and notifications.
-The [bootstrap](../../clusters/homelab/apps/openclaw/assistant/install_sections.py)
-requires pairing, disables Telegram groups and separates direct sessions by
-channel and sender. Discord retains its owner and project rules. The
-[scheduler](../../clusters/homelab/apps/openclaw/assistant/reconcile.py)
-still targets the owner's Discord DM. Check actual job status with
+Use Matrix for private chat. Discord retains project threads and notifications.
+The [scheduler](../../clusters/homelab/apps/openclaw/assistant/reconcile.py)
+targets the owner's Discord DM. Check actual job status with
 `openclaw automations list --all` and preserve paused jobs.
 
-1. Save the dedicated BotFather token in the [shared stack](../../IaC/homelab/us-west-2/shared/terragrunt.stack.hcl)
-   us-west-2 SecureString
-   `/homelab/openclaw/telegram-bot-token`. Keep the value out of Git and logs.
-   An absent or placeholder token leaves Telegram inactive.
-2. Follow [manual synchronization](../guides/secrets-aws-ssm.md#manual-synchronization)
-   for the separate `ai/openclaw-telegram` ExternalSecret. Verify a fresh sync
-   before restarting the gateway. Both bootstrap and the gateway use an optional
-   `envFrom` reference to this single-key Secret at startup.
-3. Check `openclaw channels status --probe` in the app container. The bot uses
-   outbound HTTPS to `api.telegram.org`. No inbound webhook is required.
-4. DM the bot and verify the owner's request with `openclaw pairing list telegram`.
-   Approve only the matching code with `openclaw pairing approve telegram CODE`.
-   Verify a private reply and check Discord independently.
-
-To disable Telegram, restore the placeholder, refresh the secret and restart
-the gateway. Revoke the token with BotFather if it was compromised.
+The Matrix bootstrap disables any previous Telegram channel. The Telegram
+parameter is retained for recovery without a live secret projection or API
+egress. A placeholder Matrix token leaves the new channel inactive.
 
 ## Recover a misplaced workspace section
 
