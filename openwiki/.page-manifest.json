@@ -247,11 +247,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/operations/harbor-oci.md": {
+      "gitHead": "87563fc678d19d7016abb8da71bf910a014397b9",
+      "sourceFingerprint": "sha256:c9d932045a8452368c4bb89cfbf541e3228e304f7753b6a4eabcefdf4b029bbc",
       "pageVersion": "sha256:d19a1748dcb2706ece894c4000cc09ffa6a2ccdfa4b0dca8ebcf84c1255c2ab3",
       "completedBy": "codex",
-      "completedRunId": "1a7f8553-9028-4806-aa44-7afcded6c055",
-      "gitHead": "87563fc678d19d7016abb8da71bf910a014397b9",
-      "sourceFingerprint": "sha256:c9d932045a8452368c4bb89cfbf541e3228e304f7753b6a4eabcefdf4b029bbc"
+      "completedRunId": "1a7f8553-9028-4806-aa44-7afcded6c055"
     },
     "/openwiki/operations/monitoring-resource-requests.md": {
       "gitHead": "2eeaf952912e18cb6977bdd30be5e885ddb72eca",
@@ -261,11 +261,11 @@
       "completedRunId": "fd0206c1-9c45-4dda-bd8d-18f53e590772"
     },
     "/openwiki/operations/openclaw-personal-assistant.md": {
-      "pageVersion": "sha256:9c2e64e824735b840abe433802136eabbefae707bf3687e26f8b67b4258fe12a",
+      "pageVersion": "sha256:72c33e228f7e9f58b4928ed95fda77316ec55ad66685f6cccd52f5855170aa82",
       "completedBy": "codex",
-      "completedRunId": "1a7f8553-9028-4806-aa44-7afcded6c055",
-      "gitHead": "87563fc678d19d7016abb8da71bf910a014397b9",
-      "sourceFingerprint": "sha256:c9d932045a8452368c4bb89cfbf541e3228e304f7753b6a4eabcefdf4b029bbc"
+      "completedRunId": "5948b89a-399d-43e9-bad1-b6a9189eb19e",
+      "gitHead": "9f221d24413a94dd1b88536e8ac94a84d9fb781e",
+      "sourceFingerprint": "sha256:cfcbf74a4ded41454bafffa5227c01fde34cc9cef9025202c25a95180525349a"
     },
     "/openwiki/operations/openclaw-runtime-state.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
