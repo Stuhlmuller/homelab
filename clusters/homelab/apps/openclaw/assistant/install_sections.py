@@ -172,7 +172,7 @@ def configure_matrix(config, token):
         "enabled": True,
         "homeserver": "http://matrix.matrix.svc.cluster.local",
         "network": {"dangerouslyAllowPrivateNetwork": True},
-        "userId": "@openclaw:matrix.stinkyboi.com",
+        # Token-only login discovers both user and device via whoami before encryption.
         "accessToken": {"source": "env", "provider": "default", "id": "OPENCLAW_MATRIX_TOKEN"},
         "encryption": True,
         "dm": {"policy": "pairing"},
