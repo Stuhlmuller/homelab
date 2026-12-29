@@ -26,12 +26,10 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
   - id: openwiki-source-896d2475329ed85d0665ae55
     resource: repo://IaC/homelab/us-west-2/shared/terragrunt.stack.hcl
-  - id: openwiki-source-1f0ad12bbff1986d64be6620
-    resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-29T01:55:40.287Z" }
+generated: { by: "codex", at: "2026-12-29T01:59:40.175Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T01:55:40.287Z
+    at: 2026-12-29T01:59:40.175Z
 ---
 
 # OpenClaw personal assistant
@@ -143,7 +141,8 @@ still targets the owner's Discord DM. Check actual job status with
    An absent or placeholder token leaves Telegram inactive.
 2. Follow [manual synchronization](../guides/secrets-aws-ssm.md#manual-synchronization)
    for the separate `ai/openclaw-telegram` ExternalSecret. Verify a fresh sync
-   before restarting the gateway. The pod reads the token at startup.
+   before restarting the gateway. Both bootstrap and the gateway use an optional
+   `envFrom` reference to this single-key Secret at startup.
 3. Check `openclaw channels status --probe` in the app container. The bot uses
    outbound HTTPS to `api.telegram.org`. No inbound webhook is required.
 4. DM the bot and verify the owner's request with `openclaw pairing list telegram`.
