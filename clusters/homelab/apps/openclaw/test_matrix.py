@@ -26,6 +26,8 @@ class MatrixChecks(unittest.TestCase):
         self.assertEqual(config["commands"]["ownerAllowFrom"], ["discord:123"])
         self.assertEqual(config["session"]["dmScope"], "per-channel-peer")
         channel = config["channels"]["matrix"]
+        self.assertNotIn("userId", channel)
+        self.assertNotIn("deviceId", channel)
         self.assertEqual(channel["accessToken"]["id"], "OPENCLAW_MATRIX_TOKEN")
         self.assertTrue(channel["encryption"])
         self.assertEqual(channel["dm"], {"policy": "pairing"})

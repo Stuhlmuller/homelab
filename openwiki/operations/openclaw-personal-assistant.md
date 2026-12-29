@@ -24,18 +24,16 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/assistant/reconcile.py
   - id: openwiki-source-d21a9fd52b87951b7c672cd8
     resource: repo://clusters/homelab/apps/openclaw/assistant/SOUL.md
-  - id: openwiki-source-d5a10a017808218071de7577
-    resource: repo://clusters/homelab/apps/openclaw/externalsecret.yaml
-  - id: openwiki-source-df94d6406e64c190589692a0
-    resource: repo://clusters/homelab/apps/openclaw/networkpolicy.yaml
   - id: openwiki-source-00d374aa17b82a33b8b28024
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
+  - id: openwiki-source-42b83d236bcd155a4e69b831
+    resource: repo://clusters/homelab/apps/openclaw/test_matrix.py
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-12-29T04:29:36.087Z" }
+generated: { by: "codex", at: "2026-12-29T05:33:55.071Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T04:29:36.087Z
+    at: 2026-12-29T05:33:55.071Z
 ---
 
 # OpenClaw personal assistant
@@ -176,7 +174,10 @@ Keep the server name stable because it is part of every user ID.
    mention and continued Discord operation.
 
 The [bootstrap](../../clusters/homelab/apps/openclaw/assistant/install_sections.py)
-enables pairing and separates sessions by sender and channel. It accepts
+uses the device token alone so the Matrix plugin looks up both the user and
+device with `whoami` before starting encryption. Setting only `userId` skips
+that lookup and can leave the encryption client without a device ID. The
+channel requires pairing and separates sessions by sender and channel. It accepts
 invites before room classification on the private server. Group turns and
 join introductions stay disabled. Only this account opts into a private
 homeserver URL over mesh mTLS. To disable it, revoke the device token,
