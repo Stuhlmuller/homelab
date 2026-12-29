@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9c2e64e824735b840abe433802136eabbefae707bf3687e26f8b67b4258fe12a",
+  "pageVersion": "sha256:72c33e228f7e9f58b4928ed95fda77316ec55ad66685f6cccd52f5855170aa82",
   "claims": [
     {
       "id": "claim_0fbeb92fdcbf49c1b760a2ad62165d41",
@@ -109,8 +109,12 @@
       "statement": "OpenClaw uses a separate optional Telegram secret, enables paired direct messages with groups disabled when populated, isolates sessions by channel and sender, and keeps scheduled delivery on Discord.",
       "evidence": [
         {
+          "resource": "repo://IaC/homelab/us-west-2/shared/terragrunt.stack.hcl#L7-L10",
+          "version": "repo-lines-v1:sha256:2f54a5946ab40209d0ebb8cbe9e10b4848c12220238b8d8c0e55a3ad6fdd08fa:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODA3NmM2MGJkOTNiMDkwYWExMTQyYjRjM2NiMjgzZGEzOWE5MTVlNDExMTQ5MGQxMTJlYmFlMmU2MmZlNGM1YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI2MmY2MGQ4NTkwYTU3OWNmNDZmOGQ2NzM3OGM0YzU3MmI5NjJjZWNjZGI5MGM3YTVmN2I0MmI5NjA3ODJhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODVjMGIwNmY5N2Y2ODQ4MDc0NGZiNTNiYjVkYTU1YzJhMTcwN2UzZjIxMzJkMmU2M2VmZTkxMzQ0Nzk1NTZkZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTMwN2Q0YTQ3NDBlNWI0YmE1MWUxOTMxMmQxZjg1ZWNhMGVkNGJjYzg4NjNjZmFmZjI1MzIzMjI5NDk5YjYxZCJ9"
+        },
+        {
           "resource": "repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl#L866-L869",
-          "version": "repo-lines-v1:sha256:1f8ee47ef3ed9e78f267a3d7440cbdf1ec205628387e1ac047683f843eb7fef4:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk5ZDg5NThiNzhhNjQ0NzMzMzU0ODhiOWY5ZTIxNjY0Y2E3ZmQzN2Y5YmZjM2U2OWMyYjI3ODUyZTA0MmZiYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGVhOWVmYTg1MGNiYzE2ZTlhNDgwOTc3NWVjMzk1N2FlMmE2ZTMwM2RmODZhNTI3NzY0ZjAwZWEzZjI4MDBhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTgzZjExODE1YTg5ODFmYWZmOTcwYzI5OGFjMmFhNmIwOWZhYTVhZmMzZTQ1ZTRhNTgwNDE4YTU4YjcyMWIwNyJ9"
+          "version": "repo-lines-v1:sha256:5ae69af87625408edd5df0640723cd5a8b3d5e58c1e82e6aff66a2660aa34b5e:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJmZmM5MjAwYTMxYjVhMzIzZTU5MWViZGM5ZjU0ZGQ2NDY1YzkxODc2NjE0NjgxZjk1ZWVmYmE4NGE0NDYwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGVhOWVmYTg1MGNiYzE2ZTlhNDgwOTc3NWVjMzk1N2FlMmE2ZTMwM2RmODZhNTI3NzY0ZjAwZWEzZjI4MDBhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2FkODM2NWRjZWE3ZWE5ZDMzNGI5ZDg1YWMwMmY1NTI5N2RhMDQ2OThiZGFkMmQzMWM0ZGY0OTk3NWM3YjgxZSJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/assistant/SOUL.md#L3-L5",
@@ -135,16 +139,12 @@
         {
           "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L154-L159",
           "version": "repo-lines-v1:sha256:32f3a5a0c209b225198b9fd676a0231dd03c1ba6126793b5b33e55987d98659f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTIxNDAyMjFhZTE3Y2M5OTE3MjI0NzI3MTYxMzIxZTQ2YzhlYjU3NjM2N2JkNjkwZWE5NTE5ZmQ1MGNlMDRkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2RjNjQzMWM4ZDUwNzE1ZjA2MzcwYzFkNjdlYzdmZjYyNDBhMTM4YWZmZmI5NzVkYzNiZTczNDcyZDI5NWJiMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWNiNThjYzk5NzY3NThiM2QxY2EwZjkyNzgxNGE5ZWMxMGViNzNkODYyMjZkOTE1MWE4MmM0YzIzNTAzMjNjZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGMzMDgxYzU0N2UzODg1ZTc2NTI4YWM4OGNhY2Q4MTBiYTE3NzkxMzJkYjQxNDcwOGQzYjY3YjY2NjZiZTQ1NSJ9"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L476-L481",
-          "version": "repo-lines-v1:sha256:32f3a5a0c209b225198b9fd676a0231dd03c1ba6126793b5b33e55987d98659f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTIxNDAyMjFhZTE3Y2M5OTE3MjI0NzI3MTYxMzIxZTQ2YzhlYjU3NjM2N2JkNjkwZWE5NTE5ZmQ1MGNlMDRkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2RjNjQzMWM4ZDUwNzE1ZjA2MzcwYzFkNjdlYzdmZjYyNDBhMTM4YWZmZmI5NzVkYzNiZTczNDcyZDI5NWJiMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2E2NzI0OTJhOWZkNjEyOTc1ZjUzOGZlZDJlNzMxNmFlZTc1ZWU2NjgxM2JmN2EzOTcyN2VlODVjMzI4NGE3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGMzMDgxYzU0N2UzODg1ZTc2NTI4YWM4OGNhY2Q4MTBiYTE3NzkxMzJkYjQxNDcwOGQzYjY3YjY2NjZiZTQ1NSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-29T01:47:17.784Z"
+    "at": "2026-12-29T01:55:40.287Z"
   }
 }

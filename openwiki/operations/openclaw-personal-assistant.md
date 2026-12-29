@@ -24,12 +24,14 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
+  - id: openwiki-source-896d2475329ed85d0665ae55
+    resource: repo://IaC/homelab/us-west-2/shared/terragrunt.stack.hcl
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-29T01:47:17.784Z" }
+generated: { by: "codex", at: "2026-12-29T01:55:40.287Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T01:47:17.784Z
+    at: 2026-12-29T01:55:40.287Z
 ---
 
 # OpenClaw personal assistant
@@ -135,7 +137,8 @@ channel and sender. Discord retains its owner and project rules. The
 still targets the owner's Discord DM. Check actual job status with
 `openclaw automations list --all` and preserve paused jobs.
 
-1. Save the dedicated BotFather token in the us-west-2 SecureString
+1. Save the dedicated BotFather token in the [shared stack](../../IaC/homelab/us-west-2/shared/terragrunt.stack.hcl)
+   us-west-2 SecureString
    `/homelab/openclaw/telegram-bot-token`. Keep the value out of Git and logs.
    An absent or placeholder token leaves Telegram inactive.
 2. Follow [manual synchronization](../guides/secrets-aws-ssm.md#manual-synchronization)

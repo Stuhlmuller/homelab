@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bb5938a746d4763fea7cf9ec16dcbc7bcd0085a462d970a271ce1b8f6062f608",
+  "pageVersion": "sha256:476385c6e4be949b6402e7d39caf67315bf30474762905b2118a2c56659f3e8f",
   "claims": [
     {
       "id": "claim_0a59e498ea474869b56bee24c9a1f386",
@@ -333,7 +333,7 @@
       ]
     },
     {
-      "id": "claim_38d84040977f4351bf4ba061eff5fe35",
+      "id": "claim_7a09f6f875e04855be40fcdfd8de0cb1",
       "statement": "Prometheus uses four hours of successful report samples and preserves an unresolved critical finding for a still-running digest after sample expiry until a clean report or removal.",
       "evidence": [
         {
@@ -343,7 +343,7 @@
       ]
     },
     {
-      "id": "claim_4642d90c5d6d4f1b926f1235b2372512",
+      "id": "claim_c68b7cfe47a34722ad697e58bc00307e",
       "statement": "Grafana counts affected running digests per namespace and keeps its previous alert state when queries fail or return no data.",
       "evidence": [
         {
@@ -353,7 +353,7 @@
       ]
     },
     {
-      "id": "claim_c2a91a8b06d346b79e444ec5201930e9",
+      "id": "claim_8d83460f763f4011964d661582554855",
       "statement": "The running-image coverage warning checks live scan reports independently of retained findings.",
       "evidence": [
         {
@@ -365,6 +365,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-29T01:57:05.182Z"
+    "at": "2026-12-29T02:00:40.136Z"
   }
 }
