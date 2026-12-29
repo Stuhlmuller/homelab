@@ -19,6 +19,7 @@ class MatrixChecks(unittest.TestCase):
         config["channels"]["telegram"] = {"enabled": True, "botToken": "retired"}
         configure_matrix(config, "")
         self.assertEqual(config["channels"]["telegram"], {"enabled": False})
+        config["channels"]["matrix"] = {"userId": "@openclaw:matrix.stinkyboi.com", "deviceId": "old"}
         for _ in range(2):
             configure_matrix(config, "device-token")
         self.assertNotIn("device-token", json.dumps(config))
@@ -27,6 +28,8 @@ class MatrixChecks(unittest.TestCase):
         self.assertEqual(config["session"]["dmScope"], "per-channel-peer")
         channel = config["channels"]["matrix"]
         self.assertEqual(channel["accessToken"]["id"], "OPENCLAW_MATRIX_TOKEN")
+        self.assertNotIn("userId", channel)
+        self.assertNotIn("deviceId", channel)
         self.assertTrue(channel["encryption"])
         self.assertEqual(channel["dm"], {"policy": "pairing"})
         self.assertEqual(channel["groupPolicy"], "disabled")

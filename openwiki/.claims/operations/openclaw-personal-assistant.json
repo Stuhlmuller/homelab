@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2198a9295445d237a28738bea538d43554a8660f2f90fba561a46e22e6ea4370",
+  "pageVersion": "sha256:362129caa065732f125819d8295ed758c689789e6b7447a9881c5ed36159f26f",
   "claims": [
     {
       "id": "claim_0fbeb92fdcbf49c1b760a2ad62165d41",
@@ -136,7 +136,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/assistant/install_sections.py#L153-L185",
-          "version": "repo-lines-v1:sha256:4dd7d5f0fb75f847c25fde32a714692c06a9f3d832b39e8e365ad0d8a16a7c0d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmN2FiNDNkNThhYjE5YTZiMWExOTY5ZmU0MzlkNTM2YjUwMGM1MGEwN2UyNmRiMDM5MzUxM2QxZDQ1Y2IwNmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmYTkxYzQxNzI2OGMwZTQ2OTc2ZTMxNzk2N2FiMzZlMTQ3ZDBhOTQyYjM5OTIwYTgzYjhmNzA3NjBiNzg0NzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY4YmEzYzRmOGYyM2ExMTQxZWY0OTdkZjdmYTNhNjg1YWEzZGIwOGRkMTZlOTg5MTJlY2RmMDAyMjFkMDgwZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNDEzNDBjYzIzOWExNTljZTliNjAyMmU5ZjYzMjI4MzJlMmVhZDc2Y2FlOWU0NzU0ZDIxMGViOGZiNmQ1ZTgifQ"
+          "version": "repo-lines-v1:sha256:a53311f7bee819cecc3e45b4d7596cdd6cc2ab448a50cd1499931eb4839a5a09:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmN2FiNDNkNThhYjE5YTZiMWExOTY5ZmU0MzlkNTM2YjUwMGM1MGEwN2UyNmRiMDM5MzUxM2QxZDQ1Y2IwNmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmYTkxYzQxNzI2OGMwZTQ2OTc2ZTMxNzk2N2FiMzZlMTQ3ZDBhOTQyYjM5OTIwYTgzYjhmNzA3NjBiNzg0NzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY4YmEzYzRmOGYyM2ExMTQxZWY0OTdkZjdmYTNhNjg1YWEzZGIwOGRkMTZlOTg5MTJlY2RmMDAyMjFkMDgwZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNDEzNDBjYzIzOWExNTljZTliNjAyMmU5ZjYzMjI4MzJlMmVhZDc2Y2FlOWU0NzU0ZDIxMGViOGZiNmQ1ZTgifQ"
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/externalsecret.yaml#L55-L77",
@@ -189,6 +189,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-29T04:29:36.087Z"
+    "at": "2026-12-29T05:33:43.749Z"
   }
 }

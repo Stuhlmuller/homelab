@@ -32,10 +32,10 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-12-29T04:29:36.087Z" }
+generated: { by: "codex", at: "2026-12-29T05:33:43.749Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T04:29:36.087Z
+    at: 2026-12-29T05:33:43.749Z
 ---
 
 # OpenClaw personal assistant
@@ -169,6 +169,10 @@ Keep the server name stable because it is part of every user ID.
    Refresh `ai/openclaw-matrix` using the [manual sync procedure](../guides/secrets-aws-ssm.md#manual-synchronization)
    and confirm the Secret is current. Deploy the matching Matrix plugin and
    import the device token into bootstrap and the gateway in one rollout.
+   Verify the token's `/_matrix/client/v3/account/whoami` returns the bot ID
+   and a device ID. Leave both IDs out of the channel configuration. The
+   pinned plugin skips device discovery when given an explicit user ID,
+   which can prevent encryption from starting.
 4. Check `openclaw channels status --probe` and `openclaw matrix verify status`.
    Send an encrypted DM to `@openclaw:matrix.stinkyboi.com`. Check the full
    sender ID with `openclaw pairing list matrix` before running
