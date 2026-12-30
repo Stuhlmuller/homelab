@@ -30,7 +30,7 @@ jobs:
       contents: read
       id-token: write
     strategy:
-      fail-fast: true
+      fail-fast: false
       max-parallel: 4
       matrix:
         batch: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
@@ -64,13 +64,7 @@ jobs:
           use-cache: 'false'
           log-mode: quiet
           args: --accept-dns=false
-      - run: sudo tailscale set --accept-routes=false --accept-dns=true
-      - run: sudo tailscale debug prefs | jq -e '.RouteAll == false and .CorpDNS == true and (.ExitNodeID // "") == "" and (.ExitNodeIP // "") == ""'
-      - run: sudo tailscale lock status --json | jq -e '.Enabled == false or .NodeKeySigned == true'
-      - run: sudo tailscale status --json | jq -e '.BackendState == "Running" and .Self.Tags == ["tag:homelab-ci-apply"]'
-      - run: curl --noproxy '*' -s --max-time 20 -o /dev/null -w '%{http_code}' -D "$RUNNER_TEMP/reader/headers" https://harbor.stinkyboi.com/v2/ > "$RUNNER_TEMP/reader/code"
-      - run: grep -Fxq 401 "$RUNNER_TEMP/reader/code"
-      - run: grep -Eiq '^www-authenticate:[[:space:]]+Bearer ' "$RUNNER_TEMP/reader/headers"
+      # Resolve GitHub OIDC and AWS on runner DNS before enabling Harbor split DNS.
       - id: aws
         uses: aws-actions/configure-aws-credentials@e7f100cf4c008499ea8adda475de1042d6975c7b # v6.2.0
         with:
@@ -94,6 +88,13 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
           AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
         run: aws ssm get-parameter --region us-west-2 --name /homelab/harbor/${{ matrix.parameter || 'mirror-robot-pull-password' }} --with-decryption --query Parameter.Value --output text > "$RUNNER_TEMP/reader/password" 2>/dev/null
+      - run: sudo tailscale set --accept-routes=false --accept-dns=true
+      - run: sudo tailscale debug prefs | jq -e '.RouteAll == false and .CorpDNS == true and (.ExitNodeID // "") == "" and (.ExitNodeIP // "") == ""'
+      - run: sudo tailscale lock status --json | jq -e '.Enabled == false or .NodeKeySigned == true'
+      - run: sudo tailscale status --json | jq -e '.BackendState == "Running" and .Self.Tags == ["tag:homelab-ci-apply"]'
+      - run: curl --noproxy '*' -s --max-time 20 -o /dev/null -w '%{http_code}' -D "$RUNNER_TEMP/reader/headers" https://harbor.stinkyboi.com/v2/ > "$RUNNER_TEMP/reader/code"
+      - run: grep -Fxq 401 "$RUNNER_TEMP/reader/code"
+      - run: grep -Eiq '^www-authenticate:[[:space:]]+Bearer ' "$RUNNER_TEMP/reader/headers"
       - run: skopeo login --authfile "$RUNNER_TEMP/reader/auth.json" --username "robot\$${{ matrix.parameter && matrix.batch || 'mirror' }}+pull" --password-stdin harbor.stinkyboi.com < "$RUNNER_TEMP/reader/password" >/dev/null 2>&1
       - id: transfer
         run: skopeo sync --src yaml --dest dir --src-authfile auth.json --all --preserve-digests --scoped sync.yaml images >transfer.log 2>&1
