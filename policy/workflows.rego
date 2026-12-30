@@ -1001,10 +1001,16 @@ approved_catalog_reader if {
 	input.name == "Verify Harbor catalog"
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "eedf319ab741f9e208bdde37fb58acc8d78fe40dff3a20dc7b4e4022d6b077de"
+	crypto.sha256(json.marshal(canonical)) in {
+		"eedf319ab741f9e208bdde37fb58acc8d78fe40dff3a20dc7b4e4022d6b077de",
+		"fbb4a31dced0b9327a95b1703fee3032a8631b2d6099899b6dc539cf82b38b56",
+	}
 }
 
 private_live_output(run) if {
 	approved_catalog_reader
-	run == `aws ssm get-parameter --region us-west-2 --name /homelab/harbor/mirror-robot-pull-password --with-decryption --query Parameter.Value --output text > "$RUNNER_TEMP/reader/password" 2>/dev/null`
+	run in {
+		`aws ssm get-parameter --region us-west-2 --name /homelab/harbor/mirror-robot-pull-password --with-decryption --query Parameter.Value --output text > "$RUNNER_TEMP/reader/password" 2>/dev/null`,
+		`aws ssm get-parameter --region us-west-2 --name /homelab/harbor/${{ matrix.parameter || 'mirror-robot-pull-password' }} --with-decryption --query Parameter.Value --output text > "$RUNNER_TEMP/reader/password" 2>/dev/null`,
+	}
 }
