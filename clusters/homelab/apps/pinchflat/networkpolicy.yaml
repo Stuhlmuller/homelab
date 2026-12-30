@@ -55,6 +55,7 @@ spec:
         - matchPattern: "*.youtube.com"
         - matchPattern: "*.googlevideo.com"
         - matchPattern: "*.ytimg.com"
+        - matchName: yt3.googleusercontent.com
         - matchName: youtubei.googleapis.com
         - matchName: www.googleapis.com
         - matchName: api.sponsor.ajay.app
