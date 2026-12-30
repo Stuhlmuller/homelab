@@ -82,10 +82,6 @@
             "073ffebb96ae4d0ed73ccad59f08c47bd84af8a79f5258130f8458ac50ad9ff4",
             "3.13-bookworm"
           ],
-          "mirror/docker.io/palantirtechnologies/bulldozer": [
-            "fceda09f589dd5d04a70886d9795e3c1c287cbc2a6065258fd41bb911ff5e0ca",
-            "1.19.3"
-          ],
           "mirror/quay.io/jetstack/cert-manager-acmesolver": [
             "d8d948a9fa0fb9eeb9fd2432dee4945cc202c840ee25a733f0b238fd89fe5cbb"
           ]
@@ -102,8 +98,6 @@
       "5fdd8e3ae335ab6d64316f8d2fd9a886830075cbbb40a1d8065c869275909162  images/harbor.stinkyboi.com/mirror/docker.io/envoyproxy/ratelimit:0482748e/manifest.json",
       "073ffebb96ae4d0ed73ccad59f08c47bd84af8a79f5258130f8458ac50ad9ff4  images/harbor.stinkyboi.com/mirror/docker.io/library/python:073ffebb96ae4d0ed73ccad59f08c47bd84af8a79f5258130f8458ac50ad9ff4/manifest.json",
       "073ffebb96ae4d0ed73ccad59f08c47bd84af8a79f5258130f8458ac50ad9ff4  images/harbor.stinkyboi.com/mirror/docker.io/library/python:3.13-bookworm/manifest.json",
-      "fceda09f589dd5d04a70886d9795e3c1c287cbc2a6065258fd41bb911ff5e0ca  images/harbor.stinkyboi.com/mirror/docker.io/palantirtechnologies/bulldozer:fceda09f589dd5d04a70886d9795e3c1c287cbc2a6065258fd41bb911ff5e0ca/manifest.json",
-      "fceda09f589dd5d04a70886d9795e3c1c287cbc2a6065258fd41bb911ff5e0ca  images/harbor.stinkyboi.com/mirror/docker.io/palantirtechnologies/bulldozer:1.19.3/manifest.json",
       "d8d948a9fa0fb9eeb9fd2432dee4945cc202c840ee25a733f0b238fd89fe5cbb  images/harbor.stinkyboi.com/mirror/quay.io/jetstack/cert-manager-acmesolver:d8d948a9fa0fb9eeb9fd2432dee4945cc202c840ee25a733f0b238fd89fe5cbb/manifest.json"
     ]
   },
@@ -361,10 +355,6 @@
             "f143578ef30e2be5c48873298257ed0fca31545025958c534e536a06765d2b82",
             "v2.15.4"
           ],
-          "mirror/docker.io/palantirtechnologies/policy-bot": [
-            "1babe4d474db1ed7184146fbd2d332138c30121b2f860451347d9dbb825f5a20",
-            "1.41.1"
-          ],
           "mirror/ghcr.io/immich-app/immich-server": [
             "f77527b0defb6cb2a031913d654664096258383d80888cae77c15661b9593907",
             "v4.0.1"
@@ -388,8 +378,6 @@
       "dbf4eef72b07e2112cc104eec4fed2ddf58d2a7e2e488283371f96bab9b94ae8  images/harbor.stinkyboi.com/mirror/cgr.dev/chainguard/python:latest/manifest.json",
       "f143578ef30e2be5c48873298257ed0fca31545025958c534e536a06765d2b82  images/harbor.stinkyboi.com/mirror/docker.io/goharbor/harbor-jobservice:f143578ef30e2be5c48873298257ed0fca31545025958c534e536a06765d2b82/manifest.json",
       "f143578ef30e2be5c48873298257ed0fca31545025958c534e536a06765d2b82  images/harbor.stinkyboi.com/mirror/docker.io/goharbor/harbor-jobservice:v2.15.4/manifest.json",
-      "1babe4d474db1ed7184146fbd2d332138c30121b2f860451347d9dbb825f5a20  images/harbor.stinkyboi.com/mirror/docker.io/palantirtechnologies/policy-bot:1babe4d474db1ed7184146fbd2d332138c30121b2f860451347d9dbb825f5a20/manifest.json",
-      "1babe4d474db1ed7184146fbd2d332138c30121b2f860451347d9dbb825f5a20  images/harbor.stinkyboi.com/mirror/docker.io/palantirtechnologies/policy-bot:1.41.1/manifest.json",
       "f77527b0defb6cb2a031913d654664096258383d80888cae77c15661b9593907  images/harbor.stinkyboi.com/mirror/ghcr.io/immich-app/immich-server:f77527b0defb6cb2a031913d654664096258383d80888cae77c15661b9593907/manifest.json",
       "f77527b0defb6cb2a031913d654664096258383d80888cae77c15661b9593907  images/harbor.stinkyboi.com/mirror/ghcr.io/immich-app/immich-server:v4.0.1/manifest.json",
       "b73045abaddb40cb4024e86eea1b1f69093501a7339f685a4cd486b7743d23ae  images/harbor.stinkyboi.com/mirror/ghcr.io/n8n-io/n8n:b73045abaddb40cb4024e86eea1b1f69093501a7339f685a4cd486b7743d23ae/manifest.json",
@@ -764,9 +752,6 @@
             "29e8589c3f9ba699b5f7aa4b3c7733c58852a3626439e619aa0ee78de08c6ca0",
             "7.2.16-alpine"
           ],
-          "mirror/ghcr.io/berriai/litellm-database": [
-            "2791e3241d7fa59ad942c54c237fb0d53a140b52fad2bd4b40c14a873dbc14a8"
-          ],
           "mirror/quay.io/argoproj/argocd": [
             "487168f017d1d969e0378e665156633e517be6a86bfb139a935fa3d43f627560",
             "v3.4.14"
@@ -786,7 +771,6 @@
       "3725f4e2499eef5134592b3b4ab79a543ed7f8e533b05b5b637af926630f6650  images/harbor.stinkyboi.com/mirror/docker.io/library/postgres:3725f4e2499eef5134592b3b4ab79a543ed7f8e533b05b5b637af926630f6650/manifest.json",
       "29e8589c3f9ba699b5f7aa4b3c7733c58852a3626439e619aa0ee78de08c6ca0  images/harbor.stinkyboi.com/mirror/docker.io/library/redis:29e8589c3f9ba699b5f7aa4b3c7733c58852a3626439e619aa0ee78de08c6ca0/manifest.json",
       "29e8589c3f9ba699b5f7aa4b3c7733c58852a3626439e619aa0ee78de08c6ca0  images/harbor.stinkyboi.com/mirror/docker.io/library/redis:7.2.16-alpine/manifest.json",
-      "2791e3241d7fa59ad942c54c237fb0d53a140b52fad2bd4b40c14a873dbc14a8  images/harbor.stinkyboi.com/mirror/ghcr.io/berriai/litellm-database:2791e3241d7fa59ad942c54c237fb0d53a140b52fad2bd4b40c14a873dbc14a8/manifest.json",
       "487168f017d1d969e0378e665156633e517be6a86bfb139a935fa3d43f627560  images/harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd:487168f017d1d969e0378e665156633e517be6a86bfb139a935fa3d43f627560/manifest.json",
       "487168f017d1d969e0378e665156633e517be6a86bfb139a935fa3d43f627560  images/harbor.stinkyboi.com/mirror/quay.io/argoproj/argocd:v3.4.14/manifest.json",
       "52a6a92d915ea2fa94314748d99db7a94922e3fe63274f6182fc033b9126b573  images/harbor.stinkyboi.com/mirror/quay.io/prometheus-operator/prometheus-operator:52a6a92d915ea2fa94314748d99db7a94922e3fe63274f6182fc033b9126b573/manifest.json",
@@ -1401,10 +1385,6 @@
             "858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
             "7.4.11-alpine"
           ],
-          "mirror/docker.io/palantirtechnologies/policy-bot": [
-            "a35545fe6ac75e2429352e6f8d4baa92ce16d4e524b10a3711031c2ff79841a5",
-            "1.41.2"
-          ],
           "mirror/docker.io/pgvector/pgvector": [
             "16e62164a405447dca191079a924ee5b8a9dbf04fe53128701ffbea857b37782"
           ],
@@ -1425,8 +1405,6 @@
       "9540b140744c9f17f0752d19374fa4b26fd27fc79f3c07fc4cd2307187d9ada5  images/harbor.stinkyboi.com/mirror/cgr.dev/chainguard/go:latest/manifest.json",
       "858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499  images/harbor.stinkyboi.com/mirror/docker.io/library/redis:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499/manifest.json",
       "858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499  images/harbor.stinkyboi.com/mirror/docker.io/library/redis:7.4.11-alpine/manifest.json",
-      "a35545fe6ac75e2429352e6f8d4baa92ce16d4e524b10a3711031c2ff79841a5  images/harbor.stinkyboi.com/mirror/docker.io/palantirtechnologies/policy-bot:a35545fe6ac75e2429352e6f8d4baa92ce16d4e524b10a3711031c2ff79841a5/manifest.json",
-      "a35545fe6ac75e2429352e6f8d4baa92ce16d4e524b10a3711031c2ff79841a5  images/harbor.stinkyboi.com/mirror/docker.io/palantirtechnologies/policy-bot:1.41.2/manifest.json",
       "16e62164a405447dca191079a924ee5b8a9dbf04fe53128701ffbea857b37782  images/harbor.stinkyboi.com/mirror/docker.io/pgvector/pgvector:16e62164a405447dca191079a924ee5b8a9dbf04fe53128701ffbea857b37782/manifest.json",
       "e06707c78ef5adb302b47909f8fee5caf8d389a7e5f3f0e03165214f6178565e  images/harbor.stinkyboi.com/mirror/ghcr.io/n8n-io/n8n:e06707c78ef5adb302b47909f8fee5caf8d389a7e5f3f0e03165214f6178565e/manifest.json",
       "e06707c78ef5adb302b47909f8fee5caf8d389a7e5f3f0e03165214f6178565e  images/harbor.stinkyboi.com/mirror/ghcr.io/n8n-io/n8n:3.3.0/manifest.json",
@@ -1481,6 +1459,46 @@
       "e2a537991884a514b64d7adf857e39b5e9239a1c76e52114e52bf10707dde772  images/harbor.stinkyboi.com/mirror/lscr.io/linuxserver/deluge:2.2.0-ls387/manifest.json",
       "ee6521f290b2168b6e0935a181d4cff9be1ac3f505666ef0e3c98fae8199917a  images/harbor.stinkyboi.com/mirror/registry.k8s.io/pause:ee6521f290b2168b6e0935a181d4cff9be1ac3f505666ef0e3c98fae8199917a/manifest.json",
       "ee6521f290b2168b6e0935a181d4cff9be1ac3f505666ef0e3c98fae8199917a  images/harbor.stinkyboi.com/mirror/registry.k8s.io/pause:3.10/manifest.json"
+    ]
+  },
+  "proxy-dockerhub": {
+    "sync": {
+      "harbor.stinkyboi.com": {
+        "images": {
+          "proxy-dockerhub/palantirtechnologies/bulldozer": [
+            "sha256:fceda09f589dd5d04a70886d9795e3c1c287cbc2a6065258fd41bb911ff5e0ca",
+            "1.19.3"
+          ],
+          "proxy-dockerhub/palantirtechnologies/policy-bot": [
+            "sha256:1babe4d474db1ed7184146fbd2d332138c30121b2f860451347d9dbb825f5a20",
+            "1.41.1",
+            "sha256:a35545fe6ac75e2429352e6f8d4baa92ce16d4e524b10a3711031c2ff79841a5",
+            "1.41.2"
+          ]
+        }
+      }
+    },
+    "checksums": [
+      "fceda09f589dd5d04a70886d9795e3c1c287cbc2a6065258fd41bb911ff5e0ca  images/harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/bulldozer@sha256:fceda09f589dd5d04a70886d9795e3c1c287cbc2a6065258fd41bb911ff5e0ca/manifest.json",
+      "fceda09f589dd5d04a70886d9795e3c1c287cbc2a6065258fd41bb911ff5e0ca  images/harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/bulldozer:1.19.3/manifest.json",
+      "1babe4d474db1ed7184146fbd2d332138c30121b2f860451347d9dbb825f5a20  images/harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/policy-bot@sha256:1babe4d474db1ed7184146fbd2d332138c30121b2f860451347d9dbb825f5a20/manifest.json",
+      "1babe4d474db1ed7184146fbd2d332138c30121b2f860451347d9dbb825f5a20  images/harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/policy-bot:1.41.1/manifest.json",
+      "a35545fe6ac75e2429352e6f8d4baa92ce16d4e524b10a3711031c2ff79841a5  images/harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/policy-bot@sha256:a35545fe6ac75e2429352e6f8d4baa92ce16d4e524b10a3711031c2ff79841a5/manifest.json",
+      "a35545fe6ac75e2429352e6f8d4baa92ce16d4e524b10a3711031c2ff79841a5  images/harbor.stinkyboi.com/proxy-dockerhub/palantirtechnologies/policy-bot:1.41.2/manifest.json"
+    ]
+  },
+  "proxy-ghcr": {
+    "sync": {
+      "harbor.stinkyboi.com": {
+        "images": {
+          "proxy-ghcr/berriai/litellm-database": [
+            "sha256:2791e3241d7fa59ad942c54c237fb0d53a140b52fad2bd4b40c14a873dbc14a8"
+          ]
+        }
+      }
+    },
+    "checksums": [
+      "2791e3241d7fa59ad942c54c237fb0d53a140b52fad2bd4b40c14a873dbc14a8  images/harbor.stinkyboi.com/proxy-ghcr/berriai/litellm-database@sha256:2791e3241d7fa59ad942c54c237fb0d53a140b52fad2bd4b40c14a873dbc14a8/manifest.json"
     ]
   }
 }
