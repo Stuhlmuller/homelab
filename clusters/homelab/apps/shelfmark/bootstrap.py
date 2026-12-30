@@ -95,7 +95,15 @@ def main():
     )
     configure(
         "plugins/downloads.json",
-        {"HARDLINK_TORRENTS": False},
+        {
+            "HARDLINK_TORRENTS": False,
+            "EMAIL_SMTP_HOST": "smtp.gmail.com",
+            "EMAIL_SMTP_PORT": 587,
+            "EMAIL_SMTP_SECURITY": "starttls",
+            "EMAIL_SMTP_USERNAME": "rodman@stuhlmuller.net",
+            "EMAIL_SMTP_PASSWORD": secret("smtp-password"),
+            "EMAIL_FROM": "rodman@stuhlmuller.net",
+        },
         {"BOOKS_OUTPUT_MODE": "folder"},
     )
 

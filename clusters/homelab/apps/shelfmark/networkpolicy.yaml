@@ -63,6 +63,10 @@ spec:
       toPorts:
         - ports: [{port: "15008", protocol: TCP}]
     - toFQDNs:
+        - matchName: smtp.gmail.com
+      toPorts:
+        - ports: [{port: "587", protocol: TCP}]
+    - toFQDNs:
         - matchName: openlibrary.org
         - matchName: covers.openlibrary.org
       toPorts:
