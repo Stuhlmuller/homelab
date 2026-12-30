@@ -1,4 +1,4 @@
-# description: Verify reviewed mirror aliases and all platforms with the pull robot.
+# description: Verify reviewed aliases and all platforms with project pull robots.
 name: Verify Harbor catalog
 on:
   push:
@@ -34,6 +34,11 @@ jobs:
       max-parallel: 4
       matrix:
         batch: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
+        include:
+          - batch: proxy-dockerhub
+            parameter: proxy-dockerhub-pull-password
+          - batch: proxy-ghcr
+            parameter: proxy-ghcr-pull-password
     steps:
       - uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
         with:
@@ -42,7 +47,7 @@ jobs:
       - run: grep -qF "$GITHUB_SHA" "$RUNNER_TEMP/revision"
       - run: sha256sum clusters/homelab/platform/image-policy/images.json .github/harbor-readback.json > "$RUNNER_TEMP/inputs"
       - run: grep -Fxq 'f1cd020e5366294ea18d3570cf09209e0581fb2997ecf8c7899ec25e45b980c5  clusters/homelab/platform/image-policy/images.json' "$RUNNER_TEMP/inputs"
-      - run: grep -Fxq '86b6b6ead4bca79712b9c816ce36dec35230cf6933bea526332d53f907d7428e  .github/harbor-readback.json' "$RUNNER_TEMP/inputs"
+      - run: grep -Fxq '8865df384c4ff02b1a829e6bdd0718ed2faba806918bf74d772fc483717e7e0f  .github/harbor-readback.json' "$RUNNER_TEMP/inputs"
       - run: install -d -m 700 "$RUNNER_TEMP/reader"
       - run: jq -ec --arg batch '${{ matrix.batch }}' '.[$batch].sync' .github/harbor-readback.json > "$RUNNER_TEMP/reader/sync.yaml"
       - run: jq -er --arg batch '${{ matrix.batch }}' '.[$batch].checksums[]' .github/harbor-readback.json > "$RUNNER_TEMP/reader/expected.sha256"
@@ -76,20 +81,20 @@ jobs:
           role-duration-seconds: 900
           inline-session-policy: >-
             {"Version":"2012-10-17","Statement":[
-              {"Effect":"Allow","Action":"ssm:GetParameter","Resource":"arn:aws:ssm:us-west-2:*:parameter/homelab/harbor/mirror-robot-pull-password"},
+              {"Effect":"Allow","Action":"ssm:GetParameter","Resource":"arn:aws:ssm:us-west-2:*:parameter/homelab/harbor/${{ matrix.parameter || 'mirror-robot-pull-password' }}"},
               {"Effect":"Allow","Action":"kms:Decrypt","Resource":"arn:aws:kms:us-west-2:*:key/*",
                "Condition":{"StringEquals":{"kms:ViaService":"ssm.us-west-2.amazonaws.com"}}}
             ]}
           unset-current-credentials: true
           output-credentials: true
           output-env-credentials: false
-      - name: Read only the mirror pull password
+      - name: Read only the batch project pull password
         env:
           AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
           AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
           AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
-        run: aws ssm get-parameter --region us-west-2 --name /homelab/harbor/mirror-robot-pull-password --with-decryption --query Parameter.Value --output text > "$RUNNER_TEMP/reader/password" 2>/dev/null
-      - run: skopeo login --authfile "$RUNNER_TEMP/reader/auth.json" --username "robot\$mirror+pull" --password-stdin harbor.stinkyboi.com < "$RUNNER_TEMP/reader/password" >/dev/null 2>&1
+        run: aws ssm get-parameter --region us-west-2 --name /homelab/harbor/${{ matrix.parameter || 'mirror-robot-pull-password' }} --with-decryption --query Parameter.Value --output text > "$RUNNER_TEMP/reader/password" 2>/dev/null
+      - run: skopeo login --authfile "$RUNNER_TEMP/reader/auth.json" --username "robot\$${{ matrix.parameter && matrix.batch || 'mirror' }}+pull" --password-stdin harbor.stinkyboi.com < "$RUNNER_TEMP/reader/password" >/dev/null 2>&1
       - id: transfer
         run: skopeo sync --src yaml --dest dir --src-authfile auth.json --all --preserve-digests --scoped sync.yaml images >transfer.log 2>&1
         working-directory: ${{ runner.temp }}/reader
