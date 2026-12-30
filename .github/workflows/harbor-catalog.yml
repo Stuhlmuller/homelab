@@ -49,15 +49,37 @@ jobs:
             parameter: proxy-dockerhub-pull-password
           - batch: proxy-ghcr
             parameter: proxy-ghcr-pull-password
+          - batch: 4
+            index: mirror/ghcr.io/n8n-io/n8n:b73045abaddb40cb4024e86eea1b1f69093501a7339f685a4cd486b7743d23ae
+          - batch: 25
+            index: mirror/ghcr.io/home-assistant/home-assistant:493a07e8f6530fc640223f4a0a5248f20a61ca2f718bb1d31efbf08a2c5ea28f
+          - batch: 26
+            index: mirror/ghcr.io/home-assistant/home-assistant:2026.11.2
+          - batch: 68
+            index: mirror/ghcr.io/n8n-io/n8n:d02752c6ab446ae9db8deec2f9cc887c378f77cdcad31650814df936b7386dfb
+          - batch: 79
+            index: mirror/ghcr.io/n8n-io/n8n:cbc1b633ca02c086a4dd66d21edb6a5a0b2cec43f9399c85fc8179bcd5801790
+          - batch: 80
+            index: mirror/ghcr.io/n8n-io/n8n:3.5.0
+          - batch: 116
+            index: mirror/ghcr.io/n8n-io/n8n:3db21366be1d3c77c1708963129c051948573019659e8873e0294be035ffc1b2
+          - batch: 117
+            index: mirror/ghcr.io/n8n-io/n8n:stable
+          - batch: 120
+            index: mirror/ghcr.io/n8n-io/n8n:e06707c78ef5adb302b47909f8fee5caf8d389a7e5f3f0e03165214f6178565e
+          - batch: 121
+            index: mirror/ghcr.io/n8n-io/n8n:3.3.0
+          - batch: 122
+            index: mirror/ghcr.io/n8n-io/n8n:ffeb52485f78b1b06c9a832205853cf75da72a07a514c9a27724df85979d6c34
     steps:
       - uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
         with:
           persist-credentials: false
-      - run: git ls-remote origin refs/heads/main > "$RUNNER_TEMP/revision"
-      - run: grep -qF "$GITHUB_SHA" "$RUNNER_TEMP/revision"
+      - run: git fetch --no-tags --depth=1 origin refs/heads/main
+      - run: git diff --quiet --exit-code HEAD FETCH_HEAD -- .github/workflows/harbor-catalog.yml .github/harbor-readback.json clusters/homelab/platform/image-policy/images.json policy/workflows.rego
       - run: sha256sum clusters/homelab/platform/image-policy/images.json .github/harbor-readback.json > "$RUNNER_TEMP/inputs"
       - run: grep -Fxq 'f1cd020e5366294ea18d3570cf09209e0581fb2997ecf8c7899ec25e45b980c5  clusters/homelab/platform/image-policy/images.json' "$RUNNER_TEMP/inputs"
-      - run: grep -Fxq 'c830632008ade71bfb457cc38585c283446fa7793680c4c1d8b5ba89655a1dc7  .github/harbor-readback.json' "$RUNNER_TEMP/inputs"
+      - run: grep -Fxq 'd83421646bf639be30b45a5f56739e44634b4cc51ae66615d9fdbbe0711ccd3e  .github/harbor-readback.json' "$RUNNER_TEMP/inputs"
       - run: install -d -m 700 "$RUNNER_TEMP/reader"
       - run: jq -ec --arg batch '${{ matrix.batch }}' '.[$batch].sync' .github/harbor-readback.json > "$RUNNER_TEMP/reader/sync.yaml"
       - run: jq -er --arg batch '${{ matrix.batch }}' '.[$batch].checksums[]' .github/harbor-readback.json > "$RUNNER_TEMP/reader/expected.sha256"
@@ -102,12 +124,21 @@ jobs:
       - run: sudo tailscale debug prefs | jq -e '.RouteAll == false and .CorpDNS == true and (.ExitNodeID // "") == "" and (.ExitNodeIP // "") == ""'
       - run: sudo tailscale lock status --json | jq -e '.Enabled == false or .NodeKeySigned == true'
       - run: sudo tailscale status --json | jq -e '.BackendState == "Running" and .Self.Tags == ["tag:homelab-ci-apply"]'
-      - run: curl --noproxy '*' -s --max-time 20 -o /dev/null -w '%{http_code}' -D "$RUNNER_TEMP/reader/headers" https://harbor.stinkyboi.com/v2/ > "$RUNNER_TEMP/reader/code"
+      - run: curl --noproxy '*' -s --retry 2 --retry-all-errors --max-time 20 -o /dev/null -w '%{http_code}' -D "$RUNNER_TEMP/reader/headers" https://harbor.stinkyboi.com/v2/ > "$RUNNER_TEMP/reader/code"
       - run: grep -Fxq 401 "$RUNNER_TEMP/reader/code"
       - run: grep -Eiq '^www-authenticate:[[:space:]]+Bearer ' "$RUNNER_TEMP/reader/headers"
       - run: skopeo login --authfile "$RUNNER_TEMP/reader/auth.json" --username "robot\$${{ matrix.parameter && matrix.batch || 'mirror' }}+pull" --password-stdin harbor.stinkyboi.com < "$RUNNER_TEMP/reader/password" >/dev/null 2>&1
+      # Skopeo adds compression annotations to these zstd indexes when cloning them.
+      - if: matrix.index
+        run: jq -er --arg batch '${{ matrix.batch }}' '.[$batch].indexChecksum' .github/harbor-readback.json > "$RUNNER_TEMP/reader/index.sha256"
+      - if: matrix.index
+        run: skopeo inspect --retry-times 2 --raw --authfile auth.json 'docker://harbor.stinkyboi.com/${{ matrix.index }}' >index.json 2>inspect.log
+        working-directory: ${{ runner.temp }}/reader
+      - if: matrix.index
+        run: sha256sum --check --strict --quiet index.sha256
+        working-directory: ${{ runner.temp }}/reader
       - id: transfer
-        run: skopeo sync --src yaml --dest dir --src-authfile auth.json --all --preserve-digests --scoped sync.yaml images >transfer.log 2>&1
+        run: skopeo sync --retry-times 2 --src yaml --dest dir --src-authfile auth.json --all --preserve-digests --scoped sync.yaml images >transfer.log 2>&1
         working-directory: ${{ runner.temp }}/reader
       - name: Report only known transfer errors
         if: failure() && steps.transfer.outcome == 'failure'

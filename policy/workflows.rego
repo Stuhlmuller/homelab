@@ -1001,7 +1001,7 @@ approved_catalog_reader if {
 	input.name == "Verify Harbor catalog"
 	count({"on", "true", true} & object.keys(input)) == 1
 	canonical := object.union(object.remove(input, {"on", "true", true}), {"on": workflow_events})
-	crypto.sha256(json.marshal(canonical)) == "a415fb161bc5ecc24d10e31246c77d13c880a7eccf64db0a8bd7957a9bfbbab1"
+	crypto.sha256(json.marshal(canonical)) == "c78abf2ef3b9ffb1630299360ee5c51e6327c1fb23acf11eabc6918fb328e6cf"
 }
 
 private_live_output(run) if {
