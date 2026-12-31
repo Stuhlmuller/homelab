@@ -70,10 +70,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/variables.tf
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
+generated: { by: "codex", at: "2026-12-31T04:47:07.472Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-31T04:36:47.635Z
+    at: 2026-12-31T04:47:07.472Z
 ---
 
 # Tailnet And App Ingress
@@ -260,6 +260,8 @@ The certificate covers the apex and `*.stinkyboi.com`.
 The OpenClaw and Maintainerr Envoy containers each request 50m CPU through
 the portable gateway component. Both prefer nodes without the Renovate
 capacity label to leave space for batch jobs on acer.
+OpenWiki requests 50m CPU and 24Mi for Envoy. Include the shutdown manager
+when checking available capacity before a rollout.
 After a move, check the Gateway Programmed condition and HTTPS on the
 original hostname. Revert the placement change if forwarding fails.
 

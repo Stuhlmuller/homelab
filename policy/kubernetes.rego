@@ -499,6 +499,7 @@ tailnet_envoy_resources(name) := {"envoyDeployment": {
 		"litellm": small,
 		"maintainerr": bursty,
 		"openclaw": messaging,
+		"openwiki": {"cpu": "50m", "memory": "24Mi"},
 		"pinchflat": bursty,
 		"pocket-id": small,
 		"prowlarr": bursty,

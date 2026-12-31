@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1bcc0db330b4671097cd9a41e5abd6f8054c04a7019e443a136e44c5a3a37a49",
+  "pageVersion": "sha256:aeb77625f5454f008d9864dc3ef0cd758617bd29ec74d1e4756750bbe6ce146c",
   "claims": [
     {
       "id": "claim_2f47141350cc4647a283d38719ccb3b4",
@@ -295,26 +295,36 @@
       "statement": "OpenClaw and Maintainerr each request 50m CPU for Envoy and prefer nodes without the Renovate capacity label.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml#L5-L7",
-          "version": "repo-lines-v1:sha256:bb517c4230eab8ee6853c631339dc9ab95a163d0b7f324d7bbb2cad9e258b45d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJlYmNhMjZjYjRiZmYwNjM0MjE3NjI3YTJjNjI5MWQ0OGE3MTI1Nzc0NTAzN2UyNmUyZmM2N2UwZjA1ZjMwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDE0MWQ5YjE3ZjYyMWU5MTFjMDIwMTM1NjAyYTRkN2NkNWVkY2ZjYTk0Yjg2ODljMDZjMjQ1MGIzMWQwOWM1MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2M5ZmZlM2U2NWIyOTRhYzMwNjZhNjhhNTE1NzkzZmYwOGY3M2Y4N2NkMzU4Y2FhYTcyYTk5YWUxMGQzYWRhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI1Y2FjODkyYzNiZmYzZDg4YmIzZjM0NDMwMWVmMWM5YWIzNmEwZmRjODI0OTRjZjBhMTNmODM5OGExNzAzYyJ9"
+          "resource": "repo://clusters/homelab/apps/maintainerr/kustomization.yaml",
+          "version": "repo-file-v1:sha256:bd2606d02bd78467f35d0ae5a6dc738dc27cf1003ec0f2fe851f61a328bb28bf"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/kustomization.yaml#L6-L7",
-          "version": "repo-lines-v1:sha256:ef89a07088b8dac811d95982e76e89bd334d65f89eede449bf176da0a32ffea1:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJlYmNhMjZjYjRiZmYwNjM0MjE3NjI3YTJjNjI5MWQ0OGE3MTI1Nzc0NTAzN2UyNmUyZmM2N2UwZjA1ZjMwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDE0MWQ5YjE3ZjYyMWU5MTFjMDIwMTM1NjAyYTRkN2NkNWVkY2ZjYTk0Yjg2ODljMDZjMjQ1MGIzMWQwOWM1MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzNiMDc0NGVkMzcyZmQwNTk0N2UwZDczYmExMTNkYTc2MWYxNWQwNzZkMTZhODE2YjE0NjFhMTMxZGZjYTU4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTVhYjFlYmFiODkzYTkwODdmNDJhNzA0ODY1NDYyNjJjNDc1ZmI4ZmZkOGJkYjFhMGQ2MzYwYzdmMTY2ZDM2OCJ9"
+          "resource": "repo://clusters/homelab/apps/openclaw/kustomization.yaml",
+          "version": "repo-file-v1:sha256:ad1f3fb56790d734102d60f78c8b520c8890aff88d8c0a2e5051cbafad5b545b"
         },
         {
-          "resource": "repo://clusters/homelab/components/portable-gateway/kustomization.yaml#L10-L19",
-          "version": "repo-lines-v1:sha256:1e40660db28478f3f5f976becde215d7e35e908caee2ebdfc617299800102617:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNmNlZTk5YTc3N2QwZjFkZGY2YWFiNzU0M2Q4NzlhNGYxY2Y2ODFkNTc5ODg2YTJjNGFlYjAzNDkzYjQ5MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczNWVhZjQ3ZmI3ODUwOWJkNzY5MTVmNzI1YTVkY2JiMzUzNDA0ZTg5YjUzMWRiMGYwM2JkOTY2YjZkNjdjZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2ODQ0MTQ2Yjg3MGNiOGIxNWQ5OGEzMTM0N2ZjMjc4OTQ5OWIwNzE5YjE1NzJkZmQxOTYwYmI2YTg1ZDEwN2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5NTllNTI1YTBkYjkyNGE3YzFmODYwMjY3NjYyOTg5YzA1MjNjN2ZjZThlNjVhMTI3MTc2NGVkMDc1M2IwMjUifQ"
+          "resource": "repo://clusters/homelab/components/portable-gateway/kustomization.yaml",
+          "version": "repo-file-v1:sha256:c4d40b9c02e298b23330dce03941991f2569a388b00ff0aee83917eeee0a4eff"
+        }
+      ]
+    },
+    {
+      "id": "claim_63c83f80c6574f918d5d68fe0c6fd893",
+      "statement": "OpenWiki requests 50m CPU and 24Mi for Envoy.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openwiki/kustomization.yaml",
+          "version": "repo-file-v1:sha256:275f49a8f10c72a6e2671b09b8b277e4c272a234dc68c4d18ad07e10aa070df7"
         },
         {
-          "resource": "repo://clusters/homelab/components/portable-gateway/kustomization.yaml#L21-L28",
-          "version": "repo-lines-v1:sha256:c0f671f0023ad4cf5d667bc4cf450629e3ad977e06a0d03d363f20fb19c0a4c1:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZThjYjEwODQ1MTVkYjNmM2MxMzAwNjViY2UwMDJlMTExNmEwYTA5NWVmMThjNzdkODc3N2VlMDMzZGZkN2NmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBkNGI2NWI2YTYwNzhlOGEwMTZjMzMyODQ1Zjk0ZTA3NjgwNjlkYzEyNTU2MDc4YjE4MjFiNzZjYTJkNmRjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWJiNTVhNTE1ZDM4YTY5ZWI5YTEzYjk4ZGRhNTJjN2FmY2Q2ZTJmODE4OGYwNzA3MWQxZDcyYjI5YzQyOTNiNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTVlNGQ0NzM5NGE3MTRmM2EyNGFlYWFmNmVhZTlhNWE3MWU1M2U1MGY3MmY3NmY3NjlhODBlODZjYTk2MjFjOSJ9"
+          "resource": "repo://clusters/homelab/components/portable-gateway/kustomization.yaml",
+          "version": "repo-file-v1:sha256:c4d40b9c02e298b23330dce03941991f2569a388b00ff0aee83917eeee0a4eff"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-31T04:36:47.635Z"
+    "at": "2026-12-31T04:47:07.472Z"
   }
 }
