@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:97d848e2f720a2562d0a49d470267183d9fe39f78e1d74640de4656e83b6c3b3",
+  "pageVersion": "sha256:5a2a0345ec480059f09f69161969d1120f7a9df8dbd2de7b379487313099be50",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openclaw/runtime-backup.yaml",
-          "version": "repo-file-v1:sha256:a50ee0dd59f4d763515e8d363574c181472754a13afdecf228962d4009f1576a"
+          "version": "repo-file-v1:sha256:ba728cbf3ec48f512819d9b2ac06d88bfc9487b9d7dc2fdd402c44b5cecd8926"
         },
         {
           "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L1-L10",
@@ -83,7 +83,7 @@
           "version": "repo-lines-v1:sha256:7a9fc252df69367c6034c366b205656c88b8e46af70a4debeb089a384be64ec0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwOWUwNTYzNmM2OWJkMzhjY2VmZWY2MTg3NTYzMzBiN2JmN2NhZTFjZTRiZDY1NWEyYjgxMmE5MDhmYWMxMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczMTBhOWQzNzQwM2Y4YWY3ZmU3M2E2OGU2ZjlkNzJlNTczNTFmYWFmNmQ2OGZkMTk4ZmEyZmRlYzg0ZjZmYmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5ODI2ZDA0MzVjNzc0NzVhNjFiMDQ3MzMwN2VlNzE5MjA0MGYxMjhkNTZlZjljZmI3NmU3NjBmZjE1NmE3ZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxMmYzNjVmYjA3YjcxYjcxZmQyNmNhODg3MTk4Njg3MDMwZGI0NzBmZjA0YTQ1YmUxM2U4NjY2N2M3NWYwOGMifQ"
         },
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl#L911-L920",
+          "resource": "repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl#L899-L908",
           "version": "repo-lines-v1:sha256:f9e5478bbcb87e8c0243aee0b714b2ab8a240bc5a2e3adcb33e780d37bbc5103:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkYzI0NmNjNDI5MmY3ZWM2ZGQ3OGI4OGRiMTc4YzExOWU4NjI5OTQyNjdjMTQ0MTM2MjZjMGI0Y2QzMDcyZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmOTRiOTljODAxM2Q3MGNmYWI1ZTBjNWY1OWVlMGU5ZTI3YjMzYmZjNWMxMTc1NTVjMDVhNTRmN2EyMzZhNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5NGY1ODJmMjkzM2Q5MmIxNjYwNGY4NzVjYTBmOTRlNzRhZjU4YmJiNjEyZWZkMmU0OGQ5YWMwOTc3MjUyZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzOTQ1ZGU1MTJlYzRiNTk4OGFjYjIwOTRjMDNiNWNjMzE3YjVmZjU2Y2U1NDE0Njc4YjJmOTQ4MTAwNzYwMTkifQ"
         }
       ]
@@ -97,7 +97,7 @@
           "version": "repo-lines-v1:sha256:b45d48b7e3385a46735c4198b4b827d5452c18533fd08bf11b8ee523ade6c1d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZkMTMyZDNkZDc0ODBiNTgyY2ZmMDhiZjA4YWUyOTVmODU4ODRiMmQyZGFmZGJiOGZlNWU0ZjA4ZmI0ZGI4NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDZjNjdhNjhmMTVjMTQxZWFmMzgzMDFkOTY5NDk2N2Y2OWUzNjA1NzJmNjU3YWI2ZGM0M2IzOTZkY2IyNGRkYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzhjMWVkZDc1OTlkYTY1ZjFjY2VlMzZkNWY3ZDAwMjI4ZjFlMzc1MjkwNmYxODcxYzA4MzExZmRlNWI3YTVhMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjhjYWM1MDI3MmFkMzc1Njc0MmIzYWI5MDU0Y2JhOWE2NjU0YjExNWIwM2VlMmVjYTNkMWYzY2UwZDBhMjVkZCJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L84-L88",
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L87-L91",
           "version": "repo-lines-v1:sha256:33dd11b89a7bb25d1e405082ad61fe312af4c3ef6b45d8ea68500b18ffa353a1:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODY4Mjg1Yjk1YjAyMjFkZGY1YmRjZGNkOTY5MDM1NTMzYWIwMzE0YmQyOWMxYmY1MWJjYmJlYzU3ZGI0MTgzMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODZhMGMwYWE4MzkzOWEzYWQwY2U4ODkxNTFmNTJmNGEwODcwZDM0MWY3ZTAwNmU3YWNkY2U4ZWE3ZTFiMTAyZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTdkNGQzOTYyZmI2NjUwOTUxMTIwMjA3ODAyZDliNDgyM2QzMzQ3OGZlYTUzZDdkZTc2ZDk2NjU4ZjBhZDM4NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWRjODBkZTk5MWFlZWM3NTczZjEwOGRhNjkyNzgyZGE2Mjk5NWJjYTVmNDY3NTc3MDgzNzk0NmE0ZjE1YjQ3NyJ9"
         }
       ]
@@ -301,6 +301,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T05:12:25.028Z"
+    "at": "2026-12-31T06:48:13.403Z"
   }
 }

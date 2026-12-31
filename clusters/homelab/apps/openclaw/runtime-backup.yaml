@@ -47,8 +47,8 @@ spec:
               command: [python3, /etc/openclaw-assistant/runtime-storage.py, backup]
               resources:
                 requests:
-                  cpu: 50m
-                  memory: 128Mi
+                  cpu: 10m
+                  memory: 32Mi
                 limits:
                   cpu: 500m
                   memory: 512Mi
