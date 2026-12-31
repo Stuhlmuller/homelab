@@ -24,6 +24,8 @@ sources:
     resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl
   - id: openwiki-source-499e30612cf955b856393a82
     resource: repo://clusters/homelab/apps/litellm/database/storage.yaml
+  - id: openwiki-source-fb0aeffb62ad809556385449
+    resource: repo://clusters/homelab/apps/mastodon/redis.yaml
   - id: openwiki-source-6e922ce7182002d7ec94bae1
     resource: repo://clusters/homelab/apps/media-postgres/local-storage.yaml
   - id: openwiki-source-4562f382946d7ff31c02d502
@@ -58,10 +60,10 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/backup-ownership.yaml
   - id: openwiki-source-b8e8b7405b7234a1ce62dc56
     resource: repo://clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml
-generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
+generated: { by: "codex", at: "2026-12-31T05:19:55.738Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-31T04:36:47.635Z
+    at: 2026-12-31T05:19:55.738Z
 ---
 
 # NFS Storage
@@ -743,7 +745,10 @@ the separate Redis restore, locking and recovery checks pass.
 #### Redis verification and local storage exception
 
 Keep only the active Redis data directory on the retained 1 GiB local claim.
-The single StatefulSet replica does not hold a remote writer lease.
+The single StatefulSet replica requires XFS and holds a nonblocking exclusive
+lock on the local data directory across Redis startup. Check that a second
+`flock -n /data true` fails while the writer is Ready. This lock belongs to
+the local kernel. It cannot fence a disconnected NFS writer.
 [Kubernetes access modes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes)
 do not fence an old NFS client after a partition. The advisory lock test
 covers cooperating clients. Redis does not participate in that test lock.

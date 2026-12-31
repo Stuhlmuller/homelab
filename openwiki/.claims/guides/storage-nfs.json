@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:dd02ff488a3a810711eca411e938bd0e72aebef8de3e7ca74e3c9344138f0847",
+  "pageVersion": "sha256:478333a93f4570cf0f1554a7371c22bda64fd3b9e6e36ebf2341fdda8c9e5504",
   "claims": [
     {
       "id": "claim_0c892e80af0141478bd286bcbb3f9366",
@@ -287,10 +287,20 @@
           "version": "repo-file-v1:sha256:87e9991c4304f3f136a4762bbe323cec0e18dfc5d51a9060db2bb003819f6957"
         }
       ]
+    },
+    {
+      "id": "claim_247963811f7d40a8b2a7fab796cde45f",
+      "statement": "Redis requires XFS and holds the local data directory lock across exec.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/mastodon/redis.yaml",
+          "version": "repo-file-v1:sha256:81a918343ca39623c83785ddbc9496db2ca0c737fa97eae8d72e561fa684dd06"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-31T04:36:47.635Z"
+    "at": "2026-12-31T05:19:55.738Z"
   }
 }

@@ -84,6 +84,10 @@ spec:
               save 900 1
               requirepass ${password}
               EOF
+              # Hold the local directory lock across exec. A network filesystem needs separate fencing.
+              test "$(stat -f -c %T /data)" = xfs
+              exec 9</data
+              flock -n 9 || { echo "Cannot lock the Redis data directory" >&2; exit 1; }
               exec redis-server /tmp/redis.conf
           ports:
             - name: redis
@@ -111,7 +115,7 @@ spec:
           resources:
             requests:
               cpu: 50m
-              memory: 64Mi
+              memory: 32Mi
             limits:
               cpu: 500m
               memory: 512Mi

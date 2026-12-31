@@ -56,6 +56,8 @@ sources:
     resource: repo://clusters/homelab/apps/mastodon/postgres.yaml
   - id: openwiki-source-30d84870eadd1257533db780
     resource: repo://clusters/homelab/apps/mastodon/prepare-database-job.yaml
+  - id: openwiki-source-eb545be00036e7063faaa34a
+    resource: repo://clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml
   - id: openwiki-source-4301bd0984ddefae9a3aa9e4
     resource: repo://clusters/homelab/apps/mastodon/storage.yaml
   - id: openwiki-source-b7405e9378d7ba0db53f8842
@@ -160,10 +162,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
+generated: { by: "codex", at: "2026-12-31T05:19:55.738Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-31T04:36:47.635Z
+    at: 2026-12-31T05:19:55.738Z
 ---
 
 # Workload Inventory
@@ -923,8 +925,10 @@ Istio principals before resuming paused clients. On failure keep all clients
 paused and restore the matching policy and account revision for the affected
 workload. Do not reset the retained database or rerun a bootstrap hook to
 repair a network failure.
-Kustomize copies its template into `mastodon-restore-verification-v5` for
-immediate first verification. Both verifiers select `batch-memory=6gi-plus`
+Kustomize copies its template into `mastodon-restore-verification-v6` for
+immediate first verification. The verifier requests 10m CPU and 80Mi memory
+with limits of 500m and 512Mi. A manual Job is not a scheduled receipt.
+Both verifiers select `batch-memory=6gi-plus`
 and share the exclusive batch slot on each eligible node. Keep the server, dump client and verifier on one hardened digest. An 18.6
 dump client exported internal column settings from 18.7 that prevented restore.
 Pull through the existing
