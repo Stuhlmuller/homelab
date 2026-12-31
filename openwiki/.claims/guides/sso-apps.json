@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:12a4bba5fd221f504d679043f6465cfadd58f4683993720469e6e62a18820ddf",
+  "pageVersion": "sha256:377dfdee9d99eb2c4fb70c45fe67c2c12ae52238f5663d2b5f4bd48cec626c6c",
   "claims": [
     {
       "id": "claim_fecdb6105d2b4a25a5c4a0085973b1f2",
@@ -21,10 +21,24 @@
           "version": "repo-file-v1:sha256:640dad19fc991c1f0aaf67412c5251da0f48804e6acf41db0693ac70ca45a47e"
         }
       ]
+    },
+    {
+      "id": "claim_fbee1fb6c3c64445b59750c19fec4542",
+      "statement": "OpenWiki uses gateway OIDC for infrastructure admins.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/homepage/access.json",
+          "version": "repo-file-v1:sha256:e015dbedd2ba1846cb4a8132fa5ec6eef4f0151ddaf7e332a3ea893cdec4c4a0"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openwiki/kustomization.yaml",
+          "version": "repo-file-v1:sha256:275f49a8f10c72a6e2671b09b8b277e4c272a234dc68c4d18ad07e10aa070df7"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T04:54:57.657Z"
+    "at": "2026-12-31T04:36:47.635Z"
   }
 }

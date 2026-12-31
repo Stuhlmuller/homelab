@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:225355c2788c6f370b9a48c53de6e8d2a375f24781cdc32c779f071e73299067",
+  "pageVersion": "sha256:e0bc0c47f8c9a3f1a30d05761fae9aa5266750f599b2877280912b6589192b77",
   "claims": [
     {
       "id": "claim_7ca3093989c54392a59aa3da83066a09",
@@ -393,10 +393,20 @@
           "version": "repo-lines-v1:sha256:136f7a0422203d4417aed11ffe43336ef1e88c64a348d046ea441f9ddabda0e1:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWY1Y2QyZTc1ZDdiOTVmYzVhZjAxYjBkYTYyZTE4MzI0ZmM5MmU3NDJkODc2MTQ2N2Y4NTg2NmExMzYwMTU3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTg3N2Q4OWQyMWNmMjRkMzA5YmUwMGQ3YjBlYzUyOTJjOTJiMzhiMTIwMzkwNzYwNjU3YjMxMDM1MTFjMjBhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTUwNjc2YTU1OWJhZTIyM2I5M2Y0NDg0YTMxOTdjMjJlYTZmNGQzMzRjODAyZWQxNWUxNTY4ZjM4NDg5ZTFkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzk3MzFkOWU1YzIwNzdlZTRlMDdjZjAyMmFhOTM3YmZiNmM4NDQ3Nzc2MGJjNDFmNjI1ODU0MjRlZjJkOTA3YyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_bd993474095847d6b73e5c2025c3419c",
+      "statement": "The public tunnel registration tracks Cloudflared alone through image.ref.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/public-tunnel/stack.hcl",
+          "version": "repo-file-v1:sha256:fc8f8b36ea435369293563102f3fc71794433d4894dbbbe6a95d216ec82ed9ff"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T19:23:07.357Z"
+    "at": "2026-12-31T04:36:47.635Z"
   }
 }

@@ -1,0 +1,13 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: openwiki-tailnet
+  namespace: envoy-gateway-system
+  annotations:
+    homelab.rst.io/proxy-service-account: envoy-openwiki-openwiki-cd2f57ee
+spec:
+  podSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: openwiki
+      gateway.envoyproxy.io/owning-gateway-namespace: openwiki
+  policyTypes: [Ingress, Egress]

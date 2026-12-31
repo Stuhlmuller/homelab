@@ -20,6 +20,8 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/httproute.yaml
   - id: openwiki-source-cdd2c3f7d907288bec4257d4
     resource: repo://clusters/homelab/apps/openclaw/kustomization.yaml
+  - id: openwiki-source-a79078d262b02c0b9c55c137
+    resource: repo://clusters/homelab/apps/openwiki/kustomization.yaml
   - id: openwiki-source-f6c097fc7c1bcd916f1799e6
     resource: repo://clusters/homelab/apps/public-tunnel/configmap.yaml
   - id: openwiki-source-c728e68797517895d00bd9f9
@@ -68,10 +70,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/variables.tf
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "unknown", at: "2026-12-28T10:35:06.948Z" }
+generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T02:09:21.067Z
+    at: 2026-12-31T04:36:47.635Z
 ---
 
 # Tailnet And App Ingress
@@ -144,14 +146,10 @@ runtime; enrolled devices can no longer check in.
 
 The [shared public connector](public-tunnel.md)
 serves the retained routes with two replicas following the native DNS cutover.
-It keeps the existing tunnel identity, Istio origins and route restrictions for
-Mastodon federation and the n8n and Policy Bot public webhooks. The
-shared Bazel cache runs in `public-tunnel`. The connector map retains the
-OpenWiki origin. DNS publication is a separate declaration.
-The [connector and cache policies](../../clusters/homelab/apps/public-tunnel/cilium-policy.yaml)
-select each origin by workload identity. Public egress covers the global
+It uses Istio for Mastodon federation and the n8n and Policy Bot public webhooks.
+OpenWiki uses its own Tailscale gateway. Public egress covers the global
 Cloudflare IPv4 tunnel endpoints on TCP and UDP 7844. Review address
-changes and [verify each workload separately](public-tunnel.md#connector-and-cache-policy).
+changes and [verify each workload separately](public-tunnel.md#connector-policy).
 
 Canonical desired state and validation:
 [Traefik README](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/traefik/README.md),
@@ -389,8 +387,7 @@ the hold. See the [dated failed-pull and node-readiness findings](../operations/
 ## Retained Cloudflare and Istio paths
 
 The shared [Cloudflare connector map](../../clusters/homelab/apps/public-tunnel/configmap.yaml)
-selects Istio HTTPS for the retained Mastodon and callback origins, and
-direct Services for the configured OpenWiki and Bazel cache origins.
+selects Istio HTTPS for the retained Mastodon and callback origins only.
 [Harbor nginx](../../clusters/homelab/apps/harbor/nginx-access.yaml)
 authorizes the dedicated Envoy and Traefik identities on TCP 8080.
 The [Mastodon gateway policy](../../clusters/homelab/apps/mastodon/networkpolicy.yaml)

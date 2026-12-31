@@ -4,14 +4,18 @@ title: "SSO compatibility for the dashboard, productivity and AI"
 description: "Live application identities, sign-in options and client exceptions for Pocket ID."
 tags: [homelab, identity, applications]
 sources:
+  - id: openwiki-source-e1875510f9da66a0aa2597d2
+    resource: repo://clusters/homelab/apps/homepage/access.json
   - id: openwiki-source-08e59d799094912597124a47
     resource: repo://clusters/homelab/apps/homepage/gateway.cjs
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-generated: { by: "codex", at: "2026-12-28T04:54:57.657Z" }
+  - id: openwiki-source-a79078d262b02c0b9c55c137
+    resource: repo://clusters/homelab/apps/openwiki/kustomization.yaml
+generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T04:54:57.657Z
+    at: 2026-12-31T04:36:47.635Z
 ---
 
 # SSO compatibility for the dashboard, productivity and AI
@@ -60,7 +64,7 @@ A visible card grants no access to the linked application.
 | [Mastodon](../../clusters/homelab/apps/mastodon/) 4.7.3, zero replicas | Local accounts, application OAuth, federated identities. | [Built-in OmniAuth OIDC](https://github.com/mastodon/mastodon/blob/v4.7.3/config/initializers/3_omniauth.rb). Header identity unverified. | Native candidate for humans. Preserve the local account, handle, moderation role and signed ActivityPub identity. Do not gate federation, WebFinger, media, streaming WebSockets, OAuth grants or mobile APIs. |
 | [NOFX](../apps/nofx.md) homelab `a4d5dc78247d`, zero replicas | Native login and bearer JWT. | No verified OIDC entitlement or trusted user header. | Keep native login. A UI gate cannot replace the JWT. Preserve authorization headers and streams. Do not resume trading to test sign-in. |
 | [OpenClaw](../../clusters/homelab/apps/openclaw/values.yaml) 2026.9.5, one desired replica | Gateway token and device controls. | Native OIDC unverified. [Trusted proxy mode](https://docs.openclaw.ai/gateway/trusted-proxy-auth) documented upstream, exact build compatibility untested. | Potential operator-only header integration. Verify origin, WebSocket handshake, user allowlist and pairing semantics before any change. Keep CLI, Discord and service tokens independent. |
-| [OpenWiki](../runbooks/openwiki-viewer-project.md) nginx `d7651a0bea49` | Read-only static content. Cloudflare connector authenticated by mesh policy. | No application user store or header mapping. | A private viewer could use gateway OIDC. Preserve the [public viewer contract](../operations/wiki-maintenance.md#public-viewer) without adding a route or changing publication. |
+| [OpenWiki](../runbooks/openwiki-viewer-project.md) nginx `d7651a0bea49` | Read-only static content on Tailscale. | Gateway OIDC for infrastructure admins. | Verify [private viewer access](../operations/wiki-maintenance.md#private-viewer). |
 | [Nora](../../clusters/homelab/apps/nora/values.yaml) 1.4.15 | In-cluster anonymous reads under network restrictions and authenticated writes. | [Workload OIDC](https://getnora.dev/configuration/authentication/) covers CI publishers. Browser OIDC and trusted headers unverified. | No separate human route identified. Keep package clients, Renovate, token handling and registry requests free of browser redirects. |
 | [DevLake](../../clusters/homelab/apps/devlake/deployment.yaml) 1.0.3 | Internal collector and restricted database reader. Grafana presents the data. | No separate browser sign-in or header integration in this deployment. | Apply human access at Grafana. Preserve scheduled collection and database credentials. |
 | [Agentbox](agentbox-pilot.md) paused | Isolated runtime and inference companion. | No independent browser identity surface observed. | Keep runtime access and workload credentials separate from browser sessions. |

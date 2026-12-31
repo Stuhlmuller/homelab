@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:76ce4e00db94e79fda8eedcd4b5a3258df80f9c3c5fbb3870ca6602b0f600542",
+  "pageVersion": "sha256:d2d565201b3ef82446a1734a8bd34d80a120f2d562b15e5aa8ba87644fecfac2",
   "claims": [
     {
       "id": "claim_fd1f1361d5be4385a2e8ab5f8467f033",
@@ -14,11 +14,11 @@
     },
     {
       "id": "claim_4e53605094f640e4938d3cb45593c573",
-      "statement": "Cloudflared can reach the Istio ingress gateway on 443 and the viewer and cache via HBONE on 15008.",
+      "statement": "The connector reaches the Istio ingress gateway on TCP 443 without direct viewer or cache grants.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/public-tunnel/cilium-policy.yaml#L53-L70",
-          "version": "repo-lines-v1:sha256:5be86c3068df6cad58b29de06dd8006c9de226feeecdc802b844f1297019c814:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3MjMyYzM4ZDU3M2U4YTY0ZjcxYjI0NjQwZTkxMjQ1NzZkNTkxNjUzN2NjYWJlZGMxMGMzZTAwNTg1OTgzY2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ZWZmMDdlMWIxYmVmOGEzMWI3MDZhNTYwYTM0M2FiZjlhZDM3ODhmM2IxN2U2MWNmYzcyOGZmZTllMDk1MzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlMjJhZDFmNzMwMjgwN2ZjNDgwMTA0YWNhYjY0ZmMwYmZkMmUwYzYwODZmNmNiYzc2YTkyYmYyNmVjOWJmMGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1M2U4ZWY2MjI2MmIyNzI5YTU5M2QxZTA1MzJkMjIyMzE2MTJmYWU5Y2FmYjIxYTk3MWFlNjJkZWIwOGQ0NmEifQ"
+          "resource": "repo://clusters/homelab/apps/public-tunnel/cilium-policy.yaml",
+          "version": "repo-file-v1:sha256:ad9a1b7927b32c5636d5e596f62f76d9a0c57a07c2a26651a00827bae897006b"
         }
       ]
     },
@@ -63,6 +63,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T04:16:15.206Z"
+    "at": "2026-12-31T04:36:47.635Z"
   }
 }

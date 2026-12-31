@@ -6,10 +6,10 @@ tags: [homelab, operations]
 sources:
   - id: openwiki-source-f6c097fc7c1bcd916f1799e6
     resource: repo://clusters/homelab/apps/public-tunnel/configmap.yaml
-generated: { by: "codex", at: "2026-12-26T06:34:41.285Z" }
+generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:34:41.285Z
+    at: 2026-12-31T04:36:47.635Z
 ---
 
 # Staged Tailscale cutover
@@ -260,7 +260,7 @@ Review each remaining legacy route and its affected callers in a separate
 change. Verify replacements through the affected private application,
 Harbor pull, hosted Kubernetes CI, or signed callback gates. Keep
 the shared Cloudflare connector serving the approved Mastodon,
-callback and other retained origins. Mastodon already uses private Traefik
+n8n and Policy Bot callback origins. Mastodon already uses private Traefik
 for client traffic and a path-limited public federation route. Preserve
 those boundaries. Dedicated Cordium identity retirement and remaining
 operator recovery material follow their [separate procedure](../guides/cordium-ci.md).

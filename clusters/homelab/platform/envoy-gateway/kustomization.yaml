@@ -23,6 +23,7 @@ resources:
   - langfuse
   - deluge
   - maintainerr
+  - openwiki
   - pinchflat
   - syncstorage
   - shelfmark

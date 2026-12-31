@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0a8015c0cc7107e8494786b1b4dd74ff844cfdab0c7c0101e23019a91cf77a36",
+  "pageVersion": "sha256:dd02ff488a3a810711eca411e938bd0e72aebef8de3e7ca74e3c9344138f0847",
   "claims": [
     {
       "id": "claim_0c892e80af0141478bd286bcbb3f9366",
@@ -273,10 +273,24 @@
           "version": "repo-lines-v1:sha256:87b9288e8605908e6569c5a20bd2a86c42f3dec0bdcb082b33d734b60d394880:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjMyNjMzZmY3MDc1ODcwNGIyNmNlMDI2ODkwN2ZkNGJjMGJmOWNjZjViOThkMmJmYzI1ZjI5MjBjOWRiNDNkZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQ0MmZhMTA3NWFhNzhlOTNiY2NlM2U2OTBiMWY3MDkwZGRkNTQzNmZkOTZkNDI5NDE4NzE4YWUyZDY3YmUzNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjI2MTljYWZmMjY4ZDE2MThkNmRjNWJiYTVmNDk1NDYwYWM5NDk2NTQyNTYyYjllYjc0OTI0YTllNzMzZGNkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzBmMmNlZjUzMTlkODMwYzM0ZWUwNjg2MDUwMzQ1YjdmMjk3Y2Q1MGMzMTQ4MjMwODA0M2Y2Nzc1YjY1NTU2YyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_c21af0a626d84fb6b634d885193194a6",
+      "statement": "The public tunnel no longer deploys a cache volume.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/public-tunnel/kustomization.yaml",
+          "version": "repo-file-v1:sha256:33cfd8bb761a3a0defbc0f70a3cd3aa75ba4a7084c3aa2387ab04bfa37b3ba62"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/public-tunnel/templates/resources.yaml",
+          "version": "repo-file-v1:sha256:87e9991c4304f3f136a4762bbe323cec0e18dfc5d51a9060db2bb003819f6957"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-29T06:22:20.961Z"
+    "at": "2026-12-31T04:36:47.635Z"
   }
 }

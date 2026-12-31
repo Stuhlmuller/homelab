@@ -14,10 +14,10 @@ sources:
     resource: repo://clusters/homelab/apps/public-tunnel/cilium-policy.yaml
   - id: openwiki-source-92070ce3269ab3cca230760f
     resource: repo://clusters/homelab/platform/image-policy/image-rewrite.yaml
-generated: { by: "codex", at: "2026-12-26T07:03:58.984Z" }
+generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T04:16:15.206Z
+    at: 2026-12-31T04:36:47.635Z
 ---
 
 # Runtime Isolation
@@ -49,8 +49,7 @@ connection error or HTTP 404 fails the test even when Pod creation is blocked.
 
 [Cloudflared egress](../../clusters/homelab/apps/public-tunnel/cilium-policy.yaml)
 selects the CoreDNS identity and `kube-dns` label on UDP and TCP 53, the
-Istio ingress gateway on TCP 443, and the OpenWiki viewer and Bazel cache
-over HBONE on TCP 15008. [Harbor nginx](../../clusters/homelab/apps/harbor/nginx-access.yaml)
+Istio ingress gateway on TCP 443 and no direct viewer or cache destinations. [Harbor nginx](../../clusters/homelab/apps/harbor/nginx-access.yaml)
 authorizes Traefik and the dedicated Envoy identity on TCP 8080. The
 [Mastodon gateway policy](../../clusters/homelab/apps/mastodon/networkpolicy.yaml)
 itself grants no ingress. Inspect all matching policies before judging the

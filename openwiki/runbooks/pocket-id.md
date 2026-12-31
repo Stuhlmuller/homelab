@@ -10,6 +10,8 @@ sources:
     resource: repo://clusters/homelab/apps/homepage/catalog.cjs
   - id: openwiki-source-f5556484826ba58dc9603a8e
     resource: repo://clusters/homelab/apps/maintainerr/values.yaml
+  - id: openwiki-source-a79078d262b02c0b9c55c137
+    resource: repo://clusters/homelab/apps/openwiki/kustomization.yaml
   - id: openwiki-source-a6451704296b17755b79f5a7
     resource: repo://clusters/homelab/apps/pocket-id/backup.yaml
   - id: openwiki-source-fb09ae83b79d9ab1c8a2c162
@@ -18,10 +20,10 @@ sources:
     resource: repo://clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2026-12-29T02:09:21.067Z" }
+generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T02:09:21.067Z
+    at: 2026-12-31T04:36:47.635Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -521,7 +523,7 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 <!-- markdownlint-enable MD013 -->
 
 Pocket ID 3.3.0 is the issuer and uses its own passkeys. Keep its ingress
-independent. OpenWiki remains a public static viewer. Nora, DevLake,
+independent. OpenWiki uses gateway OIDC for infrastructure admins on Tailscale. Nora, DevLake,
 the signer, Bulldozer and Agentbox have no separate human login identified
 in this deployment. Keep registry, collector, webhook and workload credentials
 out of browser redirects.

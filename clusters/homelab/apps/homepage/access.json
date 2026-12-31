@@ -14,6 +14,7 @@
   "immich": ["homelab-users"],
   "langfuse": ["infrastructure-admins"],
   "maintainerr": ["media-admins"],
+  "openwiki": ["infrastructure-admins"],
   "opengym": ["homelab-users"],
   "pinchflat": ["media-admins"],
   "plex": ["media-admins", "homelab-users"],

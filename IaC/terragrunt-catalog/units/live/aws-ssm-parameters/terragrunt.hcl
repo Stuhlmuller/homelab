@@ -390,12 +390,6 @@ inputs = {
       initial_value = local.placeholder
       write_only    = { version = 1 }
     }
-    "/homelab/public-tunnel/bazel-cache-writer-password" = {
-      description = "Writer password for the shared Bazel remote cache."
-      generated = {
-        source_parameter = "/homelab/octelium/bazel-cache-writer-password"
-      }
-    }
     "/homelab/public-tunnel/cloudflare-tunnel-id" = {
       description   = "Cloudflare Tunnel UUID for the shared public connector."
       initial_value = local.placeholder
@@ -463,12 +457,6 @@ inputs = {
       reader_access       = false
       reserve_reader_slot = true
       initial_value       = local.placeholder
-    }
-    "/homelab/octelium/bazel-cache-writer-password" = {
-      description = "Writer password for the Homelab Bazel remote cache."
-      generated = {
-        length = 48
-      }
     }
     "/homelab/octelium/cloudflare-tunnel-credentials-json" = {
       description   = "Cloudflare Tunnel credentials JSON for the public Octelium control-plane connector."

@@ -75,6 +75,10 @@ spec:
             gateway.envoyproxy.io/owning-gateway-namespace: media
             io.cilium.k8s.policy.serviceaccount: envoy-media-maintainerr-febc77d8
         - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: openwiki
+            gateway.envoyproxy.io/owning-gateway-namespace: openwiki
+            io.cilium.k8s.policy.serviceaccount: envoy-openwiki-openwiki-cd2f57ee
+        - matchLabels:
             gateway.envoyproxy.io/owning-gateway-name: pinchflat
             gateway.envoyproxy.io/owning-gateway-namespace: media
             io.cilium.k8s.policy.serviceaccount: envoy-media-pinchflat-8c458b9c

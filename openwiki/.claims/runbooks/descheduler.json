@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:73e233e2ac1773877f7080b1cb6059884f51e1cafefcad0d7d9bc2a246c8ac58",
+  "pageVersion": "sha256:70fc089993fe221aaac8919ab098608cefb708bfa203566f20634e957d34371e",
   "claims": [
     {
       "id": "claim_90dcb63dd629485fb3367820cd7aed26",
@@ -53,10 +53,20 @@
           "version": "repo-lines-v1:sha256:9fb30f3b675fcaa1dae13e4fcb4ab3f5153e747a61c42b18be040c77c313c045:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjdmNjdiYTkyOGVkNWM3NjkyNWQ0MDMwOTM5Y2U0NDE4N2M3NWE0M2VmYzY4OGM1YTBlMTdmNWI3OTg0YjM3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTgyMjRmODZjODRjMWM0NWYyNTFiNDhlZGI0Mzg0OTc5Yzc4Yzc1MjExYzQyMzYyOTY0ZGQyYTYxYTQwN2JhYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjM0ZjY2MmVjNDQxMDBjZjE3M2YyNmI3Mzc4Mjc0MjUxZjA2MmE2N2NjM2IxMDUzMGYyYTFjMWNkMDcyNDUzMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjg1ZjVkMzgxNGRjZGIxZjdmNTczN2M5MTU1YWFlMmM5ZmFiYjdhYWU4NTVmNDJkMGJiZGIwMzhkYTlhZjQyNiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_c95662a8f44c45eb9a00693df96e9e01",
+      "statement": "The viewer authorizes the dedicated gateway on port 8080.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openwiki/authorizationpolicy.yaml",
+          "version": "repo-file-v1:sha256:91b8234c33fab2a15d106532359f354fc71707a1fa02b86e28858a994180d978"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T08:13:17.023Z"
+    "at": "2026-12-31T04:36:47.635Z"
   }
 }

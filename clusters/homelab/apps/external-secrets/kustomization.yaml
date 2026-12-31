@@ -18,4 +18,3 @@ resources:
   - readers/mastodon
   - readers/media
   - readers/monitoring
-  - readers/public-tunnel

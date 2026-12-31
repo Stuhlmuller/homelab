@@ -45,6 +45,7 @@ spec:
               - cluster.local/ns/envoy-gateway-system/sa/envoy-langfuse-langfuse-e85578e0
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-deluge-7cd6f7ae
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-maintainerr-febc77d8
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-openwiki-openwiki-cd2f57ee
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-pinchflat-8c458b9c
               - cluster.local/ns/envoy-gateway-system/sa/envoy-automation-syncstorage-29ab8ea5
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-shelfmark-d12cfe1b

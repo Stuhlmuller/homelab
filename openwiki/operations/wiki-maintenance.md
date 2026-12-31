@@ -8,14 +8,22 @@ sources:
     resource: repo://.pre-commit-config.yaml
   - id: openwiki-source-64a78be78a25f397d7091cca
     resource: repo://builds/openwiki/check-freshness.mjs
+  - id: openwiki-source-e1875510f9da66a0aa2597d2
+    resource: repo://clusters/homelab/apps/homepage/access.json
+  - id: openwiki-source-a79078d262b02c0b9c55c137
+    resource: repo://clusters/homelab/apps/openwiki/kustomization.yaml
+  - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
+    resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-3eda5d2b85501c78fc0ba02d
     resource: repo://flake.nix
   - id: openwiki-source-191deef3a2733adf97dcf737
     resource: repo://scripts/ci/openwiki-package-test.mjs
-generated: { by: "codex", at: "2026-12-26T06:20:57.227Z" }
+  - id: openwiki-source-2920a01be3fb4c9b893d1acd
+    resource: repo://scripts/pocket-id-clients.py
+generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T06:20:57.227Z
+    at: 2026-12-31T04:36:47.635Z
 ---
 
 # OpenWiki Maintenance
@@ -149,18 +157,18 @@ OpenWiki upgrade as one change covering the skill, receipt, MCP version pin,
 lock record, and notices. Preserve authored wiki pages during integration-only
 rollback. No cluster deployment is required for this documentation workflow.
 
-## Public viewer
+## Private viewer
 
 The viewer serves the graph and Markdown reader from a static export.
 The [Application stack](../../IaC/homelab/us-west-2/apps/openwiki/stack.hcl)
 registers the [viewer](../../clusters/homelab/apps/openwiki/kustomization.yaml)
-with Argo CD. The tunnel has an origin for `openwiki.stinkyboi.com`.
-Public DNS remains unpublished. Use the
-[connector checks](../runbooks/public-tunnel.md#reconcile-one-workload-at-a-time)
-to test the internal Service.
+with Argo CD. Use `https://openwiki.stinkyboi.com` on Tailscale. Keep public DNS unpublished.
+After `openwiki.oidc` exists, use `scripts/pocket-id-clients.py --openwiki`
+with the approved user list. Confirm anonymous requests redirect to Pocket ID
+and infrastructure admins can read `/` and `/graph.json`.
 
 The [Cilium rules](../../clusters/homelab/apps/openwiki/cilium-policy.yaml)
-restrict HBONE to the connector. [Strict mTLS](../../clusters/homelab/apps/openwiki/authorizationpolicy.yaml)
+restrict HBONE to the OpenWiki Envoy proxy. [Strict mTLS](../../clusters/homelab/apps/openwiki/authorizationpolicy.yaml)
 authenticates its principal on TCP 8080. The viewer needs no application
 egress and uses a tokenless ServiceAccount. Follow the
 [NGINX handoff](../guides/argocd-image-updater.md#openwiki-runtime-updates)
@@ -182,6 +190,6 @@ with the pinned exporter, and include the changed output in the wiki PR.
 The size check uses the normalized asset bytes that will be published.
 
 Argo CD rolls the deployment when the generated ConfigMap changes. Verify that
-the public viewer opens Quickstart and follows a link to another page. Revert
+the private viewer opens Quickstart and follows a link to another page. Revert
 the viewer export in Git and let Argo CD reconcile to roll back a content update.
 The standalone DNS publication workflow has been retired.

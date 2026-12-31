@@ -17,16 +17,6 @@ inputs = {
         force_update     = true
         helm             = { spec = "image.ref" }
       },
-      {
-        alias      = "bazel-cache"
-        image_name = "harbor.stinkyboi.com/proxy-quay/bazel-remote/bazel-remote:stable-semver-v2.6.4"
-        source_paths = [
-          "clusters/homelab/apps/public-tunnel/bazel-cache/deployment.yaml",
-          "clusters/homelab/apps/public-tunnel/values.yaml",
-        ]
-        use_proxy_reader = true
-        helm             = { name = "bazelCache.image.repository", tag = "bazelCache.image.tag" }
-      },
     ]
   }
   spec = {

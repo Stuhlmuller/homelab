@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3cd0378d09db5a8935531d2870340f2c4d86784d841a31f5285858189bf2cf7e",
+  "pageVersion": "sha256:6b3530418e449c197d550c7ce8d18302abf9f325994859b7aaef068f260ed9e5",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -232,15 +232,15 @@
     },
     {
       "id": "claim_45097a72ec12417780258f5431abd5ce",
-      "statement": "Cloudflared reaches OpenWiki and Bazel cache over HBONE, while the Harbor nginx grant selects Traefik and Envoy.",
+      "statement": "Cloudflared reaches Istio over TLS and the private viewer authorizes its dedicated gateway.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/harbor/nginx-access.yaml",
-          "version": "repo-file-v1:sha256:4fe2f46fa0c68ea0e81b2dece279897002c66b4bad1155367b4979cc0ccbfc7e"
+          "resource": "repo://clusters/homelab/apps/openwiki/authorizationpolicy.yaml",
+          "version": "repo-file-v1:sha256:91b8234c33fab2a15d106532359f354fc71707a1fa02b86e28858a994180d978"
         },
         {
-          "resource": "repo://clusters/homelab/apps/public-tunnel/cilium-policy.yaml#L53-L70",
-          "version": "repo-lines-v1:sha256:5be86c3068df6cad58b29de06dd8006c9de226feeecdc802b844f1297019c814:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3MjMyYzM4ZDU3M2U4YTY0ZjcxYjI0NjQwZTkxMjQ1NzZkNTkxNjUzN2NjYWJlZGMxMGMzZTAwNTg1OTgzY2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ZWZmMDdlMWIxYmVmOGEzMWI3MDZhNTYwYTM0M2FiZjlhZDM3ODhmM2IxN2U2MWNmYzcyOGZmZTllMDk1MzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlMjJhZDFmNzMwMjgwN2ZjNDgwMTA0YWNhYjY0ZmMwYmZkMmUwYzYwODZmNmNiYzc2YTkyYmYyNmVjOWJmMGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1M2U4ZWY2MjI2MmIyNzI5YTU5M2QxZTA1MzJkMjIyMzE2MTJmYWU5Y2FmYjIxYTk3MWFlNjJkZWIwOGQ0NmEifQ"
+          "resource": "repo://clusters/homelab/apps/public-tunnel/cilium-policy.yaml",
+          "version": "repo-file-v1:sha256:ad9a1b7927b32c5636d5e596f62f76d9a0c57a07c2a26651a00827bae897006b"
         }
       ]
     },
@@ -809,6 +809,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-29T04:25:01.173Z"
+    "at": "2026-12-31T04:36:47.635Z"
   }
 }

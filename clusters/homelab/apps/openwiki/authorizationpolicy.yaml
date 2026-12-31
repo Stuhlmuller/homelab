@@ -10,7 +10,7 @@ spec:
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
-  name: openwiki-allow-connector
+  name: openwiki-allow-gateway
   namespace: openwiki
 spec:
   selector:
@@ -21,7 +21,7 @@ spec:
     - from:
         - source:
             principals:
-              - cluster.local/ns/public-tunnel/sa/cloudflared
+              - cluster.local/ns/envoy-gateway-system/sa/envoy-openwiki-openwiki-cd2f57ee
       to:
         - operation:
             ports: ["8080"]
