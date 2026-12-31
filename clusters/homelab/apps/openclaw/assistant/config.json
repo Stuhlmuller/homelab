@@ -16,7 +16,7 @@
           }
         }
       },
-      "thinkingDefault": "medium",
+      "thinkingDefault": "off",
       "userTimezone": "America/Los_Angeles",
       "timeoutSeconds": 3600,
       "heartbeat": {
