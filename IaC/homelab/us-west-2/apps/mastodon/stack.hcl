@@ -64,7 +64,7 @@ inputs = {
       syncOptions = ["CreateNamespace=true", "ServerSideApply=true", "RespectIgnoreDifferences=true"]
     }
     # Keep completed recovery receipts while new Jobs use the current scanned pin.
-    ignoreDifferences = [for name in ["mastodon-initial-backup-v5", "mastodon-restore-verification-v5"] : {
+    ignoreDifferences = [for name in ["mastodon-initial-backup-v5", "mastodon-restore-verification-v6"] : {
       group     = "batch"
       kind      = "Job"
       namespace = "mastodon"

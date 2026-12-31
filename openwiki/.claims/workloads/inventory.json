@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6b3530418e449c197d550c7ce8d18302abf9f325994859b7aaef068f260ed9e5",
+  "pageVersion": "sha256:d30b654355dae09788a08b38a828efabd969bc0d2746ac7611bb4fc727e3342e",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -92,7 +92,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/mastodon/kustomization.yaml",
-          "version": "repo-file-v1:sha256:a3f6cf8b2451d4b771f04e130f4e3c7b0a9df025109564360ecfd5c0b3ad9632"
+          "version": "repo-file-v1:sha256:0785e01f48b2b6f7c06daac2bb2331a5b281d1c0f57550c2c721f55f382f5e7e"
         },
         {
           "resource": "repo://clusters/homelab/apps/mastodon/postgres.yaml#L165-L167",
@@ -805,10 +805,20 @@
           "version": "repo-lines-v1:sha256:6af1bc65c6178296c9d17251b86a67c14a4ec1e83ae3fdf8b906372227f6acf6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2ZWE0NWU2MGE3MTc3ODNlOTZmZGIxNWZjY2Y2ZjkyN2M2NjhhNzllNWFkYTZlOTc1MjE4OGViNTU4M2NkNmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjliMDMyZGE5MjYyNGVkMWU5YmU4ZTU2OGY0MWFkMDExNzE1OTc1NGQxMTI4YmVlYjdhYmEwMGVmZGE4MDYyMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1ZGRiYmYyYjFiYTZjYjI0YzQxYjI5NTVjM2ZkZGU1ZWFkZTdiZGNhZmU4YTg2ZmM0YjJkMTFkZDU4ZWEwOWQifQ"
         }
       ]
+    },
+    {
+      "id": "claim_a7d1bdf957624c22af0f06daa474cbac",
+      "statement": "The PostgreSQL verifier requests 10m CPU and 80Mi memory and limits consumption to 500m and 512Mi.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml",
+          "version": "repo-file-v1:sha256:02bb3a09328db45e0b2bea22598ca0e1ce87f21393e532a9ffc7f7c83180fa15"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-31T04:36:47.635Z"
+    "at": "2026-12-31T05:19:55.738Z"
   }
 }

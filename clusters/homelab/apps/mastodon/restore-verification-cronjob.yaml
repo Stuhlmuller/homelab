@@ -92,8 +92,8 @@ spec:
                   echo 'Mastodon newest NAS backup restored in isolation; schema, owner and media catalog verified.'
               resources:
                 requests:
-                  cpu: 100m
-                  memory: 128Mi
+                  cpu: 10m
+                  memory: 80Mi
                 limits:
                   cpu: 500m
                   memory: 512Mi
