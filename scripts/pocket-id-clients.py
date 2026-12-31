@@ -212,6 +212,7 @@ def main():
     mode.add_argument("--seerr", action="store_true")
     mode.add_argument("--adguard", action="store_true")
     mode.add_argument("--uptime-kuma", action="store_true")
+    mode.add_argument("--openwiki", action="store_true")
     mode.add_argument("--maintainerr", action="store_true")
     mode.add_argument("--media-admins", action="store_true")
     mode.add_argument("--app", choices=sorted(NATIVE_CLIENTS), action="append")
@@ -280,6 +281,10 @@ def register_selected(api, args, owner):
         return
     if args.adguard:
         register_adguard(api, expected)
+        return
+    if args.openwiki:
+        provision_client(api, "openwiki", password("openwiki", "openwiki.oidc", "client-secret"),
+                         expected, ACCESS["openwiki"], ["https://openwiki.stinkyboi.com/oauth2/callback"])
         return
     if args.maintainerr:
         register_maintainerr(api, expected)

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:beeadb1fea569593e9632b24e609b138c142aa5fd51b7e54a71b85c487865574",
+  "pageVersion": "sha256:1bcc0db330b4671097cd9a41e5abd6f8054c04a7019e443a136e44c5a3a37a49",
   "claims": [
     {
       "id": "claim_2f47141350cc4647a283d38719ccb3b4",
@@ -100,11 +100,15 @@
     },
     {
       "id": "claim_4f8c5107346644b0bb02db46628bd727",
-      "statement": "The public tunnel has Istio HTTPS origins and direct OpenWiki and Bazel cache Services.",
+      "statement": "The connector forwards federation and callbacks to Istio. OpenWiki uses its own gateway.",
       "evidence": [
         {
+          "resource": "repo://clusters/homelab/apps/openwiki/kustomization.yaml",
+          "version": "repo-file-v1:sha256:275f49a8f10c72a6e2671b09b8b277e4c272a234dc68c4d18ad07e10aa070df7"
+        },
+        {
           "resource": "repo://clusters/homelab/apps/public-tunnel/configmap.yaml",
-          "version": "repo-file-v1:sha256:bbec82d31618f953c835d4fcbb1f294865cc8ac58e467f213962e71d95360d0b"
+          "version": "repo-file-v1:sha256:1680e979026f0286cae96a8a6a39356b21f9306e3d4a4446dcfbc9799870b278"
         }
       ]
     },
@@ -311,6 +315,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-29T02:09:21.067Z"
+    "at": "2026-12-31T04:36:47.635Z"
   }
 }

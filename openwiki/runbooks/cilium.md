@@ -10,10 +10,12 @@ sources:
     resource: repo://clusters/homelab/apps/deluge/backup-cronjob.yaml
   - id: openwiki-source-da0580e7105031c273de370a
     resource: repo://clusters/homelab/apps/deluge/restore-verification.yaml
-generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
+  - id: openwiki-source-c38d6b6d9288085ef86d87be
+    resource: repo://clusters/homelab/apps/openwiki/cilium-policy.yaml
+generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T18:15:34.611Z
+    at: 2026-12-31T04:36:47.635Z
 ---
 
 # Cilium networking and policy
@@ -1641,8 +1643,7 @@ Keep per-service grants explicit. A catch-all DENY would override them.
 
 These defaults cover enrolled workloads. AdGuard opts out for DNS
 forwarding and retains its Cilium policy. Check both DNS pairs over TCP
-and UDP, private service health, OpenWiki through the tunnel, the Bazel
-cache and a NORA download after a change. Confirm unchanged pod identities
+and UDP, private service health, OpenWiki through the private gateway and a NORA download after a change. Confirm unchanged pod identities
 and preserve the NOFX, OpenClaw and Bulldozer pauses. Before resuming a
 paused client, verify its own grants. For rollback restore only the affected
 namespace's previous selectors and policy set through its owning Application.

@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-29T02:09:21.067Z" }
+generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T02:09:21.067Z
+    at: 2026-12-31T04:36:47.635Z
 ---
 
 # AWS SSM Secret References
@@ -392,8 +392,6 @@ key also occupies an IAM key slot.
 | octelium-storage | Retired datastore reader | none | `/homelab/octelium/postgres-password`, `/homelab/octelium/redis-password` retained for operator recovery |
 | public-tunnel | `public-tunnel-cloudflared-credentials` | `public-tunnel-cloudflared-credentials` | `/homelab/public-tunnel/cloudflare-tunnel-credentials-json`, `/homelab/public-tunnel/cloudflare-tunnel-id` |
 | octelium-public | retained legacy Cloudflare credential slots | none | `/homelab/octelium/cloudflare-tunnel-credentials-json`, `/homelab/octelium/cloudflare-tunnel-id` |
-| public-tunnel | legacy Bazel writer generation source | none | `/homelab/octelium/bazel-cache-writer-password` (retained until the generator state moves) |
-| public-tunnel | `bazel-cache-auth` | `bazel-cache-auth` (bcrypt htpasswd only) | `/homelab/public-tunnel/bazel-cache-writer-password` (same managed writer generator) |
 | octelium-public | retired Cloudflare zone-setting token; no runtime consumer | none | `/homelab/octelium/cloudflare-zone-settings-token` |
 | octelium | Retired Entra identity | none | `/homelab/octelium/entra/client-id`, `/homelab/octelium/entra/client-secret`, `/homelab/octelium/entra/issuer-url`, `/homelab/octelium/entra/tenant-id` |
 | grafana | `grafana-admin` | `grafana-admin` | `/homelab/grafana/admin-user`, `/homelab/grafana/admin-password` |
@@ -432,7 +430,7 @@ The shared SSM unit excludes the retired Cordium agent token, Octelium
 connector token, and Octelium datastore passwords from workload reader
 policies. Keep the encrypted values and OpenTofu state for authorized
 recovery. Leave the retired token placeholders as declared on fresh installs.
-Cloudflare Tunnel and Bazel cache have separate readers.
+Only the connector credential pair remains under the public tunnel SSM prefix.
 
 Set `reserve_reader_slot` when revoking a parameter already assigned to one of
 the managed reader policies. It retains the name's place in the sorted shard

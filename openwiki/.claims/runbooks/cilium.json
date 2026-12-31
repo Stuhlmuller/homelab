@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:32c76a749e1145934c3420f00bbe6cf8a68ad3059fbaefaab71b440086a2674a",
+  "pageVersion": "sha256:8316ce44529acdff413780479211718d2fe41ff12408ec5f6b01f2c69863eb95",
   "claims": [
     {
       "id": "claim_ed7c3914d664482b850163cdc917ec6b",
@@ -21,14 +21,24 @@
           "version": "repo-lines-v1:sha256:7f4a827d867ed781bbadb65520fa68b104c630a6cb050282426a3031823815ef:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmE5OGQ2OTY0NDk3NGRmNThlODE0MzE1MWVjNTFiZDhjMWE0NjJmOTUwM2QwMGFiYWQzNjFlOTYxN2JlOTczYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTUzMTk0ODMwZDkwZWFjMDBlZmQ1ZmI4MzY4NjgxZDUwNjhiMWYwNzlkMTRhNmRkMzhlYTkzZGY5NmE5YTY5ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzk0Y2YxZGVjNzJjZGU3OTExYTIyYjE1YzNlZTgxMGZhNTA5NDUxMGI0ZmVjZmQ3YzNmOTBkZWM1ZTA4ZjUwNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjk5MDZlMzI1OTRjNWVmOTZkZThlMmQyYzdiZjlkYjJmY2I3ZDVlMWQ3NmExNzRiOTUxNDI3OGMxNDgxNDY4MyJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/deluge/restore-verification.yaml#L33-L36",
+          "resource": "repo://clusters/homelab/apps/deluge/restore-verification.yaml#L53-L56",
           "version": "repo-lines-v1:sha256:a3b27416cfd1406b1399963297558c9297e0b1a78b89a26d2f75937acb334bfb:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmE5OGQ2OTY0NDk3NGRmNThlODE0MzE1MWVjNTFiZDhjMWE0NjJmOTUwM2QwMGFiYWQzNjFlOTYxN2JlOTczYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTUzMTk0ODMwZDkwZWFjMDBlZmQ1ZmI4MzY4NjgxZDUwNjhiMWYwNzlkMTRhNmRkMzhlYTkzZGY5NmE5YTY5ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzk0Y2YxZGVjNzJjZGU3OTExYTIyYjE1YzNlZTgxMGZhNTA5NDUxMGI0ZmVjZmQ3YzNmOTBkZWM1ZTA4ZjUwNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjk0Y2ExOWE1OTFmZDU3MWE3MmNkODRkNGM1YjFkNTA2M2E3ODEwZWY1ODQ0MWFjODhlODVmOGFmNWZkZjRmMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f36ac3e674fa4fdfa8b88365207c2ef3",
+      "statement": "OpenWiki accepts HBONE from its dedicated Envoy identity.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/openwiki/cilium-policy.yaml",
+          "version": "repo-file-v1:sha256:aa2b439cdac00c0d589aacdfd9e9cacb2f0cdcf924a9805d91e3e173e9e3dee5"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T18:15:34.611Z"
+    "at": "2026-12-31T04:36:47.635Z"
   }
 }

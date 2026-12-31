@@ -10,12 +10,14 @@ sources:
     resource: repo://clusters/homelab/apps/descheduler/priorityclass.yaml
   - id: openwiki-source-2a833e89d94ac47cee876dae
     resource: repo://clusters/homelab/apps/descheduler/values.yaml
+  - id: openwiki-source-3fafe5a390b9821da7c07cd5
+    resource: repo://clusters/homelab/apps/openwiki/authorizationpolicy.yaml
   - id: openwiki-source-67006b7380b95bcd184a23b1
     resource: repo://IaC/homelab/us-west-2/apps/descheduler/stack.hcl
-generated: { by: "codex", at: "2026-12-27T05:55:05.313Z" }
+generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T08:13:17.023Z
+    at: 2026-12-31T04:36:47.635Z
 ---
 
 # Portable workload balancing
@@ -146,7 +148,7 @@ replacement through Prometheus. A move can briefly interrupt collection.
 Keep the separate vulnerability exporter out of this enrollment because
 restarting it discards its in-memory inventory.
 
-The [OpenWiki viewer](../operations/wiki-maintenance.md#public-viewer)
+The [OpenWiki viewer](../operations/wiki-maintenance.md#private-viewer)
 uses a separate `viewer-scratch` profile. Descheduler 0.37 treats both
 [`emptyDir` and `hostPath`](https://github.com/kubernetes-sigs/descheduler/blob/v0.37.0/pkg/utils/pod.go#L71-L78)
 as local storage. Only the viewer with both enrollment and application
@@ -157,16 +159,10 @@ budget. Keep the default local storage protection on the portable profile.
 
 Before enrollment, start the same pinned viewer on another worker with an
 unmet readiness gate. Verify the trial endpoint stays unready. From the
-tokenless connector compare the Service and trial IP responses for `/` and
+dedicated gateway identity compare the Service and trial IP responses for `/` and
 `/graph.json` byte for byte. Remove the trial and verify the regular
 Service after rollout. Withdraw the label under the hold below if storage,
 namespace enforcement or the recovery check changes.
-
-The [Bazel cache](../guides/storage-nfs.md#bazel-build-cache) is a disposable
-single-writer cache. Its recovery test covers a cold start, a cross-worker
-read of retained content and the public route. Budget 32 MiB requested and
-256 MiB physical on each possible destination. To withdraw it, use the hold
-below and remove only its Pod template enrollment label. Retain the claim.
 
 The two [Cloudflare connectors](public-tunnel.md#harbor-docker-hub-reader)
 have no local state. Required hostname anti-affinity separates them and

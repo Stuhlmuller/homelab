@@ -319,6 +319,7 @@ spec:
                 - litellm-tailnet
                 - openclaw-tailnet
                 - maintainerr-tailnet
+                - openwiki-tailnet
                 - n8n-tailnet
                 - pinchflat-tailnet
                 - pocket-id-tailnet

@@ -92,6 +92,7 @@ spec:
                 - envoy-langfuse-langfuse-e85578e0
                 - envoy-media-deluge-7cd6f7ae
                 - envoy-media-maintainerr-febc77d8
+                - envoy-openwiki-openwiki-cd2f57ee
                 - envoy-media-pinchflat-8c458b9c
                 - envoy-automation-syncstorage-29ab8ea5
                 - envoy-media-shelfmark-d12cfe1b

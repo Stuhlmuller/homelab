@@ -30,6 +30,8 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/maintainerr/stack.hcl
   - id: openwiki-source-81eb22463f7e995fa8bd3b58
     resource: repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl
+  - id: openwiki-source-70c38a9a956b63c7c378184b
+    resource: repo://IaC/homelab/us-west-2/apps/public-tunnel/stack.hcl
   - id: openwiki-source-15c2f9890debd09f0fa081ee
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-27fad6074c5cf7e160adf7ba
@@ -40,10 +42,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/uptime-kuma/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-28T19:17:22.615Z" }
+generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T19:23:07.357Z
+    at: 2026-12-31T04:36:47.635Z
 ---
 
 # Argo CD Image Updater
@@ -396,7 +398,7 @@ The [public-tunnel registration](../../IaC/homelab/us-west-2/apps/public-tunnel/
 gives the Docker Hub proxy `cloudflare/cloudflared:latest` channel to the
 native digest updater. The chart rejects an unpinned or different image and
 omits the connector Deployment until `image.ref` is supplied. Existing
-ConfigMap, credential, network and Bazel cache resources retain their names
+ConfigMap, credential and network resources retain their names
 and contents. The connector keeps two replicas and a zero-unavailability
 rolling strategy.
 
@@ -405,10 +407,8 @@ uses the scoped proxy reader and writes the digest to the live Helm
 parameter `image.ref`. Automatic sync then rolls out the connector. Verify
 the running image IDs, two Ready replicas and active sessions on each Pod
 as described in the [connector runbook](../runbooks/public-tunnel.md#harbor-docker-hub-reader).
-Exercise the public routes, including the empty Bazel CAS object and blocked
-status endpoint. Check that a hard refresh and registration plan preserve
-the override. The same registration manages the [Bazel cache](../runbooks/public-tunnel.md#bazel-cache-backend)
-with separate Helm parameters. Preserve those during connector recovery.
+Check federation paths and both callback routes. Verify that a hard refresh
+and registration plan preserve the connector override.
 
 For recovery, hold automated sync and pause the updater. Record the existing
 Application UID, resource version, complete sources and verified prior digest
@@ -485,7 +485,7 @@ Deployment. Keep the namespace's existing Harbor-only Pod binding.
 3. Check the updater's proxy lookup and the Application override. Verify
    the rendered image before releasing the viewer. Require a Ready rollout,
    a matching platform image and successful reads of `/` and `/graph.json`
-   through the [connector identity](../runbooks/public-tunnel.md#reconcile-one-workload-at-a-time).
+   through the authenticated private gateway.
    Verify the override survives refresh and another targeted plan.
 4. On failure hold sync, pause this enrollment, restore the saved immutable
    image override and verify the same routes. Revert via protected delivery.

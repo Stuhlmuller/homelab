@@ -30,10 +30,12 @@ sources:
     resource: repo://IaC/terragrunt-catalog/units/operator/entra-retained-mac-user/terragrunt.hcl
   - id: openwiki-source-a4ff1ea3fe1e8ea4c41d8c7e
     resource: repo://IaC/terragrunt-catalog/units/operator/tailscale-access/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-27T19:52:16.278Z" }
+  - id: openwiki-source-a3ec8939cc4b10401bd16cd8
+    resource: repo://policy/kubernetes.rego
+generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T19:18:45.773Z
+    at: 2026-12-31T04:36:47.635Z
 ---
 
 # Secrets And Identity
@@ -439,7 +441,7 @@ and [ViaAWSService](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_p
   Octelium PostgreSQL and Redis passwords. The shared reader policy excludes
   both passwords, the Cordium agent token and the Octelium connector token.
   Retain the parameters and encrypted state for authorized recovery.
-  Cloudflare Tunnel and Bazel cache keep separate active grants.
+  The connector retains its two tunnel parameters. The cache writer grant is retired.
   Octelium Enterprise license material, if required for commercial or
   production use, also stays outside git; add only a safe SSM or
   ExternalSecret contract in a future change if the package needs one.

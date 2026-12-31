@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:9dd10e4a81185d73ab3fee87f2df3e7ec9ce5c9dd16528356cb429340f69e339",
+  "claims": [
+    {
+      "id": "claim_8cb6516e499347339debf65941ee6213",
+      "statement": "The connector contains no cache route.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/public-tunnel/configmap.yaml",
+          "version": "repo-file-v1:sha256:1680e979026f0286cae96a8a6a39356b21f9306e3d4a4446dcfbc9799870b278"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2026-12-31T04:36:47.635Z"
+  }
+}

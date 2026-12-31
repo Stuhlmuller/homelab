@@ -65,7 +65,7 @@ servers:
           'id.stinkyboi.com.', 'langfuse.stinkyboi.com.', 'litellm.stinkyboi.com.', 'mastodon.stinkyboi.com.',
           'adventurelog.stinkyboi.com.', 'element.stinkyboi.com.', 'matrix.stinkyboi.com.',
           'uptime-kuma.stinkyboi.com.', 'immich.stinkyboi.com.', 'map.stinkyboi.com.',
-          'n8n.stinkyboi.com.', 'nofx.stinkyboi.com.', 'openclaw.stinkyboi.com.',
+          'n8n.stinkyboi.com.', 'nofx.stinkyboi.com.', 'openclaw.stinkyboi.com.', 'openwiki.stinkyboi.com.',
           'pinchflat.stinkyboi.com.',
           'sync.stinkyboi.com.',
           'policy-bot.stinkyboi.com.', 'prowlarr.stinkyboi.com.', 'radarr.stinkyboi.com.', 'seerr.stinkyboi.com.',

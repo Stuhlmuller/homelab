@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9bf590c450d62305bd8651d6de8f79724b573864cf38f0da9a6a5746a4fe46ee",
+  "pageVersion": "sha256:872b95a9eebd2e4bb798d70c4c72f044b72f3c370051b046c78ca7886ef7d599",
   "claims": [
     {
       "id": "claim_1bb0059e50364c2aa2e502983cadaca8",
@@ -57,10 +57,32 @@
           "version": "repo-lines-v1:sha256:ffe42d40d08504583170d9ee9a8d47e43abe35d6cac837615213ae14cd7c5b27:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NWYyOGYzY2M4ZDFlN2FjMWIwZjBlOTZiYTVlNDNlYmYxNTUwOTk2M2M1MjMxOGIyNmVkNmMyZjNjYzM0YTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5ZTQyNjBkOGRhOTIyNGU0ZjAxYjZmMzExNjI0MDdiNmE3MzY5MDYzOGJjYTBkODRkZjliZDA1NjQyZWIyY2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc1MzVmOTY5ODAzODRkZmQ4ZDY2YWIzYmNiZjlmZmE3OWQ5OGY0NWQwOGY5YjdkMDkyYzE1NTIzOWYyOGM0MTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjMzUyZjdjMGZjNzI3MjgzYmJmNDExNDRiZThhMTc4OTBjMTcxYTg0ODAwNjNmODQ5Y2YwYTI3MmEzYzFlMjYifQ"
         }
       ]
+    },
+    {
+      "id": "claim_05c82d6da4bb49ec8197977c41821a4a",
+      "statement": "OpenWiki uses private DNS, a Tailscale gateway and Pocket ID for infrastructure admins.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/homepage/access.json",
+          "version": "repo-file-v1:sha256:e015dbedd2ba1846cb4a8132fa5ec6eef4f0151ddaf7e332a3ea893cdec4c4a0"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/openwiki/kustomization.yaml",
+          "version": "repo-file-v1:sha256:275f49a8f10c72a6e2671b09b8b277e4c272a234dc68c4d18ad07e10aa070df7"
+        },
+        {
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml",
+          "version": "repo-file-v1:sha256:dc992a24950fe6060d9ae963c925c31f6024abb9b1b2dfd497bd4bf683894fff"
+        },
+        {
+          "resource": "repo://scripts/pocket-id-clients.py",
+          "version": "repo-file-v1:sha256:66a3c5a70285bd68a0a63a052eb050fc9d367d0a6cdbfebcc0459dfc0a596b76"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T06:20:57.227Z"
+    "at": "2026-12-31T04:36:47.635Z"
   }
 }

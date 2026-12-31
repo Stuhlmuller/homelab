@@ -385,6 +385,7 @@ tailnet_gateways := {
 	"langfuse": {"namespace": "langfuse", "hostname": "langfuse.stinkyboi.com"},
 	"litellm": {"namespace": "ai", "hostname": "litellm.stinkyboi.com"},
 	"maintainerr": {"namespace": "media", "hostname": "maintainerr.stinkyboi.com"},
+	"openwiki": {"namespace": "openwiki", "hostname": "openwiki.stinkyboi.com"},
 	"n8n": {"namespace": "automation", "hostname": "n8n.stinkyboi.com"},
 	"freqtrade": {"namespace": "automation", "hostname": "freqtrade.stinkyboi.com"},
 	"pinchflat": {"namespace": "media", "hostname": "pinchflat.stinkyboi.com"},
@@ -518,7 +519,7 @@ tailnet_envoy_pod(name) := object.union(portable_tailnet_pod(name), {"affinity":
 } else := portable_tailnet_pod(name)
 
 portable_tailnet_pod(name) := pod if {
-	name in {"adguard-admin", "adventurelog", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "openclaw", "matrix", "element", "opengym", "rackula", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
+	name in {"adguard-admin", "adventurelog", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "openwiki", "openclaw", "matrix", "element", "opengym", "rackula", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
 	pod := {
 		"labels": {
 			"istio.io/dataplane-mode": "ambient",
@@ -561,6 +562,7 @@ external_secret_allowed_prefixes := {
 	"traefik": {"harbor-proxy-dockerhub-pull"},
 	"storage": {"harbor-proxy-dockerhub-pull", "harbor-proxy-k8s-pull"},
 	"openwiki": {"harbor-proxy-dockerhub-pull"},
+	"envoy-gateway-system": {"harbor-proxy-dockerhub-pull"},
 	"nix-builder": {"harbor-proxy-dockerhub-pull"},
 	"cordium-storage": {"harbor-proxy-dockerhub-pull"},
 	"agentbox-storage": {"harbor-proxy-dockerhub-pull"},
@@ -584,7 +586,7 @@ external_secret_allowed_prefixes := {
 	"monitoring": {"/homelab/grafana/", "/homelab/uptime-kuma/admin-password", "/homelab/harbor/proxy-ghcr-pull-password"},
 	"nofx": {"/homelab/nofx/"},
 	"cordium-runners": {"/homelab/cordium-runners/"},
-	"public-tunnel": {"/homelab/public-tunnel/cloudflare-tunnel-credentials-json", "/homelab/public-tunnel/cloudflare-tunnel-id", "/homelab/public-tunnel/bazel-cache-writer-password"},
+	"public-tunnel": {"/homelab/public-tunnel/cloudflare-tunnel-credentials-json", "/homelab/public-tunnel/cloudflare-tunnel-id"},
 	"tailscale": {"/homelab/tailscale/"},
 	"tailnet-dns": set(),
 }
@@ -671,7 +673,6 @@ deny contains msg if {
 		},
 		"public-tunnel": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
-			"harbor-proxy-quay-pull": "/homelab/harbor/proxy-quay-pull-password",
 		},
 		"tailscale": {"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password"},
 		"tailnet-dns": {"harbor-proxy-codeberg-pull": "/homelab/harbor/proxy-codeberg-pull-password"},

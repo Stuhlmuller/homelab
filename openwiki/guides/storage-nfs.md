@@ -40,6 +40,10 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
   - id: openwiki-source-92474bde813160a39df91250
     resource: repo://clusters/homelab/apps/prowlarr/values.yaml
+  - id: openwiki-source-0995338f93134994fc26121e
+    resource: repo://clusters/homelab/apps/public-tunnel/kustomization.yaml
+  - id: openwiki-source-70efc9b4854ed4051f6b591c
+    resource: repo://clusters/homelab/apps/public-tunnel/templates/resources.yaml
   - id: openwiki-source-388fb95e4f3a9c19fdab4173
     resource: repo://clusters/homelab/apps/radarr/media-storage.yaml
   - id: openwiki-source-3b0a58333ed8fdbb630f45c5
@@ -54,10 +58,10 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/backup-ownership.yaml
   - id: openwiki-source-b8e8b7405b7234a1ce62dc56
     resource: repo://clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml
-generated: { by: "codex", at: "2026-12-29T06:22:20.961Z" }
+generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T06:22:20.961Z
+    at: 2026-12-31T04:36:47.635Z
 ---
 
 # NFS Storage
@@ -157,29 +161,6 @@ shares the QNAP failure domain with the original claims. The SSD cutover
 set under `acer-3617/` contains `langfuse.pg`, `clickhouse.zip`, `valkey/`
 and `SHA256SUMS`. Mount it read-only and run `sha256sum -c SHA256SUMS`
 from that directory. Check the AOF manifest on a writable scratch copy.
-
-## Bazel build cache
-
-The [Bazel cache](../../clusters/homelab/apps/public-tunnel/bazel-cache/resources.yaml)
-keeps up to 2 GB of reproducible build content on the retained 3 GiB
-bazel-cache-data claim in public-tunnel. Use one Recreate writer. The
-NFSv4.1 claim has no node affinity. Only the container layer and logs use
-node storage, capped at 128 MiB. A cold cache scan took about 19 seconds,
-so the startup probe allows three minutes before normal liveness checks.
-
-During qualification a loopback-only instance wrote a test CAS object on
-one worker. After it stopped, a second worker read the same bytes using
-the production image and UID. After rollout verify the Ready endpoint,
-the same object through the public CAS route and denial of unauthenticated
-writes. The public status path must remain closed. The Pod template opts
-into [Descheduler](../runbooks/descheduler.md#temporary-enrollment-hold).
-During enrollment, keep balancing suspended until the replacement has the
-same image digest, the same bound claim and a successful CAS read.
-
-Cache objects are disposable and have no backup requirement. For recovery,
-stop the writer, retain the old PV and attach a fresh claim. Builds refill
-the cache. To revert to local scratch, restore the previous volume and
-resource settings while keeping the PVC declared so Argo cannot prune it.
 
 ## NAS Configuration
 

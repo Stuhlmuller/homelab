@@ -5,7 +5,13 @@ namespace: openwiki
 components:
   - ../../components/mesh-default-deny
   - ../../../../projects/openwiki-viewer
+  - ../../components/ambient-gateway
+  - ../../components/browser-oidc
+  - ../../components/portable-gateway
+  - ../../components/publish-gateway
 resources:
+  - httproute.yaml
+  - oidc.yaml
   - namespace.yaml
   - serviceaccount.yaml
   - deployment.yaml

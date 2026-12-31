@@ -12,10 +12,10 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: public-tunnel
-            io.cilium.k8s.policy.serviceaccount: cloudflared
-            k8s:app.kubernetes.io/name: cloudflared
-            k8s:app.kubernetes.io/part-of: public-tunnel
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            io.cilium.k8s.policy.serviceaccount: envoy-openwiki-openwiki-cd2f57ee
+            k8s:gateway.envoyproxy.io/owning-gateway-name: openwiki
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: openwiki
       toPorts:
         - ports:
             - {port: "15008", protocol: TCP}
