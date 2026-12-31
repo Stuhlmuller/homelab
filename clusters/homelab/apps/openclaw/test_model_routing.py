@@ -33,9 +33,10 @@ class RoutingChecks(unittest.TestCase):
             "commands": {"ownerAllowFrom": ["discord:user:" + OWNER]},
             "auth": {"profiles": {"openai:test": {"mode": "oauth", "provider": "openai"}}},
             "plugins": {"allow": ["openrouter"], "entries": {"openai": {"enabled": False}}},
-            "agents": {"entries": {"main": {"model": CHAT, "heartbeat": {"model": CHAT}}}},
+            "agents": {"defaults": {"thinkingDefault": "medium"}, "entries": {"main": {"model": CHAT, "heartbeat": {"model": CHAT}}}},
         })
         self.assertEqual(config, self.bootstrap(config))
+        self.assertEqual(config["agents"]["defaults"]["thinkingDefault"], "off")
         self.assertEqual(config["channels"]["modelByChannel"], {
             "discord": {OWNER: CHAT}, "matrix": {"*": CHAT},
         })
