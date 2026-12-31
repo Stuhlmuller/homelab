@@ -1834,26 +1834,19 @@
           "mirror/quay.io/argoprojlabs/argocd-image-updater": [
             "cb009167015c6212ea21de55dd5734cf123d8b8e95f40ac09b1f1aa1839fad5b",
             "v1.3.0"
-          ],
-          "mirror/quay.io/bazel-remote/bazel-remote": [
-            "10285c1183e606679eb450b725c2495c055a45eb532a6c80f6b6f9771f6d2f67"
           ]
         }
       }
     },
     "checksums": [
       "cb009167015c6212ea21de55dd5734cf123d8b8e95f40ac09b1f1aa1839fad5b  images/harbor.stinkyboi.com/mirror/quay.io/argoprojlabs/argocd-image-updater:cb009167015c6212ea21de55dd5734cf123d8b8e95f40ac09b1f1aa1839fad5b/manifest.json",
-      "cb009167015c6212ea21de55dd5734cf123d8b8e95f40ac09b1f1aa1839fad5b  images/harbor.stinkyboi.com/mirror/quay.io/argoprojlabs/argocd-image-updater:v1.3.0/manifest.json",
-      "10285c1183e606679eb450b725c2495c055a45eb532a6c80f6b6f9771f6d2f67  images/harbor.stinkyboi.com/mirror/quay.io/bazel-remote/bazel-remote:10285c1183e606679eb450b725c2495c055a45eb532a6c80f6b6f9771f6d2f67/manifest.json"
+      "cb009167015c6212ea21de55dd5734cf123d8b8e95f40ac09b1f1aa1839fad5b  images/harbor.stinkyboi.com/mirror/quay.io/argoprojlabs/argocd-image-updater:v1.3.0/manifest.json"
     ]
   },
   "88": {
     "sync": {
       "harbor.stinkyboi.com": {
         "images": {
-          "mirror/quay.io/bazel-remote/bazel-remote": [
-            "v2.6.4"
-          ],
           "mirror/quay.io/prometheus/prometheus": [
             "cff72a3f49918f41c4b5c8a6174dd8433036bebf7878120da538b3720ba3fa0d"
           ]
@@ -1861,7 +1854,6 @@
       }
     },
     "checksums": [
-      "10285c1183e606679eb450b725c2495c055a45eb532a6c80f6b6f9771f6d2f67  images/harbor.stinkyboi.com/mirror/quay.io/bazel-remote/bazel-remote:v2.6.4/manifest.json",
       "cff72a3f49918f41c4b5c8a6174dd8433036bebf7878120da538b3720ba3fa0d  images/harbor.stinkyboi.com/mirror/quay.io/prometheus/prometheus:cff72a3f49918f41c4b5c8a6174dd8433036bebf7878120da538b3720ba3fa0d/manifest.json"
     ]
   },
