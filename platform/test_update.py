@@ -60,7 +60,8 @@ class Tests(unittest.TestCase):
         for version in ("v1.11.2", "v1.12.0", "v2.0.0"):
             with self.assertRaises(ValueError):
                 u.choose(self.current, dict(self.current, talos=version))
-        for text in ("", "talos: v1.11.3\ntalos: v1.11.4", "talos: v1.11.4-rc.1", "other: v1.2.3"):
+        for text in ("", "talos: v1.11.3\nkubernetes: v1.34.013",
+                     "talos: v1.11.3\ntalos: v1.11.4", "talos: v1.11.4-rc.1", "other: v1.2.3"):
             with self.assertRaises(ValueError):
                 u.versions(text)
 
@@ -87,6 +88,8 @@ class Tests(unittest.TestCase):
             if action == "image":
                 return f"{ref} {digest}"
             actions.append((node, action, "--dry-run" in args))
+            if fail == "preview" and "--dry-run" in args:
+                raise subprocess.CalledProcessError(1, "upgrade-k8s")
             return ""
 
         def wait(expected, api, reboot=None):
@@ -105,7 +108,7 @@ class Tests(unittest.TestCase):
                 if not fail:
                     raise
             self.assertEqual((state / "platform-update.pending").exists(),
-                             fail in ("recovery", "drain"))
+                             fail in ("recovery", "drain", "preview"))
             self.assertEqual(bool(list(state.glob("*.verified"))), not fail)
             return actions
 
@@ -115,9 +118,14 @@ class Tests(unittest.TestCase):
 
     def test_kubernetes(self):
         self.assertEqual(self.simulate("kubernetes"), [
-            ("acer", "upgrade-k8s", True), "backup", ("acer", "upgrade-k8s", False)])
+            "backup", ("acer", "upgrade-k8s", True), ("acer", "upgrade-k8s", False)])
+
+    def test_failed_preview_blocks_another_attempt(self):
+        self.assertEqual(self.simulate("kubernetes", fail="preview"),
+                         ["backup", ("acer", "upgrade-k8s", True)])
 
     def test_backup_and_drain(self):
+        self.assertEqual(self.simulate("kubernetes", fail="backup"), ["backup"])
         for failure in ("backup", "drain"):
             self.assertEqual(self.simulate(fail=failure), ["backup"])
 
