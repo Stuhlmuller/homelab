@@ -51,12 +51,13 @@ test_messaging_proxies_leave_local_storage_node_available if {
 }
 
 test_tailnet_proxy_resource_requests if {
-	every name in {"dawarich", "freqtrade", "home-assistant", "maintainerr", "pinchflat", "prowlarr", "seerr"} {
+	every name in {"freqtrade", "home-assistant", "maintainerr", "pinchflat", "prowlarr", "seerr"} {
 		tailnet_envoy_deployment(name).envoyDeployment.container.resources.requests == {"cpu": "50m", "memory": "96Mi"}
 	}
-	every name in {"adguard-admin", "affine", "immich", "langfuse", "litellm", "pocket-id", "sonarr"} {
+	every name in {"adguard-admin", "adventurelog", "affine", "dawarich", "deluge", "shelfmark", "syncstorage", "immich", "langfuse", "litellm", "pocket-id", "sonarr"} {
 		tailnet_envoy_deployment(name).envoyDeployment.container.resources.requests == {"cpu": "50m", "memory": "64Mi"}
 	}
+	tailnet_envoy_deployment("radarr").envoyDeployment.container.resources.requests == {"cpu": "90m", "memory": "64Mi"}
 	every name in {"harbor", "n8n", "unverified"} {
 		tailnet_envoy_deployment(name).envoyDeployment.container.resources.requests == {"cpu": "90m", "memory": "96Mi"}
 	}
@@ -580,21 +581,6 @@ test_rejects_unreviewed_funnel_annotation if {
 	contains(msg, "Funnel is restricted")
 }
 
-mastodon_secret(key) := {
-	"apiVersion": "external-secrets.io/v1",
-	"kind": "ExternalSecret",
-	"metadata": {"name": "mastodon-datastores", "namespace": "mastodon"},
-	"spec": {
-		"secretStoreRef": {"kind": "ClusterSecretStore", "name": "aws-ssm"},
-		"data": [{"secretKey": "password", "remoteRef": {"key": key}}],
-	},
-}
-
-test_allows_mastodon_owned_credentials if {
-	violations := deny with input as mastodon_secret("/homelab/mastodon/postgres-password")
-	count(violations) == 0
-}
-
 test_argocd_can_read_only_harbor_pull_robot_password if {
 	allowed := deny with input as workload_secret("argocd", "/homelab/harbor/mirror-robot-pull-password")
 	count(allowed) == 0
@@ -615,8 +601,8 @@ test_agentbox_pilots_can_read_only_their_exact_project_pull_password if {
 	}
 }
 
-test_rejects_mastodon_reading_another_workload_secret if {
-	violations := deny with input as mastodon_secret("/homelab/fleet/mysql-root-password")
+test_rejects_shelfmark_smtp_outside_integration if {
+	violations := deny with input as workload_secret("media", "/homelab/shelfmark/smtp-password")
 	some msg in violations
 	contains(msg, "outside its allowed application prefixes")
 }

@@ -12,8 +12,6 @@ sources:
     resource: repo://clusters/homelab/apps/harbor/kustomization.yaml
   - id: openwiki-source-93c9b5a007471e1f2e99cacc
     resource: repo://clusters/homelab/apps/harbor/runtime/kustomization.yaml
-  - id: openwiki-source-8547ae9691c6849e109e322b
-    resource: repo://clusters/homelab/apps/mastodon/runtime-externalsecret.yaml
   - id: openwiki-source-c728e68797517895d00bd9f9
     resource: repo://clusters/homelab/apps/renovate/cronjob.yaml
   - id: openwiki-source-6680389f3ee90f86c4c9a782
@@ -32,10 +30,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/units/operator/tailscale-access/terragrunt.hcl
   - id: openwiki-source-a3ec8939cc4b10401bd16cd8
     resource: repo://policy/kubernetes.rego
-generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
+generated: { by: "codex", at: "2027-01-01T01:26:10.275Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-31T04:47:07.472Z
+    at: 2027-01-01T01:28:13.546Z
 ---
 
 # Secrets And Identity
@@ -54,9 +52,7 @@ a file lock on the NFSv4.1 cache. Neither requires a local root initializer.
 ## Boundary
 
 The retired Octelium client, native, and storage namespaces lost Argo CD
-destination access and use of the shared SSM ClusterSecretStore. The legacy
-public registration keeps its existing project destination while Mastodon
-still declares it as a dependency. The `public-tunnel` and `cordium-runners`
+destination access and use of the shared SSM ClusterSecretStore. The `public-tunnel` and `cordium-runners`
 namespaces remain on the shared-store allowlist. The Cordium runner workload
 and its ExternalSecret are retired. The SSM parameters and backup objects
 stay in their existing stores.
@@ -747,22 +743,6 @@ Preserve app encryption/signing
 keys and password-free-dump role credentials through the existing private vault.
 Archive restore has no cloud credentials or production access and remains gated
 on enforced containment.
-
-## Mastodon credential boundary
-
-PostgreSQL's protected bootstrap administrator stays separate from the limited
-`mastodon_app` role. A local-socket hook provisions that role from the generated
-`postgres-app-password`; the application template never receives the bootstrap
-password. Redis projects only its own datastore Secret key.
-
-The [runtime template](../../clusters/homelab/apps/mastodon/runtime-externalsecret.yaml)
-mounts configuration, VAPID and SMTP as files. Only the owner-bootstrap Job
-mounts the generated administrator password; repeat bootstrap preserves the
-existing account. `OnChange` and subPath consumers need declared secret/runtime
-revisions after rotation. Preserve stable keys with the database. Source
-registration and credential storage do not prove deployment, owner login or
-email delivery. See the [current application guidance](../workloads/inventory.md#mastodon)
-and the [SMTP transfer procedure](../guides/secrets-aws-ssm.md#mastodon-secret-contract).
 
 ## Uptime Kuma identities
 

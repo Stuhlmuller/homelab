@@ -6,10 +6,10 @@ tags: [homelab, operations]
 sources:
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
-generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
+generated: { by: "codex", at: "2027-01-01T01:26:52.494Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T06:43:20.911Z
+    at: 2027-01-01T01:26:52.494Z
 ---
 
 # Public App DNS Scope and Verification
@@ -26,7 +26,7 @@ validation, so this document offers no write procedure or bypass.
 
 The fixed public scope is 26 approved non-apex owners from the original inventory,
 including the Cordium wildcard owner. Preserve the public zone, all apex records
-including A/MX/TXT/CAA/NS/SOA, the four retained public endpoints, Mastodon,
+including A/MX/TXT/CAA/NS/SOA, the retained public endpoints,
 Enterprise names and every unrelated owner/type. The helper has no record-publication
 or restoration mode. Private DNS continues to serve the current approved names.
 

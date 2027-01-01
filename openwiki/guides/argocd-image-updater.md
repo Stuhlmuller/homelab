@@ -34,8 +34,6 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/immich/stack.hcl
   - id: openwiki-source-08600e6429aff651b41d7bf1
     resource: repo://IaC/homelab/us-west-2/apps/maintainerr/stack.hcl
-  - id: openwiki-source-81eb22463f7e995fa8bd3b58
-    resource: repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl
   - id: openwiki-source-0c00f6db8dd49d62511a3f75
     resource: repo://IaC/homelab/us-west-2/apps/openclaw/stack.hcl
   - id: openwiki-source-8df2265491a3f90397184b9b
@@ -56,10 +54,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/uptime-kuma/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T00:45:15.565Z
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # Argo CD Image Updater
@@ -942,22 +940,11 @@ Langfuse web, worker, ClickHouse, pgvector (Docker Hub and DHI) and Valkey wait 
 [scheduled three-store restore](storage-nfs.md) in `langfuse/langfuse-backup`.
 Before enabling another pgvector or Valkey consumer, register its own
 recovery requirement. An unknown active consumer holds that tag.
-Mastodon web, Sidekiq, streaming, the migration and owner hooks, and
-PostgreSQL (Docker Hub and DHI 18-debian13) wait for `mastodon-backup` and
-a successful `mastodon-restore-verification` started after that backup finished.
-The [Mastodon stack](../../IaC/homelab/us-west-2/apps/mastodon/stack.hcl)
-uses a single release for both application repositories. Forced discovery
-covers the scaled-down Deployments and Sync hooks. Keep the bootstrap pins
-until recovery checks pass. Before manual sync, verify both overrides match
-the reviewed release, check both scans and review the database hooks.
-[Mastodon 5](https://github.com/mastodon/mastodon/releases/tag/v5.0.0)
-requires a separate database migration.
 The DHI PostgreSQL 18 tag also checks each active Harbor, LiteLLM, n8n, SyncStorage and Pocket ID database backup and the media database backup and restore verification when active.
-These checks exclude [Redis queues](storage-nfs.md#mastodon-redis-recovery).
 OpenClaw follows stable numeric releases from `2026.11.4` onward.
 The shared Python channel for OpenClaw, Harbor runtime and Pinchflat
 is `3-alpine`. Harbor runtime and Pocket ID track PostgreSQL `18-bookworm`.
-Mastodon tracks Redis `7-alpine`. Keep database major upgrades separate.
+Keep database major upgrades separate.
 OpenClaw runtime, Nix and Python images require `ai/openclaw-runtime-backup`.
 This covers the online SQLite copies. A Python tag shared with Harbor
 also waits for Harbor's database backup. AdGuard, DevLake, Image Updater

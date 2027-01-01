@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d2d565201b3ef82446a1734a8bd34d80a120f2d562b15e5aa8ba87644fecfac2",
+  "pageVersion": "sha256:d4c07e8ddf7f1233b2f70612522a76ec75da6c3e2a39c719afb985a926251f52",
   "claims": [
     {
       "id": "claim_fd1f1361d5be4385a2e8ab5f8467f033",
@@ -24,15 +24,11 @@
     },
     {
       "id": "claim_df550be630404f5589b7fe301ede3983",
-      "statement": "Harbor nginx grants access to Traefik and Envoy on port 8080. The Mastodon gateway NetworkPolicy itself has an empty ingress list.",
+      "statement": "Harbor nginx grants access to Traefik and Envoy on port 8080.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/harbor/nginx-access.yaml",
           "version": "repo-file-v1:sha256:4fe2f46fa0c68ea0e81b2dece279897002c66b4bad1155367b4979cc0ccbfc7e"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/networkpolicy.yaml#L37-L52",
-          "version": "repo-lines-v1:sha256:c952dd9a4219d410d8cdfaf7327de363e37ba096c95d910aa4ef52c4818bb92c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4M2ExMjlmYzdkOGIwZWJjMTMwMTIxOTQwNmIyZjY5NmZiYzRjY2Y3NjRkOTUyNjIyMDcwZjc0OTMxNzAyNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExZTUxZWZiMWNkNjM2NjAzNGJhYzlmMDY4ZDJiMTBjZTliZDhmYjI2NTAxMWJhYzVhNGM3YzdiNDM5ZWE5ZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyNDBjM2I4NTBlYjU1ZGZmNzU4MzNlOTg0NDhmZWU1YTNjOWJjYWNiOGE1YTcwNmIwOTBmN2JhOWNkZmJhMmUifQ"
         }
       ]
     },
@@ -63,6 +59,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-31T04:36:47.635Z"
+    "at": "2027-01-01T01:14:04.841Z"
   }
 }

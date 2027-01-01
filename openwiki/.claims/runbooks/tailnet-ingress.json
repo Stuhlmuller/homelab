@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ef13f6d7c64907fa24896b23668f466aba22e20fa1fa2649c498a7fa25913e97",
+  "pageVersion": "sha256:d3bd71f734081d9c9e68257dd971d18ad60fe4c3e7571c7855238def07e6a9b1",
   "claims": [
     {
       "id": "claim_2f47141350cc4647a283d38719ccb3b4",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/traefik/values.yaml#L99-L135",
-          "version": "repo-lines-v1:sha256:f6ef49820e11edce138cce4798f95991d927911afafbb2aea3e549f378a5099e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5M2I3OTYyYTU2MDcyOWEwMGZjYWY0MGM4NzIxOWViMDE0NWI3YWZmMjA3ZDA2NjNmOGM2MDY3ZWU0NjE2NzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2NzM3ZTUyNGJkNTM4MThmOWFmYzlmY2Q1MGVhNGQ5ZGIxNDllY2M3NzdkZDY4MjY5NjdiYmQ2OWE3ZWNlYjUifQ"
+          "version": "repo-lines-v1:sha256:5c6bf9dfe32d5e0f7185341c1cfdea6f47fe4cbc3005a71ec28a29d43b776479:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5M2I3OTYyYTU2MDcyOWEwMGZjYWY0MGM4NzIxOWViMDE0NWI3YWZmMjA3ZDA2NjNmOGM2MDY3ZWU0NjE2NzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2NzM3ZTUyNGJkNTM4MThmOWFmYzlmY2Q1MGVhNGQ5ZGIxNDllY2M3NzdkZDY4MjY5NjdiYmQ2OWE3ZWNlYjUifQ"
         }
       ]
     },
@@ -100,7 +100,7 @@
     },
     {
       "id": "claim_4f8c5107346644b0bb02db46628bd727",
-      "statement": "The connector forwards federation and callbacks to Istio. OpenWiki uses its own gateway.",
+      "statement": "The connector forwards n8n and Policy Bot callbacks to Istio. OpenWiki uses its own gateway.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/openwiki/kustomization.yaml",
@@ -108,17 +108,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/public-tunnel/configmap.yaml",
-          "version": "repo-file-v1:sha256:1680e979026f0286cae96a8a6a39356b21f9306e3d4a4446dcfbc9799870b278"
-        }
-      ]
-    },
-    {
-      "id": "claim_abe01c99e0c64d749e5fd048918188f7",
-      "statement": "Mastodon's gateway NetworkPolicy selects web and streaming pods but grants no ingress.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/networkpolicy.yaml#L37-L52",
-          "version": "repo-lines-v1:sha256:c952dd9a4219d410d8cdfaf7327de363e37ba096c95d910aa4ef52c4818bb92c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4M2ExMjlmYzdkOGIwZWJjMTMwMTIxOTQwNmIyZjY5NmZiYzRjY2Y3NjRkOTUyNjIyMDcwZjc0OTMxNzAyNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExZTUxZWZiMWNkNjM2NjAzNGJhYzlmMDY4ZDJiMTBjZTliZDhmYjI2NTAxMWJhYzVhNGM3YzdiNDM5ZWE5ZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyNDBjM2I4NTBlYjU1ZGZmNzU4MzNlOTg0NDhmZWU1YTNjOWJjYWNiOGE1YTcwNmIwOTBmN2JhOWNkZmJhMmUifQ"
+          "version": "repo-file-v1:sha256:160f4513e99bae43d22b01a1bbf61857c71e55bcd316067f3f5eb690c812d4c8"
         }
       ]
     },
@@ -149,12 +139,12 @@
           "version": "repo-lines-v1:sha256:bf95db77bb1d47e69ecb4cd3ae3f8e41a9915ae406c5533a78b593aeed12f468:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjg2NWE2YWQ1YWZkNzBkMGE3MjU5MzY4ZDRhYTY2YWYzNjhlNjFjMTc2NThlOTM2YTAyYmUyYTg1YjIxYjBiYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDY1ZGUzNDA3M2MwMmJhNGM1MWQ3OWM4MDU4YWU3YzgwYmQzNzU0MmRiOGFmMWIxOTRhMDA5NDVkOGExYWZhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDZlOGQyOTcxMDI0ZmVjNWNiOWQxMmU3MzdlZDEyZjhhMDBlNTk0NzUwOGIyNmMzNGUyMjJhMDIyZGNjYTY3NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTk0NmNmNmUwN2RkZTRmYTA2YzUxNzY5ZDA2MWJmODM0YWQ2MDdiMjIzNjU4OTc2ZWFmZDY3MDg0N2U0ZGRmOCJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/traefik/route-config/routes.yaml#L55-L59",
+          "resource": "repo://clusters/homelab/apps/traefik/route-config/routes.yaml#L50-L54",
           "version": "repo-lines-v1:sha256:474c9241f85bc80443aac9ee0445d9aa72bc5fcf9b43333bfd35da89494ffce2:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzI0ZThkMzQwMDMzNWE4MGY5ODM3NTFmZTI4YzczMjg3M2QzY2FkMDJmMWM0Y2U1NjA3ZGM0ZDNkZjE0ODlkYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ZmMmE4ODNlM2UxMDA2NDkxNWIxODY4MTg4ODQwMWRkNWU0NjkxMWNhMWViMDliZjc5ZDgwY2ZjNjAxYTFjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDZmNDNhZDQ3YjQ0ZWVmN2MwMzM2MDFlNzJiMTQ2ZGFkZmRjMDVkZDRmMDEzYWFiM2M4ZjNhNTJhZjdmYjk2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDljYzE0NDJjZmIzNTIwZDFmMzAxZjAwMmNlY2M3YTZmNTNiMzI1MGNkYjFiZGZiMTJlNTliZTBmNzhhZmQ3MCJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/traefik/values.yaml#L105-L112",
-          "version": "repo-lines-v1:sha256:89cc5fbbbd8a4edd15f1b33a67cb76c2274c385dc2449f988fa65083ce4e74ee:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhhMjRjZjY5MmJjMmM1MDhmNmQ4OTc2N2NmMmMzZGFjMzUyZjVjYjIzNWNmMDVkZWJiMzYyNmU1NzM4NTcyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGMyN2FjNDEzZGYxMTFmMzc2ZTFiNmQ4MjY4Yjc3ODIyZWE3MzU5MmRjNjQyMmJmNzA1ODI3NTlkMTc2NzA1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjBmMmVjNWFlNGExZGIwMDJiYTdmMDE4MTI3YTY0YmRjYzUwOGVjM2U5YjU4NTExMDdhN2NlMjlmZDg2ZGUwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTM4ZTE1ZmRjZTIxZDA2NDBmNGUyYzhhNWUxMjYzMWFkMzA2NmQxODRjZTRmMjI1N2JlYjAxZTA0OGUzMTUyMSJ9"
+          "version": "repo-lines-v1:sha256:0fcf1db82a3b0d115064fb73636a12e580de9aa170e526bc3af12411ce497fdb:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhhMjRjZjY5MmJjMmM1MDhmNmQ4OTc2N2NmMmMzZGFjMzUyZjVjYjIzNWNmMDVkZWJiMzYyNmU1NzM4NTcyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjUzNTcyZDRjZDhjNjcxYzEwNTMxNmVjNDFhMTQwNzQzMGYxNzI0NTJlZDFkOTBlMWFiNWFlNzFlZjljZjdjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjBmMmVjNWFlNGExZGIwMDJiYTdmMDE4MTI3YTY0YmRjYzUwOGVjM2U5YjU4NTExMDdhN2NlMjlmZDg2ZGUwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTM4ZTE1ZmRjZTIxZDA2NDBmNGUyYzhhNWUxMjYzMWFkMzA2NmQxODRjZTRmMjI1N2JlYjAxZTA0OGUzMTUyMSJ9"
         },
         {
           "resource": "repo://clusters/homelab/components/publish-gateway/kustomization.yaml#L5-L17",
@@ -176,7 +166,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/traefik/values.yaml#L105-L112",
-          "version": "repo-lines-v1:sha256:89cc5fbbbd8a4edd15f1b33a67cb76c2274c385dc2449f988fa65083ce4e74ee:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhhMjRjZjY5MmJjMmM1MDhmNmQ4OTc2N2NmMmMzZGFjMzUyZjVjYjIzNWNmMDVkZWJiMzYyNmU1NzM4NTcyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGMyN2FjNDEzZGYxMTFmMzc2ZTFiNmQ4MjY4Yjc3ODIyZWE3MzU5MmRjNjQyMmJmNzA1ODI3NTlkMTc2NzA1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjBmMmVjNWFlNGExZGIwMDJiYTdmMDE4MTI3YTY0YmRjYzUwOGVjM2U5YjU4NTExMDdhN2NlMjlmZDg2ZGUwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTM4ZTE1ZmRjZTIxZDA2NDBmNGUyYzhhNWUxMjYzMWFkMzA2NmQxODRjZTRmMjI1N2JlYjAxZTA0OGUzMTUyMSJ9"
+          "version": "repo-lines-v1:sha256:0fcf1db82a3b0d115064fb73636a12e580de9aa170e526bc3af12411ce497fdb:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhhMjRjZjY5MmJjMmM1MDhmNmQ4OTc2N2NmMmMzZGFjMzUyZjVjYjIzNWNmMDVkZWJiMzYyNmU1NzM4NTcyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjUzNTcyZDRjZDhjNjcxYzEwNTMxNmVjNDFhMTQwNzQzMGYxNzI0NTJlZDFkOTBlMWFiNWFlNzFlZjljZjdjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjBmMmVjNWFlNGExZGIwMDJiYTdmMDE4MTI3YTY0YmRjYzUwOGVjM2U5YjU4NTExMDdhN2NlMjlmZDg2ZGUwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTM4ZTE1ZmRjZTIxZDA2NDBmNGUyYzhhNWUxMjYzMWFkMzA2NmQxODRjZTRmMjI1N2JlYjAxZTA0OGUzMTUyMSJ9"
         },
         {
           "resource": "repo://clusters/homelab/components/publish-gateway/kustomization.yaml#L5-L17",
@@ -325,6 +315,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-01T00:24:40.036Z"
+    "at": "2027-01-01T01:14:04.841Z"
   }
 }

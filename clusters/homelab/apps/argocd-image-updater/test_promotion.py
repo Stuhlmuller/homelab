@@ -873,31 +873,9 @@ class MediaTests(unittest.TestCase):
                 ):
                     self.assertFalse(p.backups_current(name, 1000))
 
-    def test_mastodon_images_wait_for_their_own_restore(self):
-        targets = [("mastodon", {}, False)]
-        base = "/apis/batch/v1/namespaces/mastodon/cronjobs/mastodon-"
-        for repo, tag in (
-            ("proxy-ghcr/mastodon/mastodon", "v4.7.10"),
-            ("proxy-ghcr/mastodon/mastodon-streaming", "v4.7.10"),
-            ("mirror/docker.io/library/postgres", "18-bookworm"),
-            ("mirror/dhi.io/postgres", "18-debian13"),
-        ):
-            with self.subTest(repo=repo):
-                p.kubernetes.reset_mock()
-                self.assertEqual(
-                    p.require_recovery(repo, tag, self.new, targets), self.new
-                )
-                p.kubernetes.assert_any_call(base + "backup")
-                p.kubernetes.assert_called_with(base + "restore-verification")
-                self.assertIsNone(p.require_recovery(repo, tag, self.new, []))
-                with patch.dict(
-                    self.job["status"], lastSuccessfulTime="1970-01-01T00:00:02Z"
-                ):
-                    self.assertIsNone(p.require_recovery(repo, tag, self.new, targets))
-
     def test_hardened_postgres_requires_each_active_writer(self):
         repo, tag = "mirror/dhi.io/postgres", "18-debian13"
-        databases = {"mastodon", "media-postgres"}
+        databases = {"media-postgres"}
         archives = {
             "harbor-runtime", "litellm-postgres", "n8n-postgres", "pocket-id", "syncstorage"
         }

@@ -46,10 +46,10 @@ sources:
     resource: repo://clusters/homelab/platform/storage/cordium-image-updater.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2027-01-01T00:29:10.863Z" }
+generated: { by: "codex", at: "2027-01-01T01:26:10.275Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T00:29:10.863Z
+    at: 2027-01-01T01:26:10.275Z
 ---
 
 # Storage And State
@@ -512,16 +512,6 @@ before renaming the set to its final timestamp. A failed check leaves earlier
 archive sets intact. A later successful backup prunes dated staging directories
 at least two full days old. The restore job verifies the selected archive again
 before loading it.
-
-[Mastodon's database backup](../../clusters/homelab/apps/mastodon/backup-cronjob.yaml)
-uses the same publication order and removes only its own staging directory when
-the script exits. Only the nightly schedule expires completed backups.
-Kustomize sets the shell command name for the first Job so a sync can
-verify a fresh archive without pruning prior copies. Keep both schedules
-enabled and the three clients stopped. Before replacing the completed Jobs,
-check backup freshness, free space, NAS health and database readiness.
-Run the initial backup before the isolated restore. Verify both completions
-before pruning old Job records. Preserve every source volume and backup.
 
 The `media-postgres-restore-verification` CronJob restores today's six
 logical dumps from the read-only backup claim into a private directory on

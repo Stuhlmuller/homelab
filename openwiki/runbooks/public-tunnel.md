@@ -3,19 +3,19 @@ type: runbook
 title: "Shared public Cloudflare tunnel"
 description: "Shared public Cloudflare tunnel in the homelab."
 tags: [homelab, operations]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-31T04:36:47.635Z
 sources:
   - id: openwiki-source-f6c097fc7c1bcd916f1799e6
     resource: repo://clusters/homelab/apps/public-tunnel/configmap.yaml
-generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # Shared public Cloudflare tunnel
 
 This Application runs two replicas of the shared Cloudflare connector.
-The `homelab-public` tunnel forwards only Mastodon federation paths and the
+The `homelab-public` tunnel forwards only the
 n8n and Policy Bot callback hosts to the Istio gateway. Other requests receive
 404. OpenWiki uses [private ingress](../operations/wiki-maintenance.md#private-viewer).
 
@@ -38,8 +38,8 @@ Review any change to the /32 list and its regression test together.
 1. Save the Application settings, image override and route results. Hold automated
    sync and retries before selective recovery. Stop on unexpected changes.
 2. Check both connector replicas and their registered tunnel ID against the
-   three proxied DNS targets. Never delete an active tunnel during handoff.
-3. Test federation and both webhook routes. A rejected synthetic request proves
+   two proxied DNS targets. Never delete an active tunnel during handoff.
+3. Test both webhook routes. A rejected synthetic request proves
    routing only. Check signed deliveries separately. On failure restore the prior
    working configuration through protected delivery before releasing holds.
 
@@ -59,7 +59,7 @@ the runtime digest with the reviewed image.
 
 The Deployment keeps two replicas available and allows one surge Pod.
 Check `kubectl -n public-tunnel rollout status deployment/cloudflared`,
-both Pods for readiness and matching runtime digests. Verify the three routes and the 404 fallback. If the new
+both Pods for readiness and matching runtime digests. Verify both routes and the 404 fallback. If the new
 Pods cannot pull, keep the old connectors serving and repair the reader.
 For a bad release, restore the previous verified image through Harbor.
 
