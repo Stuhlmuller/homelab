@@ -666,7 +666,9 @@
           ],
           "mirror/ghcr.io/siderolabs/kubelet": [
             "d30a104cc43649aff40f94b00a935b75c4f0a17ae2317f5fabf43974c7055616",
-            "v1.34.11"
+            "v1.34.11",
+            "46384b7fe28f4b9735cf164acf915a1bf1e2c72e14e32759c720bc93c9f48e1b",
+            "v1.34.13"
           ],
           "mirror/ghcr.io/taxel/plextraktsync": [
             "87f60a340cc690e4545d58feee6fbd015fdd63d6a64f0dc6eb471604de73247f",
@@ -684,6 +686,8 @@
       "7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3  images/harbor.stinkyboi.com/mirror/docker.io/library/redis:8.10.3-alpine/manifest.json",
       "d30a104cc43649aff40f94b00a935b75c4f0a17ae2317f5fabf43974c7055616  images/harbor.stinkyboi.com/mirror/ghcr.io/siderolabs/kubelet:d30a104cc43649aff40f94b00a935b75c4f0a17ae2317f5fabf43974c7055616/manifest.json",
       "d30a104cc43649aff40f94b00a935b75c4f0a17ae2317f5fabf43974c7055616  images/harbor.stinkyboi.com/mirror/ghcr.io/siderolabs/kubelet:v1.34.11/manifest.json",
+      "46384b7fe28f4b9735cf164acf915a1bf1e2c72e14e32759c720bc93c9f48e1b  images/harbor.stinkyboi.com/mirror/ghcr.io/siderolabs/kubelet:46384b7fe28f4b9735cf164acf915a1bf1e2c72e14e32759c720bc93c9f48e1b/manifest.json",
+      "46384b7fe28f4b9735cf164acf915a1bf1e2c72e14e32759c720bc93c9f48e1b  images/harbor.stinkyboi.com/mirror/ghcr.io/siderolabs/kubelet:v1.34.13/manifest.json",
       "87f60a340cc690e4545d58feee6fbd015fdd63d6a64f0dc6eb471604de73247f  images/harbor.stinkyboi.com/mirror/ghcr.io/taxel/plextraktsync:87f60a340cc690e4545d58feee6fbd015fdd63d6a64f0dc6eb471604de73247f/manifest.json",
       "87f60a340cc690e4545d58feee6fbd015fdd63d6a64f0dc6eb471604de73247f  images/harbor.stinkyboi.com/mirror/ghcr.io/taxel/plextraktsync:0.36.1/manifest.json",
       "b0c9a2c18d02f3c40a9e091a6fe9afdf39cbf7fb2d9acc18c9881c21c625f2dc  images/harbor.stinkyboi.com/mirror/quay.io/jetstack/cert-manager-startupapicheck:b0c9a2c18d02f3c40a9e091a6fe9afdf39cbf7fb2d9acc18c9881c21c625f2dc/manifest.json",
@@ -1102,7 +1106,9 @@
           ],
           "mirror/registry.k8s.io/kube-scheduler": [
             "54d5f94040d210a6482e53c9bfeabda7be07e961d7667cff34eb469df3b5c658",
-            "v1.34.11"
+            "v1.34.11",
+            "85b4ec295146cfcc4d04ef058b36a346e73abfc64a0ded160f8f045cf2e0edf0",
+            "v1.34.13"
           ],
           "mirror/docker.io/istio/install-cni": [
             "eb5697089f7dac05b79f10ac1b1541ca8146f6e92c2f946677edb4f14263c8dd",
@@ -1120,6 +1126,8 @@
       "fe051413dfd91b383ba04910552e83fb0306895fefee275c48dafe7bb90807dc  images/harbor.stinkyboi.com/mirror/lscr.io/linuxserver/radarr:6.3.0/manifest.json",
       "54d5f94040d210a6482e53c9bfeabda7be07e961d7667cff34eb469df3b5c658  images/harbor.stinkyboi.com/mirror/registry.k8s.io/kube-scheduler:54d5f94040d210a6482e53c9bfeabda7be07e961d7667cff34eb469df3b5c658/manifest.json",
       "54d5f94040d210a6482e53c9bfeabda7be07e961d7667cff34eb469df3b5c658  images/harbor.stinkyboi.com/mirror/registry.k8s.io/kube-scheduler:v1.34.11/manifest.json",
+      "85b4ec295146cfcc4d04ef058b36a346e73abfc64a0ded160f8f045cf2e0edf0  images/harbor.stinkyboi.com/mirror/registry.k8s.io/kube-scheduler:85b4ec295146cfcc4d04ef058b36a346e73abfc64a0ded160f8f045cf2e0edf0/manifest.json",
+      "85b4ec295146cfcc4d04ef058b36a346e73abfc64a0ded160f8f045cf2e0edf0  images/harbor.stinkyboi.com/mirror/registry.k8s.io/kube-scheduler:v1.34.13/manifest.json",
       "eb5697089f7dac05b79f10ac1b1541ca8146f6e92c2f946677edb4f14263c8dd  images/harbor.stinkyboi.com/mirror/docker.io/istio/install-cni:eb5697089f7dac05b79f10ac1b1541ca8146f6e92c2f946677edb4f14263c8dd/manifest.json",
       "eb5697089f7dac05b79f10ac1b1541ca8146f6e92c2f946677edb4f14263c8dd  images/harbor.stinkyboi.com/mirror/docker.io/istio/install-cni:1.28.10-distroless/manifest.json",
       "550b498e9cc350392e10cbe329111134d0e82c234a924fe17eebc65ddf6ffa73  images/harbor.stinkyboi.com/mirror/docker.io/istio/proxyv2:550b498e9cc350392e10cbe329111134d0e82c234a924fe17eebc65ddf6ffa73/manifest.json",
@@ -1430,7 +1438,9 @@
           ],
           "mirror/registry.k8s.io/kube-apiserver": [
             "c7aac63a5f4154da416802b1ecb3f5349d9eade8f3cc3dcf57efb5ed0f685e69",
-            "v1.34.11"
+            "v1.34.11",
+            "3bd7cd8518102b93d7af664ac47d21adb1143a375bbc86f87a36b9e6dd9f0d97",
+            "v1.34.13"
           ],
           "mirror/cgr.dev/chainguard/redis": [
             "deddaf0f4b0b81113096bd0ff91bd0f20edc9c7314aaa6276266d8854da33902",
@@ -1445,6 +1455,8 @@
     "checksums": [
       "c7aac63a5f4154da416802b1ecb3f5349d9eade8f3cc3dcf57efb5ed0f685e69  images/harbor.stinkyboi.com/mirror/registry.k8s.io/kube-apiserver:c7aac63a5f4154da416802b1ecb3f5349d9eade8f3cc3dcf57efb5ed0f685e69/manifest.json",
       "c7aac63a5f4154da416802b1ecb3f5349d9eade8f3cc3dcf57efb5ed0f685e69  images/harbor.stinkyboi.com/mirror/registry.k8s.io/kube-apiserver:v1.34.11/manifest.json",
+      "3bd7cd8518102b93d7af664ac47d21adb1143a375bbc86f87a36b9e6dd9f0d97  images/harbor.stinkyboi.com/mirror/registry.k8s.io/kube-apiserver:3bd7cd8518102b93d7af664ac47d21adb1143a375bbc86f87a36b9e6dd9f0d97/manifest.json",
+      "3bd7cd8518102b93d7af664ac47d21adb1143a375bbc86f87a36b9e6dd9f0d97  images/harbor.stinkyboi.com/mirror/registry.k8s.io/kube-apiserver:v1.34.13/manifest.json",
       "deddaf0f4b0b81113096bd0ff91bd0f20edc9c7314aaa6276266d8854da33902  images/harbor.stinkyboi.com/mirror/cgr.dev/chainguard/redis:deddaf0f4b0b81113096bd0ff91bd0f20edc9c7314aaa6276266d8854da33902/manifest.json",
       "deddaf0f4b0b81113096bd0ff91bd0f20edc9c7314aaa6276266d8854da33902  images/harbor.stinkyboi.com/mirror/cgr.dev/chainguard/redis:latest/manifest.json",
       "7369b033550a14997e5d698677b7b51f0210a80754f5d084c5caa1a78268267b  images/harbor.stinkyboi.com/mirror/docker.io/envoyproxy/envoy:7369b033550a14997e5d698677b7b51f0210a80754f5d084c5caa1a78268267b/manifest.json",
@@ -1700,7 +1712,9 @@
           ],
           "mirror/registry.k8s.io/kube-controller-manager": [
             "cbb63968eb76f6a167b075a12132d690bb2be11a25088fc0ac549d6aa6f8035f",
-            "v1.34.11"
+            "v1.34.11",
+            "de5c459861511517b1daea0ea4e0574f32a0687a7d58f21c93345e95e42afbb1",
+            "v1.34.13"
           ],
           "mirror/docker.io/goharbor/trivy-adapter-photon": [
             "813ca81b4a4ea0f44f5fa81cca2645eeb58d4b1f6c66b428df9d506174bb71d9",
@@ -1721,6 +1735,8 @@
       "06ad347fe0dc2eb84cc355c26f6752e05e87dceb6447f5cd29b963dd66dfd8bd  images/harbor.stinkyboi.com/mirror/quay.io/jetstack/cert-manager-cainjector:06ad347fe0dc2eb84cc355c26f6752e05e87dceb6447f5cd29b963dd66dfd8bd/manifest.json",
       "cbb63968eb76f6a167b075a12132d690bb2be11a25088fc0ac549d6aa6f8035f  images/harbor.stinkyboi.com/mirror/registry.k8s.io/kube-controller-manager:cbb63968eb76f6a167b075a12132d690bb2be11a25088fc0ac549d6aa6f8035f/manifest.json",
       "cbb63968eb76f6a167b075a12132d690bb2be11a25088fc0ac549d6aa6f8035f  images/harbor.stinkyboi.com/mirror/registry.k8s.io/kube-controller-manager:v1.34.11/manifest.json",
+      "de5c459861511517b1daea0ea4e0574f32a0687a7d58f21c93345e95e42afbb1  images/harbor.stinkyboi.com/mirror/registry.k8s.io/kube-controller-manager:de5c459861511517b1daea0ea4e0574f32a0687a7d58f21c93345e95e42afbb1/manifest.json",
+      "de5c459861511517b1daea0ea4e0574f32a0687a7d58f21c93345e95e42afbb1  images/harbor.stinkyboi.com/mirror/registry.k8s.io/kube-controller-manager:v1.34.13/manifest.json",
       "813ca81b4a4ea0f44f5fa81cca2645eeb58d4b1f6c66b428df9d506174bb71d9  images/harbor.stinkyboi.com/mirror/docker.io/goharbor/trivy-adapter-photon:813ca81b4a4ea0f44f5fa81cca2645eeb58d4b1f6c66b428df9d506174bb71d9/manifest.json",
       "813ca81b4a4ea0f44f5fa81cca2645eeb58d4b1f6c66b428df9d506174bb71d9  images/harbor.stinkyboi.com/mirror/docker.io/goharbor/trivy-adapter-photon:v2.15.4/manifest.json",
       "0345f935fb36189a658da88ecac0be6b12f8bf324caad33c08cb083fea286a34  images/harbor.stinkyboi.com/mirror/docker.io/istio/proxyv2:0345f935fb36189a658da88ecac0be6b12f8bf324caad33c08cb083fea286a34/manifest.json",
@@ -2324,7 +2340,9 @@
           ],
           "mirror/registry.k8s.io/kube-proxy": [
             "ab8219b43a5ddbafad58bf901509c29994e79fcd7e3b6c47f67f0af790328d89",
-            "v1.34.11"
+            "v1.34.11",
+            "f8604e1ec20697dea79504f561870eb3abdbe2cccc3f0823be9af82462c16c7b",
+            "v1.34.13"
           ],
           "mirror/docker.io/goharbor/harbor-portal": [
             "b811b67f7a7f6f1614e4bdf7478b207d13e8aa3f815ff6ad84f216a5098d213d",
@@ -2343,6 +2361,8 @@
       "d08d2695ad3714ba42a04c07f3a15fef6e1accd02716a5ac66ba1fa8f99afca6  images/harbor.stinkyboi.com/mirror/quay.io/jetstack/cert-manager-cainjector:v1.20.5/manifest.json",
       "ab8219b43a5ddbafad58bf901509c29994e79fcd7e3b6c47f67f0af790328d89  images/harbor.stinkyboi.com/mirror/registry.k8s.io/kube-proxy:ab8219b43a5ddbafad58bf901509c29994e79fcd7e3b6c47f67f0af790328d89/manifest.json",
       "ab8219b43a5ddbafad58bf901509c29994e79fcd7e3b6c47f67f0af790328d89  images/harbor.stinkyboi.com/mirror/registry.k8s.io/kube-proxy:v1.34.11/manifest.json",
+      "f8604e1ec20697dea79504f561870eb3abdbe2cccc3f0823be9af82462c16c7b  images/harbor.stinkyboi.com/mirror/registry.k8s.io/kube-proxy:f8604e1ec20697dea79504f561870eb3abdbe2cccc3f0823be9af82462c16c7b/manifest.json",
+      "f8604e1ec20697dea79504f561870eb3abdbe2cccc3f0823be9af82462c16c7b  images/harbor.stinkyboi.com/mirror/registry.k8s.io/kube-proxy:v1.34.13/manifest.json",
       "b811b67f7a7f6f1614e4bdf7478b207d13e8aa3f815ff6ad84f216a5098d213d  images/harbor.stinkyboi.com/mirror/docker.io/goharbor/harbor-portal:b811b67f7a7f6f1614e4bdf7478b207d13e8aa3f815ff6ad84f216a5098d213d/manifest.json",
       "b811b67f7a7f6f1614e4bdf7478b207d13e8aa3f815ff6ad84f216a5098d213d  images/harbor.stinkyboi.com/mirror/docker.io/goharbor/harbor-portal:v2.15.2/manifest.json",
       "30bd1ace4e3bb390d75b84673f98ddb4a69fcc6d116932ea764391df01943fb7  images/harbor.stinkyboi.com/mirror/docker.io/goharbor/harbor-registryctl:30bd1ace4e3bb390d75b84673f98ddb4a69fcc6d116932ea764391df01943fb7/manifest.json",
@@ -2612,6 +2632,34 @@
     },
     "checksums": [
       "ee6521f290b2168b6e0935a181d4cff9be1ac3f505666ef0e3c98fae8199917a  images/harbor.stinkyboi.com/mirror/registry.k8s.io/pause:3.10/manifest.json"
+    ]
+  },
+  "128": {
+    "sync": {
+      "harbor.stinkyboi.com": {
+        "images": {
+          "mirror/ghcr.io/k8snetworkplumbingwg/multus-cni": [
+            "109b885d8752fe7a7bc3b2371750bfad6789b8b8e2d0b0820b337386ba9b93c9"
+          ]
+        }
+      }
+    },
+    "checksums": [
+      "109b885d8752fe7a7bc3b2371750bfad6789b8b8e2d0b0820b337386ba9b93c9  images/harbor.stinkyboi.com/mirror/ghcr.io/k8snetworkplumbingwg/multus-cni:109b885d8752fe7a7bc3b2371750bfad6789b8b8e2d0b0820b337386ba9b93c9/manifest.json"
+    ]
+  },
+  "129": {
+    "sync": {
+      "harbor.stinkyboi.com": {
+        "images": {
+          "mirror/ghcr.io/k8snetworkplumbingwg/multus-cni": [
+            "v4.3.2-thick"
+          ]
+        }
+      }
+    },
+    "checksums": [
+      "109b885d8752fe7a7bc3b2371750bfad6789b8b8e2d0b0820b337386ba9b93c9  images/harbor.stinkyboi.com/mirror/ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.2-thick/manifest.json"
     ]
   }
 }

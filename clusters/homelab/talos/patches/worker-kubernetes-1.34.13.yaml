@@ -1,0 +1,4 @@
+# Offline worker render only. Cilium owns service routing.
+machine:
+  kubelet:
+    image: ghcr.io/siderolabs/kubelet:v1.34.13
