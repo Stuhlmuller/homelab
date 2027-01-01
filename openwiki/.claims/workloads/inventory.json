@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bf5cea1aa5b6723cd76b63cde7eca2daf2f718e767ce4c26887854c9358206ec",
+  "pageVersion": "sha256:1c9686f9dde9102b176d50c68df37a3880648ff25b4cbf35a1a2cf0344dd3424",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -853,7 +853,7 @@
       ]
     },
     {
-      "id": "claim_bee0f86a27db47f4858751fc5c28a763",
+      "id": "claim_90770ca21e5a4453817a63c4f324e033",
       "statement": "Mastodon web and Sidekiq restrict outbound federation to mastodon.social over TCP 443 with matching TLS SNI.",
       "evidence": [
         {
@@ -865,6 +865,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-01T00:19:11.256Z"
+    "at": "2027-01-01T00:21:37.383Z"
   }
 }
