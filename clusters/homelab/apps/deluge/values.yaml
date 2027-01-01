@@ -97,7 +97,7 @@ controllers:
             cpu: 200m
             memory: 64Mi
           limits:
-            cpu: 300m
+            cpu: "2"
             memory: 256Mi
         securityContext:
           allowPrivilegeEscalation: false

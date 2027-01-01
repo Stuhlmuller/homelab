@@ -37,11 +37,11 @@
       "completedRunId": "3b5d1d80-6e57-4d41-8c81-b89b36d7c38a"
     },
     "/openwiki/architecture/storage-and-state.md": {
-      "gitHead": "97d05237e1da35acb5e3888ab14c1f71befa38af",
-      "sourceFingerprint": "sha256:2db9475fd2aae3f66d7a41bb8afa48414bc1f488be9a7300175988d84e90d310",
-      "pageVersion": "sha256:5a2a0345ec480059f09f69161969d1120f7a9df8dbd2de7b379487313099be50",
+      "pageVersion": "sha256:519c5ac4633a6d4cd3b1cb4e0b4f54a77afd7ddeeecf6b1f70e8d82e7be8ffe0",
       "completedBy": "codex",
-      "completedRunId": "8cd4ab8a-938c-421a-b37f-84582b2490e3"
+      "completedRunId": "df4459df-d136-4026-862d-bae8b0bd8b50",
+      "gitHead": "2a18de2d0d4b06740d1c97a98082322affbeef6e",
+      "sourceFingerprint": "sha256:bdee1a4a0723258364a4195fca4edf72c38f6f4e080d7a1203a3fbbfb968187a"
     },
     "/openwiki/evidence/openclaw-enterprise-acceptance.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
@@ -478,11 +478,11 @@
       "completedRunId": "25db205e-fe8a-4107-8f5c-cca6ad2febc4"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
+      "gitHead": "8a08cff1016a7fed112475829458a438f2ed5c54",
+      "sourceFingerprint": "sha256:c5313739d6c688ae475a6427b0eee9f8d5037daf4428d4f36ee7ab37fc818609",
       "pageVersion": "sha256:ef13f6d7c64907fa24896b23668f466aba22e20fa1fa2649c498a7fa25913e97",
       "completedBy": "codex",
-      "completedRunId": "d21e4611-797a-40d6-815b-cc08b3d7ce22",
-      "gitHead": "8a08cff1016a7fed112475829458a438f2ed5c54",
-      "sourceFingerprint": "sha256:c5313739d6c688ae475a6427b0eee9f8d5037daf4428d4f36ee7ab37fc818609"
+      "completedRunId": "d21e4611-797a-40d6-815b-cc08b3d7ce22"
     },
     "/openwiki/runbooks/tailscale-ci-api-proxy.md": {
       "gitHead": "f71a837e5dcb047d0327e51e89f50a55c95c4550",
@@ -513,11 +513,11 @@
       "completedRunId": "ca528391-7d67-4470-94a1-b49cedf3efbf"
     },
     "/openwiki/workloads/application-notes.md": {
-      "gitHead": "c97680ad32206d58920c46e643d4e353b82398dc",
-      "sourceFingerprint": "sha256:54a7aa6bdb829f5761d86aa3977eceb35c4514edb73b26438faee64fb770b4ce",
-      "pageVersion": "sha256:74fa75ff1671acf80aa74d4d9e5141a22de41c4795f4d349b662143f46d6319d",
+      "pageVersion": "sha256:ea9fa67e894a5854df9ca2a387a4ce8ec2cdf95e877e758091e60c1f57ab56d0",
       "completedBy": "codex",
-      "completedRunId": "886ff1d0-de29-419b-b824-c6e25a3613f3"
+      "completedRunId": "df4459df-d136-4026-862d-bae8b0bd8b50",
+      "gitHead": "2a18de2d0d4b06740d1c97a98082322affbeef6e",
+      "sourceFingerprint": "sha256:bdee1a4a0723258364a4195fca4edf72c38f6f4e080d7a1203a3fbbfb968187a"
     },
     "/openwiki/workloads/inventory.md": {
       "gitHead": "5b1df0c7ee617233a72bf6d8150da59624fd5532",

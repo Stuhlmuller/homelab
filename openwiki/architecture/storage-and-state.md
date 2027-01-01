@@ -30,10 +30,6 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-  - id: openwiki-source-52536621afbfff1f8abeed59
-    resource: repo://clusters/homelab/apps/renovate/config.js
-  - id: openwiki-source-c728e68797517895d00bd9f9
-    resource: repo://clusters/homelab/apps/renovate/cronjob.yaml
   - id: openwiki-source-e37f66fb56bb8a73f03f9667
     resource: repo://clusters/homelab/apps/renovate/dedicated-cache-pvc.yaml
   - id: openwiki-source-c9b031fe359a7f1e47ab686b
@@ -50,10 +46,10 @@ sources:
     resource: repo://clusters/homelab/platform/storage/cordium-image-updater.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-27T08:27:22.010Z" }
+generated: { by: "codex", at: "2027-01-01T00:29:10.863Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-31T06:48:13.403Z
+    at: 2027-01-01T00:29:10.863Z
 ---
 
 # Storage And State
@@ -1134,27 +1130,15 @@ the public key independently for historical signature verification. See
 
 ## Renovate cache
 
-The [hourly Renovate Job](../../clusters/homelab/apps/renovate/cronjob.yaml)
-uses the retained [renovate-cache-nfs41 claim](../../clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml)
-in `automation`. It mounts a separate directory on the QNAP `/homelab`
-export with NFSv4.1. The runner uses UID 12021 without a root initializer.
-The cache is rebuildable and contains private metadata. Restrict access
-to the cache and its logs. Keep credentials outside the cache.
-
-The CronJob forbids overlap and the writer takes an exclusive lock.
-The [storage probe](../../clusters/homelab/apps/renovate/config.js) flushes
-a 4 KiB file and removes it. Failure stops configuration loading. A successful
-probe only establishes that this small write succeeded.
-The `homelab.stuhlmuller.dev/renovate-capacity=verified` label limits
-placement to qualified nodes. Only `acer` qualified in the December 20
-check. Repeat the [portable cache procedure](../guides/renovate.md#portable-qnap-cache)
-before admitting another node. Include cold and warm runs, cross-node
-lock recovery, the full memory reservation and one incoming eviction.
+The [retired workload](../../clusters/homelab/apps/renovate/kustomization.yaml)
+retains three cache claims in `automation` and the shared GHCR pull secret.
+No Renovate runner mounts them. The [NFSv4.1 claim](../../clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml)
+uses `qnap-nfs41-retain` and disables Argo pruning and deletion.
+Restrict access to private cache metadata and keep credentials outside the cache.
 
 Keep the older NFSv3 `renovate-cache` and local `renovate-cache-local`
 claims for rollback. The latter binds to the static PV at
-`/var/lib/renovate-cache` on `acer`. Suspend the schedule and drain
-existing Jobs before restoring the previous claim, initializer and placement.
+`/var/lib/renovate-cache` on `acer`. Confirm there are no writers before restoring the previous claim, initializer and placement.
 Check binding and permissions before resuming. A 20 GiB claim reserves
 no capacity on either shared filesystem. Never run a capacity-fill drill
 on the shared NAS export or Talos `EPHEMERAL`.
@@ -1164,15 +1148,8 @@ staged static PV and separate PVC target a dedicated 20 GiB QTS thick volume
 exported as `/renovate-cache`; both remain outside active Kustomizations until
 the authorized NAS setup and exact volume/export verification pass. An
 isolated tmpfs `ENOSPC` drill can test failure visibility and later normal
-PVC use, but cannot prove recovery from a full NAS export. T024/T042 and
-writer cutover remain blocked on a declared capacity path and direct recovery
-evidence. For corruption, suspend the CronJob, clear only cache contents with
-a reviewed temporary GitOps Job, then let the next run rebuild them. See [the workload
-runbook](../guides/renovate.md).
-The [migration plan](../exec-plans/active/renovate-in-cluster.md#recorded-verification)
-records the release canary proof, distinct scheduled local-cache runs, and
-measured runtime and cleanup changes. Use the [operator runbook](../guides/renovate.md#cache-failure-and-recovery)
-for recovery and interpreting new scheduled evidence.
+PVC use, but cannot prove recovery from a full NAS export. The [migration plan](../exec-plans/active/renovate-in-cluster.md#recorded-verification)
+records historical runner and recovery evidence.
 
 ## Staged independent application recovery (HOME-2)
 
@@ -1213,9 +1190,7 @@ It excludes mounted secrets and rejects unsafe paths/symlinks. The initial Job
 waits for catalog coverage and nonempty history; the CronJob runs at 04:42
 `America/Los_Angeles`, forbids overlap and retains 14 successful bundles. It
 joins the shared exclusive-batch placement rule while retaining the `acer`
-selector required by its local source PVC. The 04:42 start follows Renovate's
-04:00 Pacific hourly run and its 40-minute hard deadline, with two minutes of
-nominal separation; it also leaves 18 minutes before the next hourly run. A
+selector required by its local source PVC. A
 controller outage or scheduling delay can still make a daily snapshot miss its
 15-minute Job deadline or contend with a later run. The backup remains a
 24-hour nominal RPO plus scheduling delay, not a guaranteed completion time.
