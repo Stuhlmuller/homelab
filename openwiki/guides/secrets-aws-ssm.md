@@ -10,12 +10,14 @@ sources:
     resource: repo://clusters/homelab/apps/dawarich/oidc.yaml
   - id: openwiki-source-62b4804f94bc9a36375f5db0
     resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
+  - id: openwiki-source-e77a0cc8d7dc564ccfe892ad
+    resource: repo://clusters/homelab/apps/shelfmark/externalsecret.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-31T04:36:47.635Z
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # AWS SSM Secret References
@@ -166,27 +168,12 @@ Tailscale provider state retains these declared resources. The local provider
 OAuth credential and the SSM-backed Kubernetes operator OAuth pair have
 separate purposes and stay outside GitHub.
 
-## Mastodon secret contract
+## Shelfmark mail delivery
 
-Mastodon declares separate generated PostgreSQL bootstrap/application credentials, Redis, Rails,
-Active Record encryption, and P-256 VAPID keys under `/homelab/mastodon/`.
-`mastodon-datastores` contains bootstrap, application and Redis passwords with
-per-container key projections. PostgreSQL retains its protected bootstrap role;
-a local-socket hook creates limited `mastodon_app`. The bootstrap password is
-excluded from application configuration and Redis mounts only its own key.
-`mastodon-runtime`
-templates mounted application configuration, the stable VAPID PEM, and the
-initial owner password. `/homelab/mastodon/admin-password` is generated for
-first bootstrap only; its file mounts only into the owner Job, not the web or
-worker containers. Later syncs never overwrite an existing account password. The
-namespace policy permits only its own SSM prefix. Keep generated encryption
-and signing keys with encrypted-state backups; do not recreate them on restore.
+The [integration secret](../../clusters/homelab/apps/shelfmark/externalsecret.yaml) reads
+`/homelab/shelfmark/smtp-password` from SSM. Verify delivery separately from secret transfer.
 
-Use the [local SMTP writer](repo-rules.md#local-credential-rotation). Then advance the ExternalSecret and Deployment
-revisions. Verify actual email receipt before accepting the new credential.
-The [runtime template](../../clusters/homelab/apps/mastodon/runtime-externalsecret.yaml)
-owns the SMTP settings. The [current Mastodon guide](../workloads/inventory.md#mastodon)
-covers release and recovery. Verify delivery separately from secret transfer.
+## Route preflight
 
 For the protected Cilium route preflight, the operator
 issues a one-hour `os:reader` client to `CILIUM_TALOSCONFIG_B64` in
@@ -401,9 +388,6 @@ key also occupies an IAM key slot.
 | litellm | `litellm-app-keys`, `litellm-telemetry` | mounted only by LiteLLM | `/homelab/litellm/master-key`, `/homelab/litellm/openai-api-key`, `/homelab/openclaw/litellm-app-token`, `/homelab/{nofx,multica,n8n}/litellm-token`, `/homelab/langfuse/project-{public,secret}-key` |
 | deluge | `deluge-vpn` | `deluge-vpn` | `/homelab/deluge/vpn/wireguard-config` |
 | deluge active-active | `deluge-vpn-harbor-pull` | `deluge-vpn-harbor-pull` | `/homelab/deluge/harbor-pull-password` (generated Harbor pull alias) |
-| mastodon | `mastodon-datastores` | `mastodon-datastores` | `/homelab/mastodon/postgres-password`, `/homelab/mastodon/postgres-app-password`, `/homelab/mastodon/redis-password` |
-| mastodon | `mastodon-runtime` | `mastodon-runtime` | `/homelab/mastodon/postgres-app-password`, `/homelab/mastodon/redis-password`, `/homelab/mastodon/secret-key-base`, `/homelab/mastodon/encryption-primary-key`, `/homelab/mastodon/encryption-deterministic-key`, `/homelab/mastodon/encryption-salt`, `/homelab/mastodon/vapid-private-key`, `/homelab/mastodon/smtp-password` |
-| mastodon owner | `mastodon-runtime` | `mastodon-runtime` (Job-only file mount) | `/homelab/mastodon/admin-password` |
 | media-postgres | `media-postgres-auth`, `media-postgres-arr-env` | `media-postgres-auth`, `media-postgres-arr-env` | `/homelab/media-postgres/app-password` |
 | langfuse | `langfuse-secrets` | `langfuse-secrets` | `/homelab/langfuse/*`, including app keys and S3 runtime credentials |
 | n8n-postgres | `n8n-postgres-auth`, `n8n-postgres-client` | `n8n-postgres-auth`, `n8n-postgres-client` | `/homelab/n8n/postgres-admin-password`, `/homelab/n8n/postgres-app-password` |

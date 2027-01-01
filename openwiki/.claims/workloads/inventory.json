@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:413e2ff2c56499bb75ec7f5b896f2a33adb88df5b4e3d3db50d7f193ffcbdfb6",
+  "pageVersion": "sha256:0d56a6d54a72f053168cc76ce5caa4ba5b41108cbf3257ec4de19f5ff9752cd9",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -30,7 +30,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/traefik/values.yaml#L99-L132",
-          "version": "repo-lines-v1:sha256:55ec01e1723eeb4e8b23866368817c9a07208a02af89206e00979b7a9d8b923b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTYyYmFjNjljYmRmYTUzMDFhYjQ3M2Y4MGRhOGQ5MTkzMzJiM2MwYjBiNzMwM2ExNThkZmUwYWRiM2ExOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxM2FhZGVmOTUyM2VmMzA5ZGU3NzlhNTA1ZDc2YzljYzI2MjdkZGI0NzJkODExYTlmNWY0ZGQ5YzQ3ODRkY2EifQ"
+          "version": "repo-lines-v1:sha256:275e51495dab9198765f2dc0fb9206b75efa4e6a3533f55ee732c9878f39fc80:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTYyYmFjNjljYmRmYTUzMDFhYjQ3M2Y4MGRhOGQ5MTkzMzJiM2MwYjBiNzMwM2ExNThkZmUwYWRiM2ExOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxM2FhZGVmOTUyM2VmMzA5ZGU3NzlhNTA1ZDc2YzljYzI2MjdkZGI0NzJkODExYTlmNWY0ZGQ5YzQ3ODRkY2EifQ"
         }
       ]
     },
@@ -69,60 +69,6 @@
         {
           "resource": "repo://clusters/homelab/platform/dns/coredns-configmap.yaml#L25-L28",
           "version": "repo-lines-v1:sha256:d0bf08f63ebeab6a9c266aadf854654b12e3d409566c9b07365b47b94c754290:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmM4NzY2M2I0OWNiNmM1Y2ZjYWUyYjk4ODllN2YwNTM5MTRkMzEwN2M1YTM0NTFjNTQwZGQwODIxYmRmNjdjYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTM0Y2NkMDBlNjQ3Y2JmMjYyOWEzMzlkMTU3ZjJmODg2NWQxZDYzYzhmYmEyNWNjNjBiYTI4NThiZGQ1NjQ5NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWQyYTAyMzg4Yzg0YTZkMzhiMzM3MTk4YTk5MjYwMzQzOTUxYzgwNmJlNjVlMTk1Y2E1MThiMGY1Yzg1MWM1YyJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_cc4545c330f04f4dabce546e874ee17a",
-      "statement": "Mastodon depends on secret, storage and network registrations with automatic sync disabled.",
-      "evidence": [
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L58-L62",
-          "version": "repo-lines-v1:sha256:bd497b9537ca67221e7cc6f5383b42723e159ffb53959ca83f91d84d5838d4a6:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjc1YjI5MzhhMDExNGM5MjdkZGUyMmVhMjEyOTFjZjM5NjJiOTE3NmJiYzJiMTkxMjBkY2JhOGIwNjQ3YzBkMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI2MmY2MGQ4NTkwYTU3OWNmNDZmOGQ2NzM3OGM0YzU3MmI5NjJjZWNjZGI5MGM3YTVmN2I0MmI5NjA3ODJhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDBkNWY0MzMyNTA2NTFlMzQ3ZDlkYTk1MDdlNGI5M2M4YjRiMjc2YjZmODc0ZGI5ZTdjY2UxOTU2YTgwNjdhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDFmZDQ1YzQyZWEzNDI3YThlNTZmNzcwNWY3MmFhZWRlZGI1NGFjMjcwZjNlMDNmNTNlZTA5ZTkxMDI2MDJhMSJ9"
-        },
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L8-L15",
-          "version": "repo-lines-v1:sha256:9afa445a6132ec3ff1f39a0bbbbca103ba4a7e802cad14e78399b28fd13d49c4:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQ5NjkxZTRhYzk2ZDNiODJlNjMwODQwZmU5YmY3MmRlZDZlMDNmZGVhYTUwMmM4MTY4Njg0MGM4ZjI0OWM3OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzA2NDhmNzdmZDVhOWM2M2IzY2RkMGFmNDlkYWExMjk5MjIwYjc1NDFlODhjYTE3ZWZlMWE2YTExNGI5ZmYyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmFhYTIwNWE2MzU4N2E3ZTc1ODY2ZjUzZTY3NmU2MDM1ZTlkNDExM2UyOWQyNTYwNTRkODJhZDMxOTlkMWMyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjg2OGU1MGUwYmY4ZTFjOWM2N2Q1NmFjZTk5MTUzNjYxYjVkNTc5Zjc3ZDVhNGYwYTAxZGQ5MzE3NGRmOTI2NCJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_bbfe3bc5163448b29e7b9c8edc6623cb",
-      "statement": "Mastodon declares local PostgreSQL and Redis storage and retains backup and restore schedules. The separate 3Gi mastodon-postgres-debian13-local claim is the logical restore target for the hardened PostgreSQL 18 server.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/kustomization.yaml",
-          "version": "repo-file-v1:sha256:0785e01f48b2b6f7c06daac2bb2331a5b281d1c0f57550c2c721f55f382f5e7e"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/postgres.yaml#L165-L167",
-          "version": "repo-lines-v1:sha256:42315440e5bacd3b147b77db0aa9141a53f1bd286f56723fbf3d4c132690a57b:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2QyOTRkMGFmNGUxM2QxM2I0ZDNhYzc0NWNkZmI0MDhiMDBmYjIzMmU3OTY2ODI3NzZhYjY0ZmEwNjYxMjhmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjU1ZWM2ZTQzN2FkNDc4OTk4MDY1NzhiODUyM2M1MGRmYzIwNmRhYzNiMjkxNWE2ZWZhOTU0MjQ0ZGFiYjhhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTc0MGZmM2MzZTI4NmUyMWJjZWM4YjZhNzFhYzhkYzY4OTAxOTFhNDUxMjBjZDZhYzkwODNhN2Y3YWEzMWU3MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzhkNjc1NmExZTEyYTQ4MzgwYjg1ZjBmNTk3ODc4OTkxODMwYTBhNDA1MTBmN2QzMzU5YmJkMWUwNmI0ZjRlZSJ9"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/postgres.yaml#L81-L91",
-          "version": "repo-lines-v1:sha256:613510eb7d2897450e20b20be7ac4bce35ee518e88c3dcbbe5abc4110226a52a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzMzQwYmYzNzU0OGJlYzc5NDY2Yzg2ODZlYjJhM2ZhNjc0YTBkODljNDhiNjY2ZDcwNWNhYThmYmMwZjNiN2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkYmNhZjhhNWFiZjRiZjhlMGZkMThkNTdiYjg1NjhkZjBmMTYxMmNjYzNjMWEwNmQ0MGQ0MmY5YWJlYzg3M2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNDgzNmFmZjliMmJkOTQ4MjA0NThkODdlN2ViYzVmODdlMDY5ZWJhMThkMGJjNjQ5YTllNTFiYzFlY2RjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlNWRiNGMxOWJjMzA0Yjk5ZDUzMmVhNGZjZmMwM2I5ZGQwM2RkMTk0ODE3NTdjM2E3ZjRiYjYyOGFkMTdiYmEifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/storage.yaml",
-          "version": "repo-file-v1:sha256:c8c8ceab9f6358ad588b6c0e9fce19afa6af3ac6958a2f8df90fac2cabc8652d"
-        }
-      ]
-    },
-    {
-      "id": "claim_6be4193694b64ff2842f394e7c033599",
-      "statement": "Mastodon orders migration, bootstrap and application deployments in waves 1, 2 and 3 and sets one replica per client.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/owner-job.yaml#L1-L13",
-          "version": "repo-lines-v1:sha256:51daffd742511b192cfb42b9c5b542fa6fbcb9ce0855dd8c73337dd9c6a56d0e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiMDQ0MjdlMmJjNWQzM2U2NzFiMTU3ZmFhYjAzNDdjYmZlYjYxYjI3NGI5YjcxMTZjZTkzNjM1MThiZWNlN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMDRiNDc2ZGY3NWNkMTExNGE2NWYxMjlkNDMxMWVmMTk4MTYyZDczMTI4NTg3ZWRjOGYyYzA4OGYzODM1ZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjMjMwNDMzNzRlOTlmNjAxZGNlMTA3ODljMTY1NjBhZTE4M2UzYjViYzc1NzBjMDM4MGVmZWEzN2UxYmFjOGUifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/prepare-database-job.yaml#L1-L13",
-          "version": "repo-lines-v1:sha256:67629afba2c90a92bd1e66b2a5e9bf60231c78c3c274416f0510aa971b745921:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiMDQ0MjdlMmJjNWQzM2U2NzFiMTU3ZmFhYjAzNDdjYmZlYjYxYjI3NGI5YjcxMTZjZTkzNjM1MThiZWNlN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMDRiNDc2ZGY3NWNkMTExNGE2NWYxMjlkNDMxMWVmMTk4MTYyZDczMTI4NTg3ZWRjOGYyYzA4OGYzODM1ZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjMjMwNDMzNzRlOTlmNjAxZGNlMTA3ODljMTY1NjBhZTE4M2UzYjViYzc1NzBjMDM4MGVmZWEzN2UxYmFjOGUifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/workloads.yaml",
-          "version": "repo-file-v1:sha256:670de6225148f8a0dc5ff12b3a90687ca047e5fa770fa164bab0a5cc3653080f"
         }
       ]
     },
@@ -342,7 +288,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/traefik/values.yaml#L105-L112",
-          "version": "repo-lines-v1:sha256:89cc5fbbbd8a4edd15f1b33a67cb76c2274c385dc2449f988fa65083ce4e74ee:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhhMjRjZjY5MmJjMmM1MDhmNmQ4OTc2N2NmMmMzZGFjMzUyZjVjYjIzNWNmMDVkZWJiMzYyNmU1NzM4NTcyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGMyN2FjNDEzZGYxMTFmMzc2ZTFiNmQ4MjY4Yjc3ODIyZWE3MzU5MmRjNjQyMmJmNzA1ODI3NTlkMTc2NzA1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjBmMmVjNWFlNGExZGIwMDJiYTdmMDE4MTI3YTY0YmRjYzUwOGVjM2U5YjU4NTExMDdhN2NlMjlmZDg2ZGUwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTM4ZTE1ZmRjZTIxZDA2NDBmNGUyYzhhNWUxMjYzMWFkMzA2NmQxODRjZTRmMjI1N2JlYjAxZTA0OGUzMTUyMSJ9"
+          "version": "repo-lines-v1:sha256:0fcf1db82a3b0d115064fb73636a12e580de9aa170e526bc3af12411ce497fdb:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhhMjRjZjY5MmJjMmM1MDhmNmQ4OTc2N2NmMmMzZGFjMzUyZjVjYjIzNWNmMDVkZWJiMzYyNmU1NzM4NTcyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjUzNTcyZDRjZDhjNjcxYzEwNTMxNmVjNDFhMTQwNzQzMGYxNzI0NTJlZDFkOTBlMWFiNWFlNzFlZjljZjdjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjBmMmVjNWFlNGExZGIwMDJiYTdmMDE4MTI3YTY0YmRjYzUwOGVjM2U5YjU4NTExMDdhN2NlMjlmZDg2ZGUwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTM4ZTE1ZmRjZTIxZDA2NDBmNGUyYzhhNWUxMjYzMWFkMzA2NmQxODRjZTRmMjI1N2JlYjAxZTA0OGUzMTUyMSJ9"
         },
         {
           "resource": "repo://clusters/homelab/components/publish-gateway/kustomization.yaml#L5-L17",
@@ -466,7 +412,7 @@
     },
     {
       "id": "claim_969370efcb7a48a9bae8254831ebf707",
-      "statement": "Freqtrade is paused at zero replicas as a Kraken spot paper-trading workload with explicit dry-run mode, a simulated USD 1,000 wallet, stakes capped at USD 450, and at most two open positions.",
+      "statement": "Freqtrade runs as a single-replica Kraken spot paper-trading workload with explicit dry-run mode, a simulated USD 1,000 wallet, stakes capped at USD 450, and at most two open positions.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/config.json#L2-L15",
@@ -474,7 +420,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml",
-          "version": "repo-file-v1:sha256:6fa83cf3c9709d11d696ebbd089f87d7acef3c1d85c4844fbeb4f1ff0f792221"
+          "version": "repo-file-v1:sha256:e1f2bc6438f9a516ebdaadb753e6bc776e671da8c3df415f242c93e5792dbd4a"
         }
       ]
     },
@@ -662,11 +608,11 @@
     },
     {
       "id": "claim_fc95590484484b6d99187bdeacfc0133",
-      "statement": "Pinchflat tracks latest and the shared Python 3.14.10-alpine3.23 tag through Harbor, with Python targeting both deployment and backup.",
+      "statement": "Pinchflat tracks latest and the shared Python 3-alpine tag through Harbor, with Python targeting both deployment and backup.",
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/pinchflat/stack.hcl#L19-L36",
-          "version": "repo-lines-v1:sha256:83bfa7f7dfb042691314275154290c7f389de0e5c3d40bbe1f91c0b1d502cf76:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjRmZmUxM2E2NDg2MGYwMDFiMTZiNTljODc0MDBlYzE1YjliMjU3MGI2Y2JhNGU3NGE4ZThlYWZlNDQ5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzYjEyNDI5YzA0NWRiMjA4NDRlYmEyOTA5OGVkYTg4NzhiMGU4ZTdhYTc1ZGJkYThhMWU0MDUzZDA3ZmUxZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExMGZiZjMwZWRmNzIxY2I1NjEzZmJjMDRhODEwZjIxYWUxMzZiYzZlNDhjNmE2MDJkOWJjOWM4MGQ1ZTZiMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzZDk2NjczMDNiMWVkNmZhMWM1NmVkYTc2ZTc3M2E4NWJkNTM0MzVlNjdhYmMwMjlhNTU2NGEzZDdhYjFiZTgifQ"
+          "version": "repo-lines-v1:sha256:f0173eae80a260f06fe3e1562b035917aebe5afcfbc1ff18c01d49ca3dc14ec6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjRmZmUxM2E2NDg2MGYwMDFiMTZiNTljODc0MDBlYzE1YjliMjU3MGI2Y2JhNGU3NGE4ZThlYWZlNDQ5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzYjEyNDI5YzA0NWRiMjA4NDRlYmEyOTA5OGVkYTg4NzhiMGU4ZTdhYTc1ZGJkYThhMWU0MDUzZDA3ZmUxZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExMGZiZjMwZWRmNzIxY2I1NjEzZmJjMDRhODEwZjIxYWUxMzZiYzZlNDhjNmE2MDJkOWJjOWM4MGQ1ZTZiMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzZDk2NjczMDNiMWVkNmZhMWM1NmVkYTc2ZTc3M2E4NWJkNTM0MzVlNjdhYmMwMjlhNTU2NGEzZDdhYjFiZTgifQ"
         },
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/pinchflat/stack.hcl#L2-L3",
@@ -695,22 +641,22 @@
           "version": "repo-lines-v1:sha256:c70e0e55a0167c42d56e641a4dfabdf4c1990efdb6413dfa1231783f4a858808:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwZTBlNTVhMDE2N2M0MmQ1NmU2NDFhNGRmYWJkZjRjMTk5MGVmZGI2NDEzZGZhMTIzMTc4M2Y0YTg1ODgwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwZTBlNTVhMDE2N2M0MmQ1NmU2NDFhNGRmYWJkZjRjMTk5MGVmZGI2NDEzZGZhMTIzMTc4M2Y0YTg1ODgwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2M5ZmZlM2U2NWIyOTRhYzMwNjZhNjhhNTE1NzkzZmYwOGY3M2Y4N2NkMzU4Y2FhYTcyYTk5YWUxMGQzYWRhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDFhM2JjYjk3MDQwYjY3MzE1MmZiZDY4ZjZiZGNiODkwZWQyY2VjYzY0MDAyZWE2NjAxYzhkMjQ0MTc2OGQxYSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/components/sqlite-online-backup/kustomization.yaml#L33-L47",
-          "version": "repo-lines-v1:sha256:663e8986baf3c22417569a9283c30cfa0b60085693c55205380b51cb09b2943e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljNTgwYTU2OTk2OWMwZTkzNmIxMGYwZGU3YTdkODVmMjUyMjgwODY3NzYyNDZmNDMwNzU3Y2QwY2VkODIyOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1OTk5ZjQ4ODViM2EwMDkxNmY1OTE0MDMzOGI4NTBkOTFmMTM4NjE1YjAzMjNkMjQwMjllNGQ4NzNiOGVkYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlZmU2YjQyMjdhOGU1MDZjMDE4ZmNkOTJiYTljMmY2NjA0NjhiZTQ2YTc0NmU2YTdmY2NhOGEyNWY2YzA3MDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1MWQxMjM3NTA4M2YxM2JmYTM3NGUwMWQyOThjNTllMzc3ZDgzMDMyOTk2NDVhZjlmNjU2NDFkMjkwMzE2ZWMifQ"
+          "resource": "repo://clusters/homelab/components/sqlite-online-backup/kustomization.yaml#L33-L59",
+          "version": "repo-lines-v1:sha256:dd4a64507111fae02d1d025657f539a17afbfa479915f5af46d5ada16ccf4cc0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljNTgwYTU2OTk2OWMwZTkzNmIxMGYwZGU3YTdkODVmMjUyMjgwODY3NzYyNDZmNDMwNzU3Y2QwY2VkODIyOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1OTk5ZjQ4ODViM2EwMDkxNmY1OTE0MDMzOGI4NTBkOTFmMTM4NjE1YjAzMjNkMjQwMjllNGQ4NzNiOGVkYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlZmU2YjQyMjdhOGU1MDZjMDE4ZmNkOTJiYTljMmY2NjA0NjhiZTQ2YTc0NmU2YTdmY2NhOGEyNWY2YzA3MDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1MWQxMjM3NTA4M2YxM2JmYTM3NGUwMWQyOThjNTllMzc3ZDgzMDMyOTk2NDVhZjlmNjU2NDFkMjkwMzE2ZWMifQ"
         },
         {
-          "resource": "repo://clusters/homelab/components/sqlite-online-backup/kustomization.yaml#L64-L75",
+          "resource": "repo://clusters/homelab/components/sqlite-online-backup/kustomization.yaml#L76-L87",
           "version": "repo-lines-v1:sha256:4006e0e658f26c7d42f52b7477f004f3d887dbd32c4c3525c4e66397314913d5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhMzg3YWIxNmU5N2JjOWExMzBhZmRhODVjYjQwZDdmMjA5YTQzZTFjYzMyYWU4N2Q5MDc1OGMxZjAyZmZiZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MzczMmZiZTRkNmZjZTJjZjNkYmU2YWQwNzNmMzk4NGJmYmJkMDkxNDIwZjBkY2YyMzEzYWUzZDBiNDUxYjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiMzI4MWJmZGQyMGQ0OTQwMzQzNzYwYjdjOTQxYTZjOTE2ZGMzMjRkNTE5NjM1YjZhZTRiZWY2YTgzMmIyOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0NjkwMmIzMWJmNzA5Yzk0OTFlYWQyYmJmMzQ0M2MyMTEzMjkyZjhjMjllM2ZiYTliOGI0MjE4NDA0MjdmMWYifQ"
         }
       ]
     },
     {
       "id": "claim_ffee683d35f74155adc2aba1f9dfd238",
-      "statement": "Shelfmark's suspended daily 14:51 UTC backup encrypts and signs users.db snapshots before publication to shelfmark-config-backups.",
+      "statement": "Shelfmark's enabled daily 14:51 UTC backup encrypts and signs users.db snapshots before publication to shelfmark-config-backups.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/shelfmark/backup.yaml#L10-L12",
-          "version": "repo-lines-v1:sha256:19ddc569271cf1f2012af9faaf75f469af4f97a9314c5c20d4cf4125c82749be:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmI1NGU2NjE3ZWZiYWRjNTMxZDBhODRiNTcxMzllYjQzOTRkMTU1ZDgzODcxMzY4OGU0ODNmNWQ3N2I3MjNhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ5MGJkYzFmODdhYjgyMGMzNTlkYWZkMDViM2NkM2MzNDQwNWU4MzYxYTE1NjJmYTRjNDQ1Mzk3MTUwODEyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmE4N2VmYWEyNDBmYzc5ZDRkMDgxMGVjYjU5NWEzYjE1NmIyNDg0NmM0MDg5YTZlMzY3MDg0YTM1YjU4ZjRlOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTA0MjEwY2VkOGNiMjg2ZTU4NTIzYThmMDg1ZmZkZjEyOGVjZDA4NzY3Yzc2ZjJkNzMzNTJiMzFiZTRmZDdhMSJ9"
+          "version": "repo-lines-v1:sha256:f229046cbfbe042df78d9cdee96263393b5d188e01afdf2a51058e9880690def:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmE5OGQ2OTY0NDk3NGRmNThlODE0MzE1MWVjNTFiZDhjMWE0NjJmOTUwM2QwMGFiYWQzNjFlOTYxN2JlOTczYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ5MGJkYzFmODdhYjgyMGMzNTlkYWZkMDViM2NkM2MzNDQwNWU4MzYxYTE1NjJmYTRjNDQ1Mzk3MTUwODEyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmE4N2VmYWEyNDBmYzc5ZDRkMDgxMGVjYjU5NWEzYjE1NmIyNDg0NmM0MDg5YTZlMzY3MDg0YTM1YjU4ZjRlOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTA0MjEwY2VkOGNiMjg2ZTU4NTIzYThmMDg1ZmZkZjEyOGVjZDA4NzY3Yzc2ZjJkNzMzNTJiMzFiZTRmZDdhMSJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/shelfmark/backup.yaml#L42-L44",
@@ -722,10 +668,10 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/shelfmark/kustomization.yaml#L5-L5",
-          "version": "repo-lines-v1:sha256:c70e0e55a0167c42d56e641a4dfabdf4c1990efdb6413dfa1231783f4a858808:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwZTBlNTVhMDE2N2M0MmQ1NmU2NDFhNGRmYWJkZjRjMTk5MGVmZGI2NDEzZGZhMTIzMTc4M2Y0YTg1ODgwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwZTBlNTVhMDE2N2M0MmQ1NmU2NDFhNGRmYWJkZjRjMTk5MGVmZGI2NDEzZGZhMTIzMTc4M2Y0YTg1ODgwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2M5ZmZlM2U2NWIyOTRhYzMwNjZhNjhhNTE1NzkzZmYwOGY3M2Y4N2NkMzU4Y2FhYTcyYTk5YWUxMGQzYWRhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjNhYTZlZjEyMGU0NTE3MThhZDE5ZWFlMTM0NTg2ZDMxNzg2MWZhYTIxZTM2MTA4OTNlM2I5NDMzMTYwOWU0MiJ9"
+          "version": "repo-lines-v1:sha256:c70e0e55a0167c42d56e641a4dfabdf4c1990efdb6413dfa1231783f4a858808:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwZTBlNTVhMDE2N2M0MmQ1NmU2NDFhNGRmYWJkZjRjMTk5MGVmZGI2NDEzZGZhMTIzMTc4M2Y0YTg1ODgwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwZTBlNTVhMDE2N2M0MmQ1NmU2NDFhNGRmYWJkZjRjMTk5MGVmZGI2NDEzZGZhMTIzMTc4M2Y0YTg1ODgwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2M5ZmZlM2U2NWIyOTRhYzMwNjZhNjhhNTE1NzkzZmYwOGY3M2Y4N2NkMzU4Y2FhYTcyYTk5YWUxMGQzYWRhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDFhM2JjYjk3MDQwYjY3MzE1MmZiZDY4ZjZiZGNiODkwZWQyY2VjYzY0MDAyZWE2NjAxYzhkMjQ0MTc2OGQxYSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/components/sqlite-online-backup/kustomization.yaml#L49-L75",
+          "resource": "repo://clusters/homelab/components/sqlite-online-backup/kustomization.yaml#L61-L87",
           "version": "repo-lines-v1:sha256:76ee3f0d99a4b5d5b10b8c118ea455539aba8f53921cc30ede86a32d226a59b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MzAzYmFiYjM5MmI3MTMxYjg3OGMzZTYzZmEwODIzNDFiNDAwNWQ5NzJlN2Y1N2M5OTJlMDRkNDI5OGJlN2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MzczMmZiZTRkNmZjZTJjZjNkYmU2YWQwNzNmMzk4NGJmYmJkMDkxNDIwZjBkY2YyMzEzYWUzZDBiNDUxYjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhYjY3MWUwZjhhNjIxOWViNDgzNDZlMzYyODhiYjgzY2M1MTViYzMwOGExYTVlM2Q3ZDRmMDMyM2Q3ODdjZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0NjkwMmIzMWJmNzA5Yzk0OTFlYWQyYmJmMzQ0M2MyMTEzMjkyZjhjMjllM2ZiYTliOGI0MjE4NDA0MjdmMWYifQ"
         }
       ]
@@ -807,16 +753,6 @@
       ]
     },
     {
-      "id": "claim_a7d1bdf957624c22af0f06daa474cbac",
-      "statement": "The PostgreSQL verifier requests 10m CPU and 80Mi memory and limits consumption to 500m and 512Mi.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml",
-          "version": "repo-file-v1:sha256:02bb3a09328db45e0b2bea22598ca0e1ce87f21393e532a9ffc7f7c83180fa15"
-        }
-      ]
-    },
-    {
       "id": "claim_0246840c47664088a650a4833cc8ec17",
       "statement": "Langfuse uses an HTTPS Gateway and local PVCs for PostgreSQL, Valkey and ClickHouse.",
       "evidence": [
@@ -851,20 +787,10 @@
           "version": "repo-lines-v1:sha256:f5f8cb5ed2a0b6dda94ef2677ad7149a312934f055d8f71943eeb09ddc1fa11e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGNiYThkZDhlYjRjZDY3MzUwNGMyNDk0Y2IyNDNlODE2YjJiMjNkYTA2Zjk4MTllMWU0ZjVhOWJjYTJhZmUzNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNhMDBjNDUwNWM1MDI5ZjU0ZGQ1YTE0YTgzZDBiMTEzYjRkN2RlMjQ4NGU5YzBkNmU3NmYyZWE2YzBlZmQ5YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDFhM2Y3NDA2ZDk0ZjYyOGY1OTRmZjdhMmMxNjcxYWMxMzQ5MGMzMzAwNTIyZmM0ODZkMGFkNjgzMzZlZGQ4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGNiM2FhNTA5MzQ5YTlhYmQ0MGM2MzM2YTk2YmU5NzJkMzM1NzBlYWQ5OTM1NGI4MDlkNzJiYWVmNGY3NGJhNCJ9"
         }
       ]
-    },
-    {
-      "id": "claim_90770ca21e5a4453817a63c4f324e033",
-      "statement": "Mastodon web and Sidekiq restrict outbound federation to mastodon.social over TCP 443 with matching TLS SNI.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/cilium-networkpolicy.yaml#L52-L108",
-          "version": "repo-lines-v1:sha256:0452867bbfcaa5191344f9030cc15cd376058369b6d5e6b176316a6318583c6c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwZTExZGI1MjA3Y2I0OWU0NDExMDVjZjlmZmQ2ZjAxNTFkZTU3OWM2MDA2NTQ5NzI3YTc1Y2M0YjgwMDJiNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1YTBmZDVhYTY0MTkxNWY1MGE3M2M3NTE4NzJmZWI1YWY1Yzk1MjFkNDViMDhkMTk5YTI0N2UxM2ZlODcxY2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyY2E3ZDA3MGI2NWE3MzUzODI0OGVmOTU1MzZmMDU1NzRhMGIwOGQ4YjBlYjExNDZmZDM3NWFjYWE4NDEwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmYTRjYTgyYTc2ZmVhZGFlYzdiZWQwMDUwYWYxMzk2YmM2ZTRhOTg4ZWFjMjAzNmIzZDhhNTExZjVlNTc3OGEifQ"
-        }
-      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-01T00:27:53.507Z"
+    "at": "2027-01-01T01:53:35.131Z"
   }
 }

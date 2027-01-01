@@ -177,6 +177,21 @@ class PromotionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             select("one", 1300000, b)
 
+    def test_skip_monitor_excludes_pauses_and_honors_first_wait(self):
+        image = {"imageName": p.HARBOR + "/example:stable", "alias": "server"}
+        settings = {"updateStrategy": "digest"}
+        ref = {"namePattern": "test", "images": [image], "commonUpdateSettings": settings}
+        item = {"spec": {"applicationRefs": [ref]}, "status": {"imagesManaged": 1}}
+        path = "/v2/example/manifests/stable"
+        with patch.object(p, "kubernetes", return_value={"items": [item]}), patch.dict(p.SERVED, clear=True):
+            self.assertIn('alias="server"} 0\n', p.metrics())
+            p.select_digest(path, 10, digest(b"a"))
+            self.assertIn(" 604810\n", p.metrics())
+            p.SERVED[path] = 604820
+            self.assertIn(" 604820\n", p.metrics())
+            settings["ignoreTags"] = ["*"]
+            self.assertNotIn('alias="server"', p.metrics())
+
     def test_registry_serves_only_verified_eligible_bytes(self):
         get = registry_client(self)
         self.enterContext(patch.object(p, "channels", return_value={"stable": []}))
@@ -194,6 +209,7 @@ class PromotionTests(unittest.TestCase):
         get("manifests/stable", 404)
         upstream.return_value = (200, {"Docker-Content-Digest": digest(b"a")}, b"a")
         self.assertEqual(get("manifests/stable"), b"a")
+        self.assertEqual(p.SERVED[BASE + "manifests/stable"], clock.return_value)
         upstream.return_value = (200, {"Docker-Content-Digest": digest(b"a")}, b"x")
         get("tags/list", 503)
 
@@ -857,31 +873,9 @@ class MediaTests(unittest.TestCase):
                 ):
                     self.assertFalse(p.backups_current(name, 1000))
 
-    def test_mastodon_images_wait_for_their_own_restore(self):
-        targets = [("mastodon", {}, False)]
-        base = "/apis/batch/v1/namespaces/mastodon/cronjobs/mastodon-"
-        for repo, tag in (
-            ("proxy-ghcr/mastodon/mastodon", "v4.7.10"),
-            ("proxy-ghcr/mastodon/mastodon-streaming", "v4.7.10"),
-            ("mirror/docker.io/library/postgres", "18-bookworm"),
-            ("mirror/dhi.io/postgres", "18-debian13"),
-        ):
-            with self.subTest(repo=repo):
-                p.kubernetes.reset_mock()
-                self.assertEqual(
-                    p.require_recovery(repo, tag, self.new, targets), self.new
-                )
-                p.kubernetes.assert_any_call(base + "backup")
-                p.kubernetes.assert_called_with(base + "restore-verification")
-                self.assertIsNone(p.require_recovery(repo, tag, self.new, []))
-                with patch.dict(
-                    self.job["status"], lastSuccessfulTime="1970-01-01T00:00:02Z"
-                ):
-                    self.assertIsNone(p.require_recovery(repo, tag, self.new, targets))
-
     def test_hardened_postgres_requires_each_active_writer(self):
         repo, tag = "mirror/dhi.io/postgres", "18-debian13"
-        databases = {"mastodon", "media-postgres"}
+        databases = {"media-postgres"}
         archives = {
             "harbor-runtime", "litellm-postgres", "n8n-postgres", "pocket-id", "syncstorage"
         }

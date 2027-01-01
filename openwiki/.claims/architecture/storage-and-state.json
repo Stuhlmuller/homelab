@@ -1,38 +1,24 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5a2a0345ec480059f09f69161969d1120f7a9df8dbd2de7b379487313099be50",
+  "pageVersion": "sha256:bc1ae3c0abea55d072d3b1179956189822c80c8428ce3930257b11bdc1902814",
   "claims": [
     {
       "id": "claim_811fecbf7d96434297a5c741d52e0d91",
-      "statement": "Renovate mounts renovate-cache-nfs41 and runs as UID 12021.",
+      "statement": "The retired Renovate overlay retains three cache claims and the shared GHCR pull secret without runners.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L128-L132",
-          "version": "repo-lines-v1:sha256:d3d86e71015861483155af84b35d7bac7cf90c5e9610c41f3bfb222be446ed64:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjg0N2Q4NDk3YmZkMDI2N2YzNTY0NjUwZTkxOTExZjk3MzVhMWY0MTlmMWM0ZjhjMGQ4MmJjYzUyZjcyNWQ4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2NjZWRiM2ZmYjk5NTUyZjQ3NTQ3ZTM1YjkzZjcyMDU3OWI3ZGEwMGZhOWUzZDVjYWQzYWQ1ODBmOWExNTMzMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmRkODUyYWJmYTQ0MjhkOGQwOTE4MzQ2NGM1MTVlYTg1NGUxYjU5MDc3YTNjMjM5MGI2MjA5NzcxMzg4MjI0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDM0OTU2MTVkOTg0MmZkYmNmN2Q1NzMwMjliMzg2Mjk5ODI0NTJhMzE3NmIyYjk4NzUxZWY4MjFkZTg2Y2M1MSJ9"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L45-L50",
-          "version": "repo-lines-v1:sha256:f3aa09726ff4afb3cdc9b60731d29e0b33250fbb56d4fc51fa86d74346df35f6:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTBhZTc0ZDhjY2RlMmI5Mjg3NTQzNDAxYWRiYmMwNDAzMmY3ZmNhMDYzMDczMGU4N2JjMjNmZDc5ZDM3OWZkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJkNTZlNDkxNzZhZDlkOTU1MjQ5YTRkODVjMWQzNjQwZmY0YTM3MzgxZmQ0Y2Q2ZTdmNTRmOTBlZmIyYjYwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDJmOGQ4NzFkZTU2ZmU5YTkyYjE3NzU2OTAwY2RkMzZmYThjYzMyMWY2MTFjMTg0MDdiMGNlNWQ4MGRhNzY3ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzQ2YzQ3Y2JiMzA5MTIzN2JiOWQ1MzdmMWJiMmJkYmEyZGUzZTI4N2RkMTJjMmRhNDI4NGRhY2IwMmQ4NmU4MSJ9"
+          "resource": "repo://clusters/homelab/apps/renovate/kustomization.yaml#L1-L10",
+          "version": "repo-lines-v1:sha256:ee3f513d711bef127db26f448857d387b8fa3bdfceb5b427a8818852226db4f2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4ZDIzMjMxZjEyNmYxNWIzYzM2NjE0YTM0NWY1OGM4NTkwN2Q0MmY3NjVmZmRiZTdjMDFmNGEwZjJmZmI5NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1Y2M3MzRjYTNkMzQxYTBiNDE1NDEwNDM4NjA1MzZhMDYwNzkxN2MwNGE4NDUxODdmNjZkNjQ5MjgwZjQ4ZTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_5c130607f54a4043b0d9058ee15bb1ec",
-      "statement": "The active Renovate claim disables Argo pruning and deletion and uses qnap-nfs41-retain.",
+      "statement": "The retained NFSv4.1 Renovate claim disables Argo pruning and deletion and uses qnap-nfs41-retain.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml",
-          "version": "repo-file-v1:sha256:d33ca36c314fa722d36f87755e1023b7ad27e106f700406098294d170c801842"
-        }
-      ]
-    },
-    {
-      "id": "claim_d48db879d21a41b286ee52884ca861ad",
-      "statement": "The Renovate configuration flushes and removes a 4096-byte probe and fails if the cache is unavailable.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/renovate/config.js#L181-L190",
-          "version": "repo-lines-v1:sha256:a9f5a10a82a83eb966e22d57c19803958219aa559ed466e84717fe5c490ba9c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliYjE3NTI3YTViYjYyZjQwNTA3NGQ3ZTkyNDEzZmJiZjg5MDZiYmNlMGM4NDM4MDllMDQxMmE3YWYyZWRiZjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5ZmM2OTdmZWFlNTgwYWQ0ODBmNGQ1OGFhNjA2YTNmZjRlZGRhMTBlOTUwOWM2NzFiYWMyZThmNTFmYmIzMmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyMDQwZTA5NWE5NGUyYWRhNzRlNDIxZjM3MTg3NTFhOTFhODEwYmZkNjZmNDhmNGU5MzljN2I3NDgwZWI2NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmMzMxMDBhYzk1OTk1NWZjMmFmNWMxNDMxMWNhNTYwMDUwNmQzYjM5NjM0ZDk3MWExMTgxOGIzMWQzZjJhMTEifQ"
+          "resource": "repo://clusters/homelab/apps/renovate/nfs41-cache-pvc.yaml#L4-L16",
+          "version": "repo-lines-v1:sha256:3c57ddff46dadeda03581b35d060b50805f1afc4d8f28e77aa7bb3bae4c5f5a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyM2VhMjBmMjQzZTc4YmQxNDM1NDk3ZWIzNTljYzY4MmY4OWE3N2VhNjRjMzY5YTlhOWVmOWE2NGQxMDY0YTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjMjJiNDUyYTExY2RiZjA0OWUwZjVjYTYwZWYwMTRiOWQwYzYxOGUzZDI5NmI0NWU3MjA4YjU0YzljZjA3OTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwOTc2Njc3N2NmMDJlZTY2NTBlYWI0MmIwZjA4NjU1MWZiOWZiZTE4NzY4ODc1MmU5OTg2OTY0Njg5MTNhYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0ODAyYjc0MjI5OTdlMjdhMmRiNzQ1NGZhNzc5YTAzNTgzYjA3MjFiMGRlOGEzNzFkY2EwY2ZkZjM2ZWY4MTUifQ"
         }
       ]
     },
@@ -60,17 +46,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/renovate/kustomization.yaml",
-          "version": "repo-file-v1:sha256:203d32749dd6257aa488d5c5af30ca38d7490a98ef66089f97b3c1b196881d71"
-        }
-      ]
-    },
-    {
-      "id": "claim_91b651a8398746f29dfea0fac5b3dc70",
-      "statement": "The active job runs without the former root initializer and selects nodes labeled for verified Renovate capacity.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/renovate/cronjob.yaml#L34-L59",
-          "version": "repo-lines-v1:sha256:bee8c46a1bddb7e2554c1bbaaebb26f4866f0cb921c44b19354200b8b2b3e1d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhYTg5MGJiZjM0MzUyNTg0YTIwODI5ZmE1MTg3YTdmNzFhMWFlNWM2MzA0MzI0YWVlY2UyY2M1MDQ5NDY0NmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2ZDA4N2IyYWM4ZTkzY2E5OTRhOGI3Mzc3MTAzMDA5NWZjZTgyZmUwNmY0NjY5YTA0YmUzMjcwMDQwMzI2M2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmODg4OTc2YmIzMzJlMTZiYTBmZDY2NDU1ZmQ2NDNmNDI4MjIxMjc4MDRiN2Y2YzAxMzJmODBhYjAyYjk2ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5OGQzYjdiOTAzODgxNWNjNGUzY2JmN2VmMGM4NDNhZTM3OWU4MDFmOTZlNjc0ZWQ4YTE3MTRkMDZkOTlkNmUifQ"
+          "version": "repo-file-v1:sha256:ee3f513d711bef127db26f448857d387b8fa3bdfceb5b427a8818852226db4f2"
         }
       ]
     },
@@ -79,11 +55,11 @@
       "statement": "The SSM parameter unit retains Fleet and Sure database credentials independently of the retired workloads.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl#L154-L168",
+          "resource": "repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl#L82-L96",
           "version": "repo-lines-v1:sha256:7a9fc252df69367c6034c366b205656c88b8e46af70a4debeb089a384be64ec0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwOWUwNTYzNmM2OWJkMzhjY2VmZWY2MTg3NTYzMzBiN2JmN2NhZTFjZTRiZDY1NWEyYjgxMmE5MDhmYWMxMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczMTBhOWQzNzQwM2Y4YWY3ZmU3M2E2OGU2ZjlkNzJlNTczNTFmYWFmNmQ2OGZkMTk4ZmEyZmRlYzg0ZjZmYmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5ODI2ZDA0MzVjNzc0NzVhNjFiMDQ3MzMwN2VlNzE5MjA0MGYxMjhkNTZlZjljZmI3NmU3NjBmZjE1NmE3ZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxMmYzNjVmYjA3YjcxYjcxZmQyNmNhODg3MTk4Njg3MDMwZGI0NzBmZjA0YTQ1YmUxM2U4NjY2N2M3NWYwOGMifQ"
         },
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl#L899-L908",
+          "resource": "repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl#L827-L836",
           "version": "repo-lines-v1:sha256:f9e5478bbcb87e8c0243aee0b714b2ab8a240bc5a2e3adcb33e780d37bbc5103:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkYzI0NmNjNDI5MmY3ZWM2ZGQ3OGI4OGRiMTc4YzExOWU4NjI5OTQyNjdjMTQ0MTM2MjZjMGI0Y2QzMDcyZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmOTRiOTljODAxM2Q3MGNmYWI1ZTBjNWY1OWVlMGU5ZTI3YjMzYmZjNWMxMTc1NTVjMDVhNTRmN2EyMzZhNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5NGY1ODJmMjkzM2Q5MmIxNjYwNGY4NzVjYTBmOTRlNzRhZjU4YmJiNjEyZWZkMmU0OGQ5YWMwOTc3MjUyZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzOTQ1ZGU1MTJlYzRiNTk4OGFjYjIwOTRjMDNiNWNjMzE3YjVmZjU2Y2U1NDE0Njc4YjJmOTQ4MTAwNzYwMTkifQ"
         }
       ]
@@ -301,6 +277,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-31T06:48:13.403Z"
+    "at": "2027-01-01T01:26:10.275Z"
   }
 }

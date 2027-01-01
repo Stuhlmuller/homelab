@@ -15,6 +15,5 @@ resources:
   - readers/harbor
   - readers/immich
   - readers/langfuse
-  - readers/mastodon
   - readers/media
   - readers/monitoring

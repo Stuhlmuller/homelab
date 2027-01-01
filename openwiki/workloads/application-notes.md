@@ -24,12 +24,10 @@ sources:
     resource: repo://clusters/homelab/apps/renovate/kustomization.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
-  - id: openwiki-source-3e203a00323f8ed0fc26d26c
-    resource: repo://clusters/homelab/argocd/self-management/renovate-priority.yaml
-generated: { by: "codex", at: "2026-12-28T06:41:16.114Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T04:08:56.269Z
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # Application Notes
@@ -86,8 +84,8 @@ Argo comparison and zero replicas without rotating credentials.
 
 The Traefik Funnel listener carries the dedicated n8n, Policy Bot, Bulldozer,
 and Codex Signer callback names with path restrictions. The shared Cloudflare `public-tunnel`
-Application carries the retained Cloudflare callback hostnames and Mastodon
-federation routes. Update `homelab.rst.io/cloudflared-config-revision` on the
+Application carries the retained Cloudflare callback hostnames. Update
+`homelab.rst.io/cloudflared-config-revision` on the
 shared connector Deployment when changing its mounted hostname map so both
 replicas load the new configuration. See the
 [shared tunnel manifests](../runbooks/public-tunnel.md).
@@ -433,17 +431,7 @@ proxy in ai. The pilot identity and its egress policy remain in pilot A.
 
 ## Renovate scheduling
 
-The [hourly job](../../clusters/homelab/apps/renovate/cronjob.yaml) has a
-55-minute deadline including time pending on the verified cache node.
-A 28-minute wait left only 12 minutes of execution under the former deadline.
-Compare the Job start time with the container start time when diagnosing
-DeadlineExceeded. Keep Forbid concurrency and the cache lock. Check the next
-scheduled completion and the Software Delivery heartbeat together.
-
-The [two scheduled runners](../../clusters/homelab/apps/renovate/kustomization.yaml)
-use the [renovate-batch priority class](../../clusters/homelab/argocd/self-management/renovate-priority.yaml).
-They cannot preempt other pods. Default-priority services such as Grafana can
-preempt them. A disruption marked `DisruptionTarget` permits a replacement
-within the original deadline. Ordinary failures still count against the
-zero retry budget. [Compass](../../clusters/homelab/apps/homepage/templates/deployment.yaml)
-prefers nodes without the verified cache label to leave room for the hourly job.
+The [Renovate overlay](../../clusters/homelab/apps/renovate/kustomization.yaml)
+retains storage and a shared pull secret. It no longer deploys hourly,
+Helm or acceptance CronJobs. [Compass](../../clusters/homelab/apps/homepage/templates/deployment.yaml)
+still prefers nodes without the verified cache label.

@@ -27,3 +27,20 @@ tests:
         eval_time: 33m
         exp_samples:
           - {labels: '{}', value: 2}
+  - interval: 1m
+    input_series:
+      - series: 'homelab_image_promotion_progress_timestamp_seconds{namespace="argocd",application="test",alias="server"}'
+        values: '1x42 2580x2'
+      - series: 'homelab_image_promotion_progress_timestamp_seconds{namespace="argocd",application="test",alias="waiting"}'
+        values: '604800x45'
+    promql_expr_test:
+      - expr: ALERTS{alertname="ImageUpdaterSkipped",alertstate="firing"}
+        eval_time: 40m
+        exp_samples: []
+      - expr: count by (alias) (ALERTS{alertname="ImageUpdaterSkipped",alertstate="firing"})
+        eval_time: 41m
+        exp_samples:
+          - {labels: '{alias="server"}', value: 1}
+      - expr: ALERTS{alertname="ImageUpdaterSkipped",alertstate="firing"}
+        eval_time: 43m
+        exp_samples: []

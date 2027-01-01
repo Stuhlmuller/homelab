@@ -489,7 +489,9 @@ tailnet_envoy_resources(name) := {"envoyDeployment": {
 	profiles := {
 		"adguard-admin": small,
 		"affine": small,
-		"dawarich": bursty,
+		"adventurelog": small,
+		"dawarich": small,
+		"deluge": small,
 		"freqtrade": bursty,
 		"home-assistant": bursty,
 		"element": messaging,
@@ -503,7 +505,10 @@ tailnet_envoy_resources(name) := {"envoyDeployment": {
 		"pinchflat": bursty,
 		"pocket-id": small,
 		"prowlarr": bursty,
+		"radarr": {"cpu": "90m", "memory": "64Mi"},
 		"seerr": bursty,
+		"shelfmark": small,
+		"syncstorage": small,
 		"sonarr": small,
 	}
 	requests := object.get(profiles, name, {"cpu": "90m", "memory": "96Mi"})
@@ -520,7 +525,7 @@ tailnet_envoy_pod(name) := object.union(portable_tailnet_pod(name), {"affinity":
 } else := portable_tailnet_pod(name)
 
 portable_tailnet_pod(name) := pod if {
-	name in {"adguard-admin", "adventurelog", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "openwiki", "openclaw", "matrix", "element", "opengym", "rackula", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "uptime-kuma"}
+	name in {"adguard-admin", "adventurelog", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "openwiki", "openclaw", "matrix", "element", "opengym", "rackula", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "syncstorage", "uptime-kuma"}
 	pod := {
 		"labels": {
 			"istio.io/dataplane-mode": "ambient",
@@ -571,7 +576,6 @@ external_secret_allowed_prefixes := {
 	"affine": {"/homelab/affine/"},
 	"agentbox-pilot-a": {"/homelab/harbor/agentbox-robot-pull-password"},
 	"agentbox-pilot-b": {"/homelab/harbor/agentbox-robot-pull-password"},
-	"mastodon": {"/homelab/mastodon/"},
 	"argocd": {"/homelab/argocd/", "/homelab/harbor/mirror-robot-pull-password", "/homelab/harbor/proxy-dockerhub-pull-password", "/homelab/harbor/proxy-ghcr-pull-password", "/homelab/harbor/proxy-quay-pull-password"},
 	"automation": {"/homelab/n8n/", "/homelab/policy-bot/", "/homelab/bulldozer/github-app/", "/homelab/renovate/github-app/issuer-id", "/homelab/renovate/github-app/private-key"},
 	"cert-manager": {"/homelab/cert-manager/"},
@@ -630,11 +634,6 @@ deny contains msg if {
 		"media": {
 			"harbor-proxy-dhi-pull": "/homelab/harbor/proxy-dhi-pull-password",
 			"seerr-harbor-pull": "/homelab/harbor/proxy-ghcr-pull-password",
-			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
-			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
-		},
-		"mastodon": {
-			"harbor-proxy-dhi-pull": "/homelab/harbor/proxy-dhi-pull-password",
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 		},
@@ -826,6 +825,9 @@ shelfmark_scoped_secret_key(key) if {
 	input.spec.secretStoreRef == {"kind": "ClusterSecretStore", "name": "aws-ssm"}
 	count(object.get(input.spec, "dataFrom", [])) == 0
 	expected := {
+		"shelfmark-integration": {{"secretKey": field, "remoteRef": {"key": sprintf("/homelab/shelfmark/%s", [field])}} |
+			some field in {"prowlarr-api-key", "deluge-web-password", "smtp-password"}
+		},
 		"shelfmark-hardcover": {
 			# checkov:skip=CKV_SECRET_6: Public Hardcover target name and SSM path.
 			{"secretKey": "hardcover-api-token", "remoteRef": {"key": "/homelab/shelfmark/hardcover-api-token"}},

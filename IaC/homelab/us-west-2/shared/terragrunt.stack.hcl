@@ -12,6 +12,10 @@ unit "aws_ssm_parameters" {
         description   = "BotFather token for paired OpenClaw direct messages."
         initial_value = "REPLACE_ME"
       }
+      "/homelab/shelfmark/smtp-password" = {
+        description   = "Shelfmark outbound mail credential for ebook delivery."
+        initial_value = "REPLACE_ME"
+      }
       "/homelab/shelfmark/backup-recipient" = {
         description   = "Public CMS encryption certificate for Shelfmark database snapshots."
         initial_value = "REPLACE_ME"

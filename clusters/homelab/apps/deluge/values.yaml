@@ -58,8 +58,9 @@ controllers:
           - |
             profile_value() {
               awk -F= -v key="$1" '
-                tolower($1) ~ "^[[:space:]]*" key "[[:space:]]*$" {
-                  value=substr($0, index($0, "=") + 1)
+                NF > 1 && tolower($1) ~ "^[[:space:]]*" key "[[:space:]]*$" {
+                  value=$0
+                  sub(/^[^=]*=/, "", value)
                   gsub(/^[[:space:]]+|[[:space:]]+$/, "", value)
                   print value
                   exit
@@ -82,6 +83,11 @@ controllers:
             test -n "$WIREGUARD_PRIVATE_KEY"
             test -n "$WIREGUARD_PRESHARED_KEY"
             test -n "$WIREGUARD_ADDRESSES"
+            # On sidecar restart Gluetun would discover its own listener as a local upstream.
+            if grep -Fxq 'nameserver 127.0.0.1' /etc/resolv.conf; then
+              resolvers="$(sed '/^nameserver 127[.]0[.]0[.]1$/d' /etc/resolv.conf)"
+              printf '%s\n' "$resolvers" > /etc/resolv.conf
+            fi
             exec /gluetun-entrypoint
         env:
           TZ: America/Los_Angeles
@@ -97,7 +103,7 @@ controllers:
             cpu: 200m
             memory: 64Mi
           limits:
-            cpu: 300m
+            cpu: 500m
             memory: 256Mi
         securityContext:
           allowPrivilegeEscalation: false
@@ -214,7 +220,7 @@ controllers:
           PGID: "1000"
         resources:
           requests:
-            cpu: 450m
+            cpu: 200m
             memory: 320Mi
           limits:
             cpu: 600m

@@ -10,8 +10,6 @@ sources:
     resource: repo://clusters/homelab/apps/maintainerr/httproute.yaml
   - id: openwiki-source-7644a3926ea60bd8d6fb8efb
     resource: repo://clusters/homelab/apps/maintainerr/kustomization.yaml
-  - id: openwiki-source-a953c7d60cd7a8fdea7b14bd
-    resource: repo://clusters/homelab/apps/mastodon/networkpolicy.yaml
   - id: openwiki-source-5eb041b69ecfffa36cf7ffbb
     resource: repo://clusters/homelab/apps/n8n/values.yaml
   - id: openwiki-source-d190dbce4c50934f34b78ce1
@@ -70,10 +68,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/variables.tf
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-31T04:47:07.472Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T00:24:40.036Z
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # Tailnet And App Ingress
@@ -146,7 +144,7 @@ runtime; enrolled devices can no longer check in.
 
 The [shared public connector](public-tunnel.md)
 serves the retained routes with two replicas following the native DNS cutover.
-It uses Istio for Mastodon federation and the n8n and Policy Bot public webhooks.
+It uses Istio for the n8n and Policy Bot public webhooks.
 OpenWiki uses its own Tailscale gateway. Public egress covers the global
 Cloudflare IPv4 tunnel endpoints on TCP and UDP 7844. Review address
 changes and [verify each workload separately](public-tunnel.md#connector-policy).
@@ -389,12 +387,9 @@ the hold. See the [dated failed-pull and node-readiness findings](../operations/
 ## Retained Cloudflare and Istio paths
 
 The shared [Cloudflare connector map](../../clusters/homelab/apps/public-tunnel/configmap.yaml)
-selects Istio HTTPS for the retained Mastodon and callback origins only.
+selects Istio HTTPS for the n8n and Policy Bot callback origins only.
 [Harbor nginx](../../clusters/homelab/apps/harbor/nginx-access.yaml)
 authorizes the dedicated Envoy and Traefik identities on TCP 8080.
-The [Mastodon gateway policy](../../clusters/homelab/apps/mastodon/networkpolicy.yaml)
-selects web and streaming Pods but grants no ingress itself. Check all
-matching policies, endpoints and application listeners before testing.
 
 ### Monitoring listeners
 

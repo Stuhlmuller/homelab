@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:32ddcdf6caac559407c785152ddc080938a58836dff199de6a9e888d9729281e",
+  "pageVersion": "sha256:a0d8424f5f6b6c1f0226a2056f23aca1ec4fb809cdf22cbe72b95f871b2996bc",
   "claims": [
     {
       "id": "claim_0a59e498ea474869b56bee24c9a1f386",
@@ -171,7 +171,7 @@
           "version": "repo-lines-v1:sha256:c2ca7d070b65a73538248ef95536f05574a0b08d8b0eb1146fd375acaa8410ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTZmNzI4YTdhOTY4YWZkNjUxNjQ5YTA4ZmE1NzZiN2MwMDgyYzhiZjQ4ZjVkNTE5MWFlMzAxODUzMjU5ZWMwMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTU2M2UzZTVjNWJlZjczOWViMjc1YmEwN2RlNTQ4ODM1Nzg4MTAyMDdhMDg2MGU4YmJiMjllYzljZDJlZDkyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2FhY2NjZDU3MDU0NTkyMGQ1ODk1YzE5NzJkYWM5YTQ3MmFjOGY1MzRhNzIwOWQwNTE2ZWM3ZDFkZTExZGFhZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzM3ODdmMmJiYTkxMmYwZjZhMzk2ZWMyY2M0NDNkOGFiNTlmZTBjNzI5ZGMxODQ0MzA3YTUzOTU2NWMwN2VkNCJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L148-L149",
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L151-L152",
           "version": "repo-lines-v1:sha256:2f130029728d8bea6b44863042e9670b468ddcfc8f6db70838f8323ec1bd9dcb:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTlkZjAyOWZkMzc0NzQ1ODY0ZGIwODk0MzVjN2JkMTliZjQ4Zjk1MWVmN2EzODFmYzA5N2M2MjI2OWVjYWJjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjRlNzAyZTZkODBjMjYzMDJkMWI5Mjk2YWI4ZDhiZjExZmQ3MDNiNjdiNmVhMTYxYTJlNmEzYTc5MjdmYjRjOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWUzNDBkNDk0Mjc2ZWMxM2Q2Mzc3NzJjZmMzMGIwMzNkZDcwMzM1YjhlYTE2YjFkNzAwYjMxNWJiYzA5OThhNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjQ1NTgwNTdkMGU0ZmYzYTg2MDQ2M2Y4NGQ3NWQ0OTMzZDQwYjExYzI0YTRjOWNjOGUxYWY0MTcwNmQ3Zjg5YSJ9"
         },
         {
@@ -369,6 +369,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-29T04:08:56.269Z"
+    "at": "2027-01-01T01:14:04.841Z"
   }
 }

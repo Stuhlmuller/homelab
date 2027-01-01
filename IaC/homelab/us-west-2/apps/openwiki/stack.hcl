@@ -14,7 +14,7 @@ inputs = {
     paused = false
     images = [{
       alias            = "nginx"
-      image_name       = "${local.image}:latest"
+      image_name       = "${local.image}:stable"
       source_paths     = ["clusters/homelab/apps/openwiki/deployment.yaml"]
       use_proxy_reader = true
       kustomize        = { name = local.image }

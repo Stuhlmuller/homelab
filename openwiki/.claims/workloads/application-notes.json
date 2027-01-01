@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:74fa75ff1671acf80aa74d4d9e5141a22de41c4795f4d349b662143f46d6319d",
+  "pageVersion": "sha256:82d202a3a46454be5139439409ba86b6d3503bb4f5bc3b4896aa7b7774852406",
   "claims": [
     {
       "id": "claim_81d091bfd2d74d578b85cb519e8ce854",
       "statement": "The OpenClaw deployment declares one replica, pins 2026.11.4 and checks the Discord plugin against the gateway version.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L304-L330",
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L307-L333",
           "version": "repo-lines-v1:sha256:fd880f1dfddda2812509ff80612c7fbf6f6e651eaf594caa4ab3dc09d21cba84:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2M2I2M2FlYWNhNTczMGNiOWRlZTcwNzFhZTZmN2Q0MDFiOWRhMzg5ODU5YmFiODEwNTlmZGNjYWI3OTI3MDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2YTE3OTcwMDFjZjEzMDgyMDYzODVlYjlmZWMyZWM5YTgwMGYyYmM0YjM1MDgxMDEwOWVlN2RhNjQwOTk3ZTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5ZTczN2QxYWM1NDUxNThiNTA5YzRlNTA5YmUwYzk2NTBhYmQ1ZWRhMWJiMDk3NzFhYTBhYzQ2NTYyNTBiYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmNDBmYjYyOTBkMGI0MGNmMjFkMjY5ZmMwMDRiMDBiODE2NzVkMzRkM2EyZTkwOTUzN2YzNWU0N2VjNzg5NTgifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L351-L351",
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L354-L354",
           "version": "repo-lines-v1:sha256:127d91e8ced4c7ce119ef495db52f382b7593f80b8b4d58fa62f0de3a5c63dcb:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTI3ZDkxZThjZWQ0YzdjZTExOWVmNDk1ZGI1MmYzODJiNzU5M2Y4MGI4YjRkNThmYTYyZjBkZTNhNWM2M2RjYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTI3ZDkxZThjZWQ0YzdjZTExOWVmNDk1ZGI1MmYzODJiNzU5M2Y4MGI4YjRkNThmYTYyZjBkZTNhNWM2M2RjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDIxZGJlODZmNjVkMTYwMjZhMjU2OGY5MzE4YzNlZjFmYzkzZGY0MDJmZmY5YzMyYTNmM2UzMDc0Y2ZhNDI1ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGE1MjVkNjdjNzNhNGFkMGQxYmZhZjNmNGJmNGM1YjZiZjVmODdiYWE3ZWNkNDBkM2M3ZDc5NjgxNTM3MTg4ZSJ9"
         },
         {
@@ -19,7 +19,7 @@
           "version": "repo-lines-v1:sha256:58c7b2575b91f851b120a0d91888e3c209123badf61847f0743eaea64c8e5321:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGE5OWFhM2ZlMzQ4YjgxNTAyNWNjMTA2YzhlNzZlYzVjY2EwYmJkNTU3ODJhYTgzNDhiYWQwYWIxMGZiM2QxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2U0MDRiNDE3M2MyNGFkNjY0MmMyN2U3MzljOTgyYjUwMmUzOGQ1NGU3NjA2YjhhNTJkMDM3N2MzNWM0MTIzZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDU5YmNkZDY5MzZiMDFlZGI0NjRhMDIwNmI4MjE2ZTgzODYyMDEyZTkxNWRmNTA2Y2UxNjI1ZjA2MjAzMDVlZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzNiMmJkZjI5YzI1Njg2NWMzZjVkMGI0OTQ5NDlkZDE0M2EwNDUxN2ZiZDM3OGMzODU1YjBlMTgwNmI3MTQyNiJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L457-L459",
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L460-L462",
           "version": "repo-lines-v1:sha256:4867f8463afd48425cd28d631a85eea599a88fa6e5449d06dc2a175b2d13bb7e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk4NDNlYWY0NjlmMjM1NWQxNGI1ZGNiZjZjZTg5ZGZkODhhYmI0ZDdkY2MwY2ZmZTkxY2ViOWU0MDUzNDE1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjk4NTg4ZGI5MmVhOTI1OWFkYzRhZDVjYzU1ZWUzODRlZWIwYjFmMmQ5MDcyOTllYTk0YzEwMjg0ZTIwNTcxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGRhODRmYjgzNGVjOWM3ZmQyZjM4ODVhYzFiMTNiNWU1Nzc4MGZiMDRkZjFlNjIwNjI3NjhiNWE0M2ZhN2E0NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Y3YTZkZTc3NWY2MTMxZWQzZGY1NDY0ZWI5OTYwOTVlNmNkNmVhYWMyZDA2ZWZmZWVkMDI3NGE3ZGM3N2NhOCJ9"
         }
       ]
@@ -29,11 +29,11 @@
       "statement": "OpenClaw allows 5400 seconds for startup and defaults to 3600 seconds for interactive execution.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/assistant/config.json#L16-L16",
+          "resource": "repo://clusters/homelab/apps/openclaw/assistant/config.json#L21-L21",
           "version": "repo-lines-v1:sha256:6877f4e81c1fccdc7c5190933ab1af38d275a3d9e072c923dcca2b0743109b10:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg3N2Y0ZTgxYzFmY2NkYzdjNTE5MDkzM2FiMWFmMzhkMjc1YTNkOWUwNzJjOTIzZGNjYTJiMDc0MzEwOWIxMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg3N2Y0ZTgxYzFmY2NkYzdjNTE5MDkzM2FiMWFmMzhkMjc1YTNkOWUwNzJjOTIzZGNjYTJiMDc0MzEwOWIxMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWM5YzMwMDg0ZmU1MDRjMWUzMTljNTZmOTEwZWNmNGM0N2YxYTg3ZjM4YWFiOTYyNGViZTQzYmU3YzdlMWQ4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGU3ODdiY2Y3YjkyOGIyZmZhMGE0ZGQ1Y2E3MjFmYWQ5MDk1NTQ0NTlkMzc1NDQ1M2ExNThkM2VjZDRjOGRiMSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L519-L520",
+          "resource": "repo://clusters/homelab/apps/openclaw/values.yaml#L522-L523",
           "version": "repo-lines-v1:sha256:7639c762ecbad4e2c5294a5952edd5067fc4bd1f3b556a8c06a38eccec20b22a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2IzMGE3ZjBkM2U3MGVhMjRjNDVmZDgzYmVlYzRkOGY0NjViYzlkM2FiOWNmNmFhNDZmN2QyN2IzOWJmZmRlMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmUyNGVlZTBkZTUwMDhmYzI3MDUzMjIyNzI1MjBhZGQxZGFmODZkNWUyMDQ5MmNlYWNiY2ZkMWRhM2M4Y2JhOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWY0YzZjODc3ZDRlMjBkZGI0MzA4MmUyZDZjMGU5ZTU5ZWQ0YmRiNTJlMDYyN2JkNDFlODcwYmViZTYxYmIzZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGZiZDA3YzIyOTIzY2U0NThiOGRiOTI2MGM5MzgxODMzMDE0NGZkOTE4NGNlZDFmODNkZDFkZmNlNDRlMjY5NyJ9"
         }
       ]
@@ -74,15 +74,11 @@
     },
     {
       "id": "claim_622b9e90d2f94cac8b4e1c3232267016",
-      "statement": "Both scheduled Renovate runners use a negative, non-preempting priority class and ignore DisruptionTarget failures for their retry budget.",
+      "statement": "The Renovate overlay retains storage and a shared pull secret without scheduled runners.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/renovate/kustomization.yaml",
-          "version": "repo-file-v1:sha256:203d32749dd6257aa488d5c5af30ca38d7490a98ef66089f97b3c1b196881d71"
-        },
-        {
-          "resource": "repo://clusters/homelab/argocd/self-management/renovate-priority.yaml",
-          "version": "repo-file-v1:sha256:6eab7354b52060c47a39c0211a56555914016046cdf62ee565c9124b3e6bc79d"
+          "resource": "repo://clusters/homelab/apps/renovate/kustomization.yaml#L1-L10",
+          "version": "repo-lines-v1:sha256:ee3f513d711bef127db26f448857d387b8fa3bdfceb5b427a8818852226db4f2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4ZDIzMjMxZjEyNmYxNWIzYzM2NjE0YTM0NWY1OGM4NTkwN2Q0MmY3NjVmZmRiZTdjMDFmNGEwZjJmZmI5NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1Y2M3MzRjYTNkMzQxYTBiNDE1NDEwNDM4NjA1MzZhMDYwNzkxN2MwNGE4NDUxODdmNjZkNjQ5MjgwZjQ4ZTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -127,6 +123,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-29T04:08:56.269Z"
+    "at": "2027-01-01T01:14:04.841Z"
   }
 }

@@ -60,10 +60,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
   - id: openwiki-source-a306e9bba17f678eb5981d6c
     resource: repo://projects/harbor-vulnerability-exporter/vulnerability-exporter.py
-generated: { by: "codex", at: "2026-12-29T02:03:41.024Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T04:08:56.269Z
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # Harbor Private OCI Registry
@@ -1954,8 +1954,6 @@ PR merges. See [compatibility, validation and rollback gates](../guides/pgvector
 Registry metadata verifies PostgreSQL 17.11 on both images and pgvector
 0.8.6 → 0.8.7 in build history; runtime extension and restore acceptance
 remain unverified. Catalog coverage is desired-state evidence only.
-
-## Mastodon publication boundary
 
 ## AdGuard image prerequisite
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:885759c0379447af3f0b065db1ad1685767a02ce21bdeec739b9c6f86691ab86",
+  "pageVersion": "sha256:7f0bbcab827ab2697a5ff16e2f2224a3ee430755dd9968b24fe4d08ee8af4a98",
   "claims": [
     {
       "id": "claim_e34b7110aa27441f8c4013ef038b2c2a",
@@ -201,24 +201,10 @@
           "version": "repo-lines-v1:sha256:fb5802e7b9641cca84df239b6fe56205f8f12e6bb23a178c32d39db519e608ec:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MDk3M2E2NzRjMTk0MDYzYjFjNzE4OTE0YjFmMTY2ODBiYWM3NjNlMjAwYmMwMWNlNmZkYTZhOGExMWU3NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1NjNlM2U1YzViZWY3MzllYjI3NWJhMDdkZTU0ODgzNTc4ODEwMjA3YTA4NjBlOGJiYjI5ZWM5Y2QyZWQ5MjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyY2E3ZDA3MGI2NWE3MzUzODI0OGVmOTU1MzZmMDU1NzRhMGIwOGQ4YjBlYjExNDZmZDM3NWFjYWE4NDEwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhOWYwMzg3ZmNlZjQxNTg1NWFhMDAxYzdkMzg3YzhmOGE4ZDM0ZjVjMTQ4YjBjOTdlODdiNjlhNDg1YmI0NGQifQ"
         }
       ]
-    },
-    {
-      "id": "claim_cdf91021eba946339765d92b000b2eba",
-      "statement": "Kustomize copies the scheduled verification template into mastodon-restore-verification-v6.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/kustomization.yaml",
-          "version": "repo-file-v1:sha256:0785e01f48b2b6f7c06daac2bb2331a5b281d1c0f57550c2c721f55f382f5e7e"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/restore-verification-job.yaml",
-          "version": "repo-file-v1:sha256:b554fa551ca9bd1a1e5ccc1f353c57fdd88ea9e102acbe5be655c13e19f96de3"
-        }
-      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-31T05:19:55.738Z"
+    "at": "2027-01-01T01:14:04.841Z"
   }
 }

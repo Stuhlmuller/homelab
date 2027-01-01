@@ -6,18 +6,16 @@ tags: ["runbook", "security", "kubernetes"]
 sources:
   - id: openwiki-source-f0c31030eecc89c23d45bff8
     resource: repo://clusters/homelab/apps/harbor/nginx-access.yaml
-  - id: openwiki-source-a953c7d60cd7a8fdea7b14bd
-    resource: repo://clusters/homelab/apps/mastodon/networkpolicy.yaml
   - id: openwiki-source-fa98853a4d8b97699eb08972
     resource: repo://clusters/homelab/apps/policy-bot/networkpolicy.yaml
   - id: openwiki-source-9d3a95306ee932add0032c36
     resource: repo://clusters/homelab/apps/public-tunnel/cilium-policy.yaml
   - id: openwiki-source-92070ce3269ab3cca230760f
     resource: repo://clusters/homelab/platform/image-policy/image-rewrite.yaml
-generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-31T04:36:47.635Z
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # Runtime Isolation
@@ -50,10 +48,8 @@ connection error or HTTP 404 fails the test even when Pod creation is blocked.
 [Cloudflared egress](../../clusters/homelab/apps/public-tunnel/cilium-policy.yaml)
 selects the CoreDNS identity and `kube-dns` label on UDP and TCP 53, the
 Istio ingress gateway on TCP 443 and no direct viewer or cache destinations. [Harbor nginx](../../clusters/homelab/apps/harbor/nginx-access.yaml)
-authorizes Traefik and the dedicated Envoy identity on TCP 8080. The
-[Mastodon gateway policy](../../clusters/homelab/apps/mastodon/networkpolicy.yaml)
-itself grants no ingress. Inspect all matching policies before judging the
-effective permissions.
+authorizes Traefik and the dedicated Envoy identity on TCP 8080. Inspect all
+matching policies before judging the effective permissions.
 
 [Policy Bot](../../clusters/homelab/apps/policy-bot/networkpolicy.yaml)
 allows the local kubelet probe on TCP 8080 from `169.254.7.127/32`.

@@ -2,3 +2,7 @@ image: docker.io/istio/install-cni:1.27.3-distroless@sha256:cfe35258547be35aed2f
 updateStrategy:
   type: OnDelete
   rollingUpdate: null
+resources:
+  requests:
+    cpu: 100m
+    memory: 68Mi

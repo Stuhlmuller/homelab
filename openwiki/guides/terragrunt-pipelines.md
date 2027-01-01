@@ -3,7 +3,7 @@ type: runbook
 title: "Terragrunt pipelines and recovery"
 description: "How Gruntwork selects changes, how homelab gates plans and applies, and what blocks the native CLI cutover."
 tags: [terragrunt, opentofu, ci, recovery]
-generated: { by: "codex", at: "2026-12-26T07:52:08.601Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 sources:
   - id: openwiki-source-885831275c8e751281369a80
     resource: repo://.github/workflows/terragrunt-plan.yml
@@ -13,7 +13,7 @@ sources:
     resource: repo://AGENTS.md
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T07:57:10.127Z
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # Terragrunt pipelines and recovery
@@ -161,7 +161,7 @@ nix develop --command terragrunt run -- plan -detailed-exitcode -lock-timeout=5m
 For expansion beyond the reviewed list, demonstrate the relevant controls below.
 
 - Reproduce the Tailscale identity, proxy generation and write-denial checks,
-  plus Mastodon, LiteLLM and Descheduler capacity and activation checks.
+  plus LiteLLM and Descheduler capacity and activation checks.
 - Prove Argo registration identity, deletion and finalizer safety. Compare
   base and head generated inventories, including moves, before permitting a
   missing unit. Verify dependency order for new units and production secrets.

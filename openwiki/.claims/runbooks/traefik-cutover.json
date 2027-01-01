@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2f0f7a8ac397f10944e294734470f79f065d1283692b129f390bbf33b52c36d2",
+  "pageVersion": "sha256:7498118e13d637e7dd13b548c011668f7801e93f7787484af9b39f968f21d584",
   "claims": [
     {
       "id": "claim_a62108f94bf349c19c5fc7708934c1a9",
@@ -8,13 +8,13 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/public-tunnel/configmap.yaml",
-          "version": "repo-file-v1:sha256:1680e979026f0286cae96a8a6a39356b21f9306e3d4a4446dcfbc9799870b278"
+          "version": "repo-file-v1:sha256:160f4513e99bae43d22b01a1bbf61857c71e55bcd316067f3f5eb690c812d4c8"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-31T04:36:47.635Z"
+    "at": "2027-01-01T01:14:04.841Z"
   }
 }
