@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:92e451191f03d8add258ccbe457c53238fb28320bf4c9ef45e9b593053e97793",
+  "pageVersion": "sha256:bf5cea1aa5b6723cd76b63cde7eca2daf2f718e767ce4c26887854c9358206ec",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -851,10 +851,20 @@
           "version": "repo-lines-v1:sha256:f5f8cb5ed2a0b6dda94ef2677ad7149a312934f055d8f71943eeb09ddc1fa11e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGNiYThkZDhlYjRjZDY3MzUwNGMyNDk0Y2IyNDNlODE2YjJiMjNkYTA2Zjk4MTllMWU0ZjVhOWJjYTJhZmUzNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNhMDBjNDUwNWM1MDI5ZjU0ZGQ1YTE0YTgzZDBiMTEzYjRkN2RlMjQ4NGU5YzBkNmU3NmYyZWE2YzBlZmQ5YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDFhM2Y3NDA2ZDk0ZjYyOGY1OTRmZjdhMmMxNjcxYWMxMzQ5MGMzMzAwNTIyZmM0ODZkMGFkNjgzMzZlZGQ4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGNiM2FhNTA5MzQ5YTlhYmQ0MGM2MzM2YTk2YmU5NzJkMzM1NzBlYWQ5OTM1NGI4MDlkNzJiYWVmNGY3NGJhNCJ9"
         }
       ]
+    },
+    {
+      "id": "claim_bee0f86a27db47f4858751fc5c28a763",
+      "statement": "Mastodon web and Sidekiq restrict outbound federation to mastodon.social over TCP 443 with matching TLS SNI.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/mastodon/cilium-networkpolicy.yaml#L52-L108",
+          "version": "repo-lines-v1:sha256:0452867bbfcaa5191344f9030cc15cd376058369b6d5e6b176316a6318583c6c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwZTExZGI1MjA3Y2I0OWU0NDExMDVjZjlmZmQ2ZjAxNTFkZTU3OWM2MDA2NTQ5NzI3YTc1Y2M0YjgwMDJiNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1YTBmZDVhYTY0MTkxNWY1MGE3M2M3NTE4NzJmZWI1YWY1Yzk1MjFkNDViMDhkMTk5YTI0N2UxM2ZlODcxY2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyY2E3ZDA3MGI2NWE3MzUzODI0OGVmOTU1MzZmMDU1NzRhMGIwOGQ4YjBlYjExNDZmZDM3NWFjYWE4NDEwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmYTRjYTgyYTc2ZmVhZGFlYzdiZWQwMDUwYWYxMzk2YmM2ZTRhOTg4ZWFjMjAzNmIzZDhhNTExZjVlNTc3OGEifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-01T00:06:57.874Z"
+    "at": "2027-01-01T00:19:11.256Z"
   }
 }

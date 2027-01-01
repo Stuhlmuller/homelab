@@ -54,6 +54,8 @@ sources:
     resource: repo://clusters/homelab/apps/maintainerr/kustomization.yaml
   - id: openwiki-source-f5556484826ba58dc9603a8e
     resource: repo://clusters/homelab/apps/maintainerr/values.yaml
+  - id: openwiki-source-c1fc23ecfe0cec3d1369ab12
+    resource: repo://clusters/homelab/apps/mastodon/cilium-networkpolicy.yaml
   - id: openwiki-source-7feddb235372986893da9fc8
     resource: repo://clusters/homelab/apps/mastodon/kustomization.yaml
   - id: openwiki-source-3a727494f93122c71dfaca09
@@ -168,10 +170,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2027-01-01T00:06:57.874Z" }
+generated: { by: "codex", at: "2027-01-01T00:19:11.256Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T00:06:57.874Z
+    at: 2027-01-01T00:19:11.256Z
 ---
 
 # Workload Inventory
@@ -912,8 +914,8 @@ through a reviewed replica change after recovery.
 The [native policies](../../clusters/homelab/apps/mastodon/cilium-networkpolicy.yaml)
 pair each workload label and tokenless ServiceAccount with its peer. The
 shared Istio gateway reaches web and streaming over HBONE. Postgres and Redis
-accept only the reviewed client and hook identities. Web and Sidekiq keep
-public IPv4 TCP 80 and 443 for federation to independently hosted instances.
+accept only the reviewed client and hook identities. Web and Sidekiq allow outbound
+federation only to `mastodon.social` on TCP 443 with matching TLS SNI.
 Only those two identities can use the configured SMTP hostname and port.
 
 Verify the live manual sync hold before merging an identity change. The
