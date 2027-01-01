@@ -151,7 +151,7 @@ inputs = {
   create_namespace = true
   repository       = "https://argoproj.github.io/argo-helm"
   chart            = "argo-cd"
-  chart_version    = "10.11.7"
+  chart_version    = "10.21.2"
 
   values = [
     yamlencode({
