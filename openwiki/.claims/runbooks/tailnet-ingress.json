@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:aeb77625f5454f008d9864dc3ef0cd758617bd29ec74d1e4756750bbe6ce146c",
+  "pageVersion": "sha256:7ea743c64c1f8a51a6a28aa6cd0089ab8fa788f8a27cb009019a7d8a1dfea1af",
   "claims": [
     {
       "id": "claim_2f47141350cc4647a283d38719ccb3b4",
@@ -304,7 +304,7 @@
         },
         {
           "resource": "repo://clusters/homelab/components/portable-gateway/kustomization.yaml",
-          "version": "repo-file-v1:sha256:c4d40b9c02e298b23330dce03941991f2569a388b00ff0aee83917eeee0a4eff"
+          "version": "repo-file-v1:sha256:7ed1e72fdc8205f975e79eac1651049c07616cd15b8a944b6237b5144c8aee24"
         }
       ]
     },
@@ -318,13 +318,13 @@
         },
         {
           "resource": "repo://clusters/homelab/components/portable-gateway/kustomization.yaml",
-          "version": "repo-file-v1:sha256:c4d40b9c02e298b23330dce03941991f2569a388b00ff0aee83917eeee0a4eff"
+          "version": "repo-file-v1:sha256:7ed1e72fdc8205f975e79eac1651049c07616cd15b8a944b6237b5144c8aee24"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-31T04:47:07.472Z"
+    "at": "2027-01-01T00:14:48.246Z"
   }
 }
