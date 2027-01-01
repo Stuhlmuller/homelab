@@ -29,7 +29,7 @@ patches:
   - target:
       group: gateway.envoyproxy.io
       kind: EnvoyProxy
-      name: "adguard-admin|adventurelog|affine|deluge|immich|langfuse|litellm|pocket-id|shelfmark|sonarr|syncstorage"
+      name: "adguard-admin|adventurelog|affine|dawarich|deluge|immich|langfuse|litellm|pocket-id|radarr|shelfmark|sonarr|syncstorage"
     patch: |-
       - op: replace
         path: /spec/provider/kubernetes/envoyDeployment/container/resources/requests/memory
