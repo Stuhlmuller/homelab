@@ -16,6 +16,8 @@ sources:
     resource: repo://clusters/homelab/apps/argocd-image-updater/promotion.py
   - id: openwiki-source-586287701f5fb195660044ae
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
+  - id: openwiki-source-69334fc3baea9e13c7cdaf21
+    resource: repo://clusters/homelab/apps/prometheus/argocd-prometheusrules.yaml
   - id: openwiki-source-4e11a629721f65afcf8b2ee6
     resource: repo://clusters/homelab/apps/prowlarr/backup-cronjob.yaml
   - id: openwiki-source-19f143b9621f8f0455857166
@@ -45,7 +47,7 @@ sources:
 generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-31T04:36:47.635Z
+    at: 2027-01-01T00:33:14.861Z
 ---
 
 # Argo CD Image Updater
@@ -975,6 +977,16 @@ unknown consumer blocks that tag. Keep the database major migration
 and rollback procedure separate from digest updates.
 
 ### Diagnose an empty tag list
+
+The promotion adapter reports each active application's image alias to
+Prometheus. During warm-up its progress timestamp is the first observation
+plus seven days. After that, a verified tag manifest read advances the
+timestamp. A missing history file reports zero. `ImageUpdaterSkipped` fires
+when progress is over 30 minutes old for another 10 minutes. A registry
+channel shared by several applications shares its read timestamp. Check
+individual overrides separately to verify write-back. Paused channels and
+zero-managed registrations without forced discovery are excluded.
+`ImageUpdaterPromotionMetricsMissing` covers a 15-minute loss of all series.
 
 Check the registration's observed generation and last check time first.
 `Ready=True` alone can describe a paused registration or an Application

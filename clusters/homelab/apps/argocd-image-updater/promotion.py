@@ -40,11 +40,15 @@ def version(tag):
     return tuple(map(int, tag.removeprefix("v").split(".")))
 
 
+def history_path(channel):
+    return STATE / hashlib.sha256(channel.encode()).hexdigest()
+
+
 def select_digest(
     channel, now, digest=None, release=None, installed=(), minimum=(0, 0, 0)
 ):
     """Keep the latest eligible observation and all subsequent changes."""
-    path = STATE / hashlib.sha256(channel.encode()).hexdigest()
+    path = history_path(channel)
     with LOCK:
         try:
             history = json.loads(path.read_text())
@@ -74,16 +78,13 @@ def select_digest(
                 os.fsync(stream.fileno())
             tmp.replace(path)
             print("history", channel, queue[-1], flush=True)
-        for entry in reversed(queue):
-            if entry[0] > now - WAIT:
-                continue
-            if release and version(entry[2]) < minimum:
-                return None
-            approved = entry[1]
-            if not re.fullmatch(DIGEST, approved):
-                raise ValueError("invalid digest")
-            return approved
-        return None
+        entry = next((item for item in reversed(queue) if item[0] <= now - WAIT), None)
+        if entry is None or (release and version(entry[2]) < minimum):
+            return None
+        approved = entry[1]
+        if not re.fullmatch(DIGEST, approved):
+            raise ValueError("invalid digest")
+        return approved
 
 
 def fetch(host, path, headers, context=None):
@@ -112,11 +113,10 @@ def kubernetes(path):
     return json.loads(data)
 
 
-def channels(repository):
+def registrations():
     resources = kubernetes(
         "/apis/argocd-image-updater.argoproj.io/v1alpha1/namespaces/argocd/imageupdaters"
     )
-    result = {}
     for item in resources["items"]:
         spec = item["spec"]
         for ref in spec["applicationRefs"]:
@@ -128,15 +128,19 @@ def channels(repository):
                 }
                 name, _, tag = image["imageName"].rpartition(":")
                 if (
-                    name == BOOTSTRAP.get(repository, HARBOR + "/" + repository)
-                    and settings.get("updateStrategy") == "digest"
+                    settings.get("updateStrategy") == "digest"
                     and "*" not in settings.get("ignoreTags", [])
                     and not re.fullmatch(SIGNATURE, tag)
                     and re.fullmatch(r"[\w][\w.-]{0,127}", tag, re.ASCII)
                 ):
-                    result.setdefault(tag, []).append(
-                        (ref["namePattern"], image, settings.get("forceUpdate", False))
-                    )
+                    yield name, tag, ref["namePattern"], image, settings, item.get("status", {})
+
+
+def channels(repository):
+    result = {}
+    for name, tag, app, image, settings, _ in registrations():
+        if name == BOOTSTRAP.get(repository, HARBOR + "/" + repository):
+            result.setdefault(tag, []).append((app, image, settings.get("forceUpdate", False)))
     return result
 
 
@@ -785,6 +789,41 @@ def bootstrap_headers(mirror):
     return {"Accept": ACCEPT, "Authorization": "Bearer " + json.loads(data)["token"]}
 
 
+SERVED = {}
+
+
+def metrics():
+    lines = ["# TYPE homelab_image_promotion_progress_timestamp_seconds gauge"]
+    for name, tag, app, image, settings, status in registrations():
+        if status.get("imagesManaged") == 0 and not settings.get("forceUpdate"):
+            continue
+        repo = name.removeprefix(HARBOR + "/") if name.startswith(HARBOR + "/") else "mirror/" + name
+        path = f"/v2/{repo}/manifests/{tag}"
+        try:
+            first = json.loads(history_path(path).read_text())[0][0]
+            progress = max(first + WAIT, SERVED.get(path, 0))
+        except FileNotFoundError:
+            progress = 0
+        labels = f'application={json.dumps(app)},alias={json.dumps(image["alias"])}'
+        lines.append(f"homelab_image_promotion_progress_timestamp_seconds{{{labels}}} {progress}")
+    return "\n".join(lines) + "\n"
+
+
+class Metrics(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path != "/metrics":
+            return self.send_error(404)
+        try:
+            body = metrics().encode()
+        except (HTTPException, OSError, ValueError, KeyError, TypeError, IndexError):
+            return self.send_error(503)
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; version=0.0.4")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
 class Registry(BaseHTTPRequestHandler):
     def reply(self, status, headers, data):
         self.send_response(status)
@@ -882,8 +921,12 @@ class Registry(BaseHTTPRequestHandler):
             and re.fullmatch(DIGEST, reference)
         ):
             verified(data, reference)
+            if operation != "manifests/" + reference:
+                SERVED[base + operation.removeprefix("manifests/")] = time.time()
         self.reply(status, fields, data)
 
 
 if __name__ == "__main__":
+    monitor = ThreadingHTTPServer(("0.0.0.0", 9091), Metrics)
+    threading.Thread(target=monitor.serve_forever, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", 5080), Registry).serve_forever()
