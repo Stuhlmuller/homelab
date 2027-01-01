@@ -54,22 +54,6 @@ sources:
     resource: repo://clusters/homelab/apps/maintainerr/kustomization.yaml
   - id: openwiki-source-f5556484826ba58dc9603a8e
     resource: repo://clusters/homelab/apps/maintainerr/values.yaml
-  - id: openwiki-source-c1fc23ecfe0cec3d1369ab12
-    resource: repo://clusters/homelab/apps/mastodon/cilium-networkpolicy.yaml
-  - id: openwiki-source-7feddb235372986893da9fc8
-    resource: repo://clusters/homelab/apps/mastodon/kustomization.yaml
-  - id: openwiki-source-3a727494f93122c71dfaca09
-    resource: repo://clusters/homelab/apps/mastodon/owner-job.yaml
-  - id: openwiki-source-1af5b1ebcc6be9245fa5d11a
-    resource: repo://clusters/homelab/apps/mastodon/postgres.yaml
-  - id: openwiki-source-30d84870eadd1257533db780
-    resource: repo://clusters/homelab/apps/mastodon/prepare-database-job.yaml
-  - id: openwiki-source-eb545be00036e7063faaa34a
-    resource: repo://clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml
-  - id: openwiki-source-4301bd0984ddefae9a3aa9e4
-    resource: repo://clusters/homelab/apps/mastodon/storage.yaml
-  - id: openwiki-source-b7405e9378d7ba0db53f8842
-    resource: repo://clusters/homelab/apps/mastodon/workloads.yaml
   - id: openwiki-source-5d0a4d0100c5ee816f7e2425
     resource: repo://clusters/homelab/apps/openclaw/httproute.yaml
   - id: openwiki-source-cdd2c3f7d907288bec4257d4
@@ -154,8 +138,6 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/istio/stack.hcl
   - id: openwiki-source-7669f3e1c9e2bd464f924ad6
     resource: repo://IaC/homelab/us-west-2/apps/istiod/stack.hcl
-  - id: openwiki-source-81eb22463f7e995fa8bd3b58
-    resource: repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl
   - id: openwiki-source-5f22a4ce91ddcff5942b24e6
     resource: repo://IaC/homelab/us-west-2/apps/pinchflat/stack.hcl
   - id: openwiki-source-72555c70e201b6e7b6bdbbdb
@@ -170,10 +152,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2027-01-01T00:35:22.579Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T00:35:22.579Z
+    at: 2027-01-01T01:53:35.131Z
 ---
 
 # Workload Inventory
@@ -367,7 +349,7 @@ The disabled [upgrade inventory](https://github.com/Stuhlmuller/homelab/blob/dd6
 | `istio` | `istio-system` | `clusters/homelab/apps/istio` | `IaC/homelab/us-west-2/apps/istio/argocd` | Shared ingress gateway, IPv4-only ambient CNI and ztunnel, explicit CNI config rollout annotation, and homelab requests of `512Mi` for Istiod and `256Mi` per ztunnel Pod. Istiod alone softly prefers Acer, with [surge and rollback checks](../guides/runtime-isolation.md#istiod-placement-and-rollback) | cert-manager |
 | `tailscale` | `tailscale` | `clusters/homelab/apps/tailscale` | `IaC/homelab/us-west-2/apps/tailscale/argocd` | Authenticated operator API proxy for scoped CI, application and DNS proxies, and exit-node/LAN routing. Operator and exit-node proxy use `1.102.3`; no persistent application state | external-secrets |
 | `tailscale-ci-api-proxy` | `tailscale` | `clusters/homelab/apps/tailscale/ci-api-proxy` | `IaC/homelab/us-west-2/apps/tailscale-ci-api-proxy/argocd` | Authenticated Kubernetes API proxy. The chart renders nothing by default. Automated sync, pruning and retries stay disabled. Terraform omits runtime Helm parameters. Kuma checks the StatefulSet. Protected plan and apply checks verify endpoint access. | tailscale, prometheus |
-| `public-tunnel` | `public-tunnel` | `clusters/homelab/apps/public-tunnel` | `IaC/homelab/us-west-2/apps/public-tunnel/argocd` | Shared `cloudflared` connector. Routes scoped Mastodon federation/media and retained n8n and Policy Bot callbacks through Istio. The [ingress allowlist](../../clusters/homelab/apps/public-tunnel/configmap.yaml) ends in a 404 fallback | external-secrets, istio |
+| `public-tunnel` | `public-tunnel` | `clusters/homelab/apps/public-tunnel` | `IaC/homelab/us-west-2/apps/public-tunnel/argocd` | Shared `cloudflared` connector. Routes n8n and Policy Bot callbacks through Istio. The [ingress allowlist](../../clusters/homelab/apps/public-tunnel/configmap.yaml) ends in a 404 fallback | external-secrets, istio |
 | `prometheus`           | `monitoring`       | `clusters/homelab/apps/prometheus`              | `IaC/homelab/us-west-2/apps/prometheus/argocd`           | persistent metrics, Alertmanager state, Argo CD scrape config, Alertmanager Discord/OpenClaw notification secrets, hourly unresolved-alert reminders, and explicit recovery revisions for hung operator and kube-state-metrics pods                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | external-secrets, platform-storage                                                                                  |
 | `devlake` | `monitoring` | `clusters/homelab/apps/devlake` | `IaC/homelab/us-west-2/apps/devlake/argocd` | [Delivery metrics and recovery](#devlake-delivery-metrics) | external-secrets, istio, platform-storage |
 | `grafana`              | `monitoring`       | `clusters/homelab/apps/grafana`                 | `IaC/homelab/us-west-2/apps/grafana/argocd`              | persistent config; Homelab, Argo CD, GitHub PR, and aggregate Harbor-CVE security dashboards; platform and workload alerts with hourly reminders; Kubernetes, backup, node, and public GitHub API health monitoring                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | external-secrets, cert-manager, istio, prometheus, platform-storage                                                 |
@@ -558,7 +540,7 @@ and Deluge. Until the Hardcover token is configured, Open Library search and
 manual fulfillment are available. See [Shelfmark Hardcover requests](../../clusters/homelab/apps/shelfmark/README.md#hardcover-requests).
 
 The [Shelfmark job](../../clusters/homelab/apps/shelfmark/backup.yaml)
-is suspended pending [recovery verification](../../clusters/homelab/apps/shelfmark/README.md#storage-and-recovery).
+is enabled after [recovery verification](../../clusters/homelab/apps/shelfmark/README.md#storage-and-recovery).
 Its 14:51 UTC schedule targets `users.db` and publishes only encrypted,
 signed snapshots.
 
@@ -593,7 +575,7 @@ Keep full configuration archives for files outside SQLite.
 
 The [stack](../../IaC/homelab/us-west-2/apps/pinchflat/stack.hcl)
 enrolls Pinchflat's `latest` channel and the shared Python
-`3.14.10-alpine3.23` tag through Harbor. The Python mapping covers
+`3-alpine` tag through Harbor. The Python mapping covers
 the Deployment and backup CronJob. See the
 [backup requirements](../guides/argocd-image-updater.md#application-backup-hold).
 
@@ -843,137 +825,6 @@ resources, establish their tracking and health rules before rollout. To
 return to standby, confirm no managed resources or packages still need
 either controller, revert the replica settings through the same reviewed
 path, and verify both are stopped with their CRDs and RBAC retained.
-
-## Mastodon
-
-The [Mastodon stack](../../IaC/homelab/us-west-2/apps/mastodon/stack.hcl)
-registers namespace `mastodon` from `clusters/homelab/apps/mastodon`, following
-`main`. Image Updater tracks PostgreSQL and Redis. Automatic sync remains
-disabled, so a digest override alone does not deploy a new Pod.
-The declared instance and account domain is
-`mastodon.stinkyboi.com`. The owner bootstrap preserves an existing matching
-account and the current instance domain.
-
-Migration, bootstrap and application resources use sync waves 1, 2 and 3.
-The [client Deployments](../../clusters/homelab/apps/mastodon/workloads.yaml)
-declare zero replicas for web, Sidekiq, and streaming. Keep the database
-backup and isolated restore schedules active while the clients are paused.
-
-```mermaid
-flowchart TD
-  Client[Tailnet Mastodon client] --> Traefik[Private Traefik]
-  Traefik --> Gateway[Shared Istio gateway]
-  Remote[Remote federation server] --> Edge[Cloudflare federation allowlist]
-  Edge --> Gateway
-  Gateway --> Web[Web on port 3000]
-  Gateway --> Streaming[Streaming on port 4000]
-  Web --> Database[Private PostgreSQL]
-  Streaming --> Database
-  Web --> Redis[Private Redis]
-  Streaming --> Redis
-  Worker[Sidekiq] --> Database
-  Worker --> Redis
-  Web --> Media[Retained NAS media]
-  Worker --> Media
-```
-
-Private split DNS sends Mastodon clients through Traefik to the Istio HTTPS
-gateway, which splits web and streaming traffic. Public transport admits only
-federation/media paths and returns 404 for login, APIs and all other paths.
-No Octelium Service or authentication is required for Mastodon clients.
-
-PostgreSQL 18 uses a retained 3 GiB local claim on `zimaboard-1`; Redis uses a
-separate retained 1 GiB local claim with AOF on the same worker. The backup Job
-also uses that worker for its local database socket. These hostPath capacities
-are not quotas. Media uses a retained 50 GiB NAS claim, while checked nightly database
-dumps use a separate 30 GiB NAS claim with 14-day retention. NAS media and
-backups share a failure domain; they are not independent disaster recovery.
-Preserve the database, media and stable encryption/signing keys during rollback.
-
-Restore PostgreSQL 18 logically onto `mastodon-postgres-debian13-local` on
-`zimaboard-1` before starting the hardened server. UID 65534 must own the
-restored data directory. The server starts directly without initializing an
-empty database. Keep `mastodon-postgres-local` intact for rollback.
-
-The [Redis claims](../../clusters/homelab/apps/mastodon/storage.yaml)
-reserve separate retained NFSv4.1 targets for data and isolated restore.
-Only `mastodon-redis-local` is mounted by the writer. The isolated copy
-replayed on all four nodes and recovered after a process crash. Keep the
-1 GiB local claim until stale-writer fencing is proven after node loss.
-Preserve the offline Redis archive and both targets. Keep the three clients
-paused. See the [recovery checks](../guides/storage-nfs.md#mastodon-redis-recovery).
-
-The [isolated verifier](../../clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml)
-is declared at 03:35 America/Los_Angeles after the nightly backup window.
-The dump and restore use separate tokenless accounts, `mastodon-dump` and
-`mastodon-restore`. The dump, restore verification and database-role Job
-use local Unix sockets. Keep their Pod networks closed.
-Web, streaming and Sidekiq are paused to reserve capacity for Immich and
-Freqtrade. Verify scheduling room for the clients and backup jobs before
-resuming through a reviewed replica change.
-
-The [native policies](../../clusters/homelab/apps/mastodon/cilium-networkpolicy.yaml)
-pair each workload label and tokenless ServiceAccount with its peer. The
-shared Istio gateway reaches web and streaming over HBONE. Postgres and Redis
-accept only the reviewed client and hook identities. Web and Sidekiq allow outbound
-federation only to `mastodon.social` on TCP 443 with matching TLS SNI.
-Only those two identities can use the configured SMTP hostname and port.
-
-Verify the live manual sync hold before merging an identity change. The
-Application registration enforces that hold after it reconciles. Preserve
-the three zero-replica clients and confirm the retained claims and most
-recent verified backup. Use selective sync without prune for the scopes
-under review. Install the new ServiceAccounts and reconcile the CoreDNS
-and gateway peer changes before admitting replacements. Confirm that the
-old policy names now contain their empty rules. Wait for the active backup
-and restore Jobs to finish, then reconcile Postgres and Redis one at a
-time. Check Pod identity, local health, claim UIDs and the next scheduled
-maintenance receipts. A full Application sync runs schema and owner hooks.
-Use a separate reviewed maintenance window and verify Cilium verdicts and
-Istio principals before resuming paused clients. On failure keep all clients
-paused and restore the matching policy and account revision for the affected
-workload. Do not reset the retained database or rerun a bootstrap hook to
-repair a network failure.
-Kustomize copies its template into `mastodon-restore-verification-v6` for
-immediate first verification. The verifier requests 10m CPU and 80Mi memory
-with limits of 500m and 512Mi. A manual Job is not a scheduled receipt.
-Both verifiers select `batch-memory=6gi-plus`
-and share the exclusive batch slot on each eligible node. Keep the server, dump client and verifier on one hardened digest. An 18.6
-dump client exported internal column settings from 18.7 that prevented restore.
-Pull through the existing
-[Talos mirror reader](../guides/harbor-image-mirroring.md#mirror-reader-prerequisite).
-Verify a pull from each eligible node before rollout. Both paths restore a
-checksum-verified dump into disposable storage with a read-only backup mount
-and no production database claim or credentials. Verify media files and stable
-keys separately from this database restore.
-
-SSM generates internal credentials and the bootstrap-only owner password.
-Google Workspace SMTP uses the protected fixed-slot injection workflow. Mounted
-files, `OnChange` ExternalSecrets and subPath consumers require declared refresh
-and runtime revisions after rotation. The launcher refuses SMTP placeholders.
-A wave-0 local-socket hook provisions limited `mastodon_app`; PostgreSQL's
-protected bootstrap administrator remains separate. Schema preparation precedes
-owner bootstrap and application Deployments. Application containers use native
-image UID/GID 991 with filesystem group 65534; datastores use UID/GID 65534.
-
-The protected live plan checks the Mastodon Application baseline and recent
-isolated database recovery before runtime changes can pass the required
-Terragrunt Gate. Use the [activation
-gates](../operations/validation-gates.md#mastodon-activation-gates) and
-[publication boundary](../operations/harbor-oci.md#mastodon-publication-boundary)
-for release and artifact evidence. Preserve the [secret
-boundary](../architecture/secrets-and-identity.md#mastodon-credential-boundary).
-
-The [current ingress contract](../guides/networking-tailnet-ingress.md#mastodon-declaration)
-keeps the existing public CNAME and the path-limited federation/media rule
-on the [shared connector](../../clusters/homelab/apps/public-tunnel/configmap.yaml).
-Public route or DNS changes need their own reviewed procedure. The former
-standalone DNS publication workflow was retired. Verify private owner login
-and streaming, SMTP receipt, and external federation and media separately
-from release and database recovery.
-
-Web, Sidekiq, streaming and migration/owner Jobs select Acer for memory
-headroom. Datastores and the local-socket backup Job remain on `zimaboard-1`.
 
 ## Uptime Kuma availability monitoring
 

@@ -14,10 +14,10 @@ sources:
     resource: repo://clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml
   - id: openwiki-source-c06d134d2203a036adc26b36
     resource: repo://clusters/homelab/apps/vpa/recommender.yaml
-generated: { by: "codex", at: "2026-12-26T08:28:56.394Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T18:46:26.958Z
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # Runtime Isolation
@@ -716,14 +716,10 @@ remains open.
 
 The source policies now limit cloudflared's private egress to the two routed
 Istio gateways and Octelium ingress dataplane, Harbor metrics ingress to the
-Prometheus Pod, and Harbor/Mastodon gateway ingress to the Istio gateway Pod.
-Mastodon's ambient namespace also allows gateway-origin HBONE on TCP/15008;
-Istio [requires that destination port](https://github.com/istio/istio.io/blob/release-1.27/content/en/docs/ambient/usage/networkpolicy/index.md)
-before traffic can reach its application ports.
+Prometheus Pod, and Harbor gateway ingress to the Istio gateway Pod.
 Before enforcement, recheck live Service selectors, EndpointSlices and Pod labels,
 then prove these paths on the isolated canary, including ambient HBONE and Service
-translation and kubelet health probes. Mastodon's web and streaming Pods were
-absent at source review, so their allowed path also needs a live canary proof.
+translation and kubelet health probes.
 
 Before making policies effective, finish owner/render review, publish every
 fixture and controller image, admit a tainted node with measured memory and

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:515741b1620264ccc763375c7f59b3cff57e36003ba1bdfb604e432d63686a0e",
+  "pageVersion": "sha256:d15a29ea5e587afe226e4d65aa4bc8cd55e66a4033211e1e080d53f5a55a94c9",
   "claims": [
     {
       "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
@@ -51,46 +51,6 @@
       ]
     },
     {
-      "id": "claim_980a0f9109e54c628fcea73259d6afe4",
-      "statement": "Mastodon pins the GHCR proxy images for its web, sidekiq and streaming deployments and database hooks, using the namespace GHCR pull Secret.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/owner-job.yaml#L21-L39",
-          "version": "repo-lines-v1:sha256:c40a403f6b40c1c76b1ffdb2e1d7274388c3980e6712ed625832ee1f0c81c892:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlNjQ3YTNmN2QxNDIxMmM2OTNjYjQ5MmU1ZWYwNzY4Njc3NjdkYzQ1Mzk5ODQ5YzI3ZGFjMmQ5NjA4OGQ2MDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxNzRmYjU5ZjhlMzg4MmIwODc4NjI3YmNlOWRhMWI0MmEzZWI3MTM4ZGY3NGQzNTZkMTA5MDI5MWYzMzU1MTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE3ZTJhYjE1MTQ5N2U5YzhjZWQ5ZmFhNzc4NWVlNWUyOTg3NGY0NDVmMzJkOWUwMDAxNjA3ZjVjMDU2MjZmOTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1MTRjNTIwMDc2MjRlZmI1OWJjYjMzMTczODBjMGNkMWU4NmYyMDRlZTA4ZWZjM2FlYmYzNjNlMDg3YTZjZTkifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/prepare-database-job.yaml#L21-L39",
-          "version": "repo-lines-v1:sha256:24a89d9ba1fb1e7fda882624b8e6f54edd1e202e60417540cbe3a92f59192247:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlNjQ3YTNmN2QxNDIxMmM2OTNjYjQ5MmU1ZWYwNzY4Njc3NjdkYzQ1Mzk5ODQ5YzI3ZGFjMmQ5NjA4OGQ2MDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxNzRmYjU5ZjhlMzg4MmIwODc4NjI3YmNlOWRhMWI0MmEzZWI3MTM4ZGY3NGQzNTZkMTA5MDI5MWYzMzU1MTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk0N2JiODBmNGIzZmM5YWEyNzM4MWY5MzRjMmJiYjNlMTE4MDY4ODFiOTM3ZjI5M2Y0ZDJmNmJkMmRjNWQyNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1MTRjNTIwMDc2MjRlZmI1OWJjYjMzMTczODBjMGNkMWU4NmYyMDRlZTA4ZWZjM2FlYmYzNjNlMDg3YTZjZTkifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/workloads.yaml#L167-L185",
-          "version": "repo-lines-v1:sha256:e7f8a5c30c7ea7ac1347d8ae2dc001381655d251f8669ac7319127f7ff954b83:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlNjQ3YTNmN2QxNDIxMmM2OTNjYjQ5MmU1ZWYwNzY4Njc3NjdkYzQ1Mzk5ODQ5YzI3ZGFjMmQ5NjA4OGQ2MDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxNzRmYjU5ZjhlMzg4MmIwODc4NjI3YmNlOWRhMWI0MmEzZWI3MTM4ZGY3NGQzNTZkMTA5MDI5MWYzMzU1MTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2ODNkMDc1NzM5YzdmODg0ODQzOTcwM2Q4MmQxMTU1YTg3NWUxZWNiODczNmVhYzVlNWY1NzBjNTBmMWU2OGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2YTA0ZTUxMDAwNmY3OTZkZjRkN2RhZDdjNTlmMzkwMDFiMTY3NDJmZjcwMDkxMDRjNWEyYmQ5ODRmMTEzMWQifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/workloads.yaml#L309-L327",
-          "version": "repo-lines-v1:sha256:d82d17b0549bfdd73d696b9e145b8a76186b49e8b334da1ba15feca82f0f796e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlNjQ3YTNmN2QxNDIxMmM2OTNjYjQ5MmU1ZWYwNzY4Njc3NjdkYzQ1Mzk5ODQ5YzI3ZGFjMmQ5NjA4OGQ2MDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiZWE0NTk0MGVlZmE3ZTQ1ZmZlMzBjMzgzZWQ5YWY4OTBmM2Q1ZjE1ZWUzZDFiMjliYzcyY2QwNzBlMjExYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2ODNkMDc1NzM5YzdmODg0ODQzOTcwM2Q4MmQxMTU1YTg3NWUxZWNiODczNmVhYzVlNWY1NzBjNTBmMWU2OGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyMzcwMDZjZTA4YmExZDM1NzBhNDBmYTNlN2EyNWI3ZGRiOGQ3MTZjNDY5YjhmNTY5NTE3ZDI3MWI4MjYxMjEifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/workloads.yaml#L42-L60",
-          "version": "repo-lines-v1:sha256:6079c7b157f5fcc6ae6a5358ad19a3f9c557ff7e545ad7e434ff804f736ec7b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlNjQ3YTNmN2QxNDIxMmM2OTNjYjQ5MmU1ZWYwNzY4Njc3NjdkYzQ1Mzk5ODQ5YzI3ZGFjMmQ5NjA4OGQ2MDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxNzRmYjU5ZjhlMzg4MmIwODc4NjI3YmNlOWRhMWI0MmEzZWI3MTM4ZGY3NGQzNTZkMTA5MDI5MWYzMzU1MTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2ODNkMDc1NzM5YzdmODg0ODQzOTcwM2Q4MmQxMTU1YTg3NWUxZWNiODczNmVhYzVlNWY1NzBjNTBmMWU2OGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2YTA0ZTUxMDAwNmY3OTZkZjRkN2RhZDdjNTlmMzkwMDFiMTY3NDJmZjcwMDkxMDRjNWEyYmQ5ODRmMTEzMWQifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_e2b86edbf9b04396b6777bc6cbbfb2b0",
-      "statement": "The Mastodon Redis server and its directory initialization container use the same digest-pinned Redis image through the Docker Hub proxy and share the namespace-scoped pull secret.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/redis.yaml#L145-L148",
-          "version": "repo-lines-v1:sha256:27e16a9ce690db7379d9210fb40765518c5788a396b04702a04ca849f8c427e6:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTljNWYyMWRkY2M4OTNhMjMyNDVjOWZiODhlODY5MTE4N2JmOTVjZWU5NjdkZDMwYmVkM2NmM2MxNDFhY2M0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTFhZjkwYmE1NDFlYWIwMDVjMzRjN2YzMGYyOTM5OTg1YzMzZWMyYjliNTY0NDk4NTNmNGNjYTQ2MTc3ZGI1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmUxYWJmZDhiMDc4MjgxNjQwZGUyMGMyODFmZTMxNTliYThhMDBlODhjNTI0YjljZjQ5NTcyNzJlZGM2MWM1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2EyM2FjZGNlYmUyYTRiNDc1Yjg1MTcwNmI5YjhmODU4NWU1ZDcyMTZlNzRkMDk1NzczMWJiOGRmNmYxNDA5MCJ9"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/redis.yaml#L49-L64",
-          "version": "repo-lines-v1:sha256:f732bf84c324f4229ec0c43b8dc663ee569dddb383c31b621661dc39723ddcad:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxYmYxYjY3NWIwMzE0ZGZkYjkwMDM2YmU0NWIwYTM5MThiOWM5MjQzYjk5MThiMzFiYjcyYjI2NzU0Y2U1NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExYWY5MGJhNTQxZWFiMDA1YzM0YzdmMzBmMjkzOTk4NWMzM2VjMmI5YjU2NDQ5ODUzZjRjY2E0NjE3N2RiNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkN2NmZjIyNThlZDkxZGIyMDdhYzg5NGExZmI2YjNhMGYwNTUzNTU0MGE0MDU5NGMyYTYwOWM1MzljODk2YzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhMjNhY2RjZWJlMmE0YjQ3NWI4NTE3MDZiOWI4Zjg1ODVlNWQ3MjE2ZTc0ZDA5NTc3MzFiYjhkZjZmMTQwOTAifQ"
-        }
-      ]
-    },
-    {
       "id": "claim_0d8d1d3f3cb74543b896ee77882cbfd8",
       "statement": "The normal Talos mirror map sets one Harbor endpoint per registry and disables automatic fallback for all 13 registries.",
       "evidence": [
@@ -134,7 +94,7 @@
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl",
-          "version": "repo-file-v1:sha256:b63005d1a0e8e51df4b5a9ef52b7a5d7389df47e459bb2900a1db273c294b6ae"
+          "version": "repo-file-v1:sha256:65ffed13686bf97b3af574e612ee29be0081d5680d121a000a977e814f3d43d1"
         },
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/harbor/stack.hcl#L9-L17",
@@ -231,10 +191,24 @@
           "version": "repo-lines-v1:sha256:40449a5237c89332c5c33542f2dc64237f69d57eb6df592859afd3275a8e5b4f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU4MWQ5NzRkNDY0YzAwZDFiZjkxNTI3NGNhNzRlMWVjMDI2YTk3MTI4YzNjYmYzOGI5ZmRiMjZjYmNhZGUwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODgzMTIzM2QyOGQ5NTM1ZDdiMzc2MWQyMWEzZTlhZTQzZDgxNjBmZDUxMDM1YTE1MzdkMDE4MmU4Njg4Zjg5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzE1MTc2OGQyMDM1ZmRjNTBmNzhjYjQ3ZGI1MGI0ZWYwMTg4ZDM0N2RlNzlkNjQ5YjExMzEyYTlkMjQ0NjYyMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjZmNjQyNDJhZjRjOGVjZmM4MDI5NmUwZWJlNDZhZThmNjY4OTFmNjdjZjdmYTVlYjU3ZjNjM2RkOWNkYmQ2NyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_d7f5d5e497ad42b39afa9fcd23f16d9c",
+      "statement": "Harbor uses a pinned PostgreSQL 18.6-bookworm bootstrap and tracks the 18-bookworm channel.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl#L11-L11",
+          "version": "repo-lines-v1:sha256:a69710fb52149a6b8e444870071e043e84ac243a4ad7cc14c3adf59dc9bfb08b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5NzEwZmI1MjE0OWE2YjhlNDQ0ODcwMDcxZTA0M2U4NGFjMjQzYTRhZDdjYzE0YzNhZGY1OWRjOWJmYjA4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5NzEwZmI1MjE0OWE2YjhlNDQ0ODcwMDcxZTA0M2U4NGFjMjQzYTRhZDdjYzE0YzNhZGY1OWRjOWJmYjA4YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTAyYjk1YzA0NzI0OTgzZDUyOGE2Y2ZmOTlhZDU4YWNhZjg4MDRhMzM3OWE1MmM1ZjUyZTA1ZmIxZWRjNzdmZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmZkYjRkMDBiOTVmYzY4NzY2NzI5OWQ4ZWJlMmJhMWE0NDQyYTk2Y2I4NDcyMmIwOGMwYWY4ZDg4MDJjNzE0OSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/harbor/runtime/postgres.yaml#L80-L80",
+          "version": "repo-lines-v1:sha256:51a5a9ea1fcb1e0adfb9de71c801518916fcf5611c79b84b5ef6e10a0c9d817d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTFhNWE5ZWExZmNiMWUwYWRmYjlkZTcxYzgwMTUxODkxNmZjZjU2MTFjNzliODRiNWVmNmUxMGEwYzlkODE3ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTFhNWE5ZWExZmNiMWUwYWRmYjlkZTcxYzgwMTUxODkxNmZjZjU2MTFjNzliODRiNWVmNmUxMGEwYzlkODE3ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjk5ZTM1NDA5MTM5MzEwNTFmYzQxMGQwYTI1MWM4ZjRhNDcyYmExMTFhZDc1ODYyOTY5YzhhZmM1OTcwYTI5ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTFlZWU4MzM1M2FmN2JjNzZiMmY0YTZkOGJkNDY5NGI1NDIyZDA3ZDcxMzRmN2RkNTMwOGYzNDNhODczODVjZiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T23:27:39.667Z"
+    "at": "2027-01-01T01:14:04.841Z"
   }
 }

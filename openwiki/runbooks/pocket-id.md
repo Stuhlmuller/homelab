@@ -20,10 +20,10 @@ sources:
     resource: repo://clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-31T04:36:47.635Z
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -468,7 +468,6 @@ against the pinned build before enabling it.
 
 | Application | Staged settings |
 | --- | --- |
-| Mastodon | `OIDC_ISSUER=https://id.stinkyboi.com`, `OIDC_DISCOVERY=true`, `OIDC_SCOPE=openid,profile,email`, `OIDC_UID_FIELD=sub`, `OIDC_USE_PKCE=true`, `OIDC_SECURITY_ASSUME_EMAIL_IS_VERIFIED=false`, `OIDC_REDIRECT_URI=https://mastodon.stinkyboi.com/auth/auth/openid_connect/callback` |
 | NOFX | Keep local JWT issuance and trading disabled while paused. No safe OIDC mapping established. |
 
 <!-- markdownlint-enable MD013 -->
@@ -514,7 +513,6 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 | Policy Bot 952eca30549c | GitHub OAuth | Retain | None | GitHub | None | No | Ready | [Delegated GitHub permissions](https://github.com/palantir/policy-bot#configuration) cannot come from a gateway. Preserve signed webhooks. |
 | Argo CD 3.4.14 | Dex Entra | [Dex OIDC](https://argo-cd.readthedocs.io/en/release-3.4/operator-manual/user-management/) candidate | infrastructure-admins proposed | Yes | Retain recovery | No | Server ready | Migrate last with explicit RBAC, CLI tests and independent recovery. |
 | Harbor core 42bf419c8ade | Database | [OIDC](https://goharbor.io/docs/2.15.0/administration/configure-authentication/oidc-auth/) candidate | infrastructure-admins proposed | Yes | Retained | No | Core ready | Non-admin local accounts block supported mode change. Verify project ownership, robot pulls and recovery last. |
-| Mastodon 4.7.3 | Local | [OmniAuth OIDC](https://github.com/mastodon/mastodon/blob/v4.7.3/config/initializers/3_omniauth.rb) candidate | social-users proposed | Yes | Retained | Untested | Paused | Preserve handles and federation. Exclude signed ActivityPub and mobile clients. |
 | NOFX a4d5dc78247d | Local and JWT | Retain | trading-admins proposed | Native accounts | Retained | No | Paused | No verified provider for trading sessions. Keep trading stopped. |
 | OpenClaw 2026.9.5 | Token and pairing | [Trusted proxy](https://docs.openclaw.ai/gateway/trusted-proxy-auth) candidate | ai-admins proposed | Verify mapping | Token | Untested | Paused | Verify allowlist, origin, WebSockets and pairing. Preserve CLI access. |
 | Compass 4bc3722255a9 | Tailnet | OIDC gateway | All three groups | Filtered | None | N/A | Verify per role | Check direct API access and linked app permissions. |

@@ -209,17 +209,6 @@ spec:
             k8s:io.kubernetes.pod.namespace: langfuse
             io.cilium.k8s.policy.serviceaccount: langfuse-backup
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: mastodon
-          matchExpressions:
-            - key: io.cilium.k8s.policy.serviceaccount
-              operator: In
-              values:
-                - mastodon-migrate
-                - mastodon-owner-bootstrap
-                - mastodon-sidekiq
-                - mastodon-streaming
-                - mastodon-web
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: media
           matchExpressions:
             - key: io.cilium.k8s.policy.serviceaccount

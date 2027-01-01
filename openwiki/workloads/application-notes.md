@@ -24,10 +24,10 @@ sources:
     resource: repo://clusters/homelab/apps/renovate/kustomization.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
-generated: { by: "codex", at: "2027-01-01T00:29:10.863Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T00:29:10.863Z
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # Application Notes
@@ -84,8 +84,8 @@ Argo comparison and zero replicas without rotating credentials.
 
 The Traefik Funnel listener carries the dedicated n8n, Policy Bot, Bulldozer,
 and Codex Signer callback names with path restrictions. The shared Cloudflare `public-tunnel`
-Application carries the retained Cloudflare callback hostnames and Mastodon
-federation routes. Update `homelab.rst.io/cloudflared-config-revision` on the
+Application carries the retained Cloudflare callback hostnames. Update
+`homelab.rst.io/cloudflared-config-revision` on the
 shared connector Deployment when changing its mounted hostname map so both
 replicas load the new configuration. See the
 [shared tunnel manifests](../runbooks/public-tunnel.md).

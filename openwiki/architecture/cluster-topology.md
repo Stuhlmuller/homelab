@@ -14,10 +14,10 @@ sources:
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-4d2fadfab8ad487c08b7b73c
     resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
-generated: { by: "codex", at: "2026-12-26T19:57:03.933Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T00:44:14.668Z
+    at: 2027-01-01T20:33:27.399Z
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -249,9 +249,7 @@ AppArmor profile to clear stale server-side-applied defaults.
 The Acer request changes are based on 15 days of cumulative cgroup memory
 peaks. They project 2,024 MiB of scheduler relief, including 176 MiB of
 recurring backup reservations. Fleet's former database preparation init request
-still determines its effective Pod request. The Mastodon restore reservation
-keeps its current request while the protected release preflight awaits a
-fresh successful restore.
+still determines its effective Pod request.
 
 The affected movable serving Pods stay assigned to Acer. The request changes
 do not lower memory limits. The shared ztunnel and Multus DaemonSets preserve
@@ -419,8 +417,7 @@ The [Istio system overlay](../../clusters/homelab/apps/istio/kustomization.yaml)
 selects istiod, the gateway, the CNI agent and ztunnel by service account
 and workload. Each policy selects both directions. Keep Cilium in audit
 until the control plane, monitoring and transport checks below pass.
-The gateway needs the [tunnel origins](../../clusters/homelab/apps/public-tunnel/configmap.yaml)
-and Traefik's [Mastodon route](../../clusters/homelab/apps/traefik/route-config/routes.yaml).
+The gateway needs the [webhook origins](../../clusters/homelab/apps/public-tunnel/configmap.yaml).
 An old VirtualService alone does not authorize a new backend. Check current
 clients and authorize the destination before reactivating a dormant route.
 

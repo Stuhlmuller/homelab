@@ -12,10 +12,6 @@ sources:
     resource: repo://.pre-commit-config.yaml
   - id: openwiki-source-827cecf9eca9139ac8e7367a
     resource: repo://clusters/homelab/apps/langfuse/values.yaml
-  - id: openwiki-source-7feddb235372986893da9fc8
-    resource: repo://clusters/homelab/apps/mastodon/kustomization.yaml
-  - id: openwiki-source-974038bcfba20b144a9cb77c
-    resource: repo://clusters/homelab/apps/mastodon/restore-verification-job.yaml
   - id: openwiki-source-4fbefc48f7f8bb8df22af69f
     resource: repo://clusters/homelab/apps/nix-builder/deployment.yaml
   - id: openwiki-source-52536621afbfff1f8abeed59
@@ -50,10 +46,10 @@ sources:
     resource: repo://projects/deluge-metrics/deluge-daemon-status-test.py
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2026-12-31T05:19:55.738Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-31T05:19:55.738Z
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # Validation Gates
@@ -330,9 +326,8 @@ The current Flannel CNI does not enforce NetworkPolicy. Do not count those
 manifests as isolation evidence; validate Tailscale ACLs, Istio authorization,
 listener path boundaries and application authentication through their real paths.
 The offline peer regression checks Cloudflared origins and gateway selectors,
-Harbor monitoring peers, Harbor and Mastodon gateway peers, and Mastodon's
-ambient HBONE TCP/15008 allowance. It cannot prove traffic through an
-enforcing dataplane; require the isolated canary before activation.
+Harbor monitoring peers and Harbor gateway peers. Require the isolated canary
+before activation to verify traffic through an enforcing dataplane.
 See [ingress](../runbooks/tailnet-ingress.md) and the
 [provider runbook](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/IaC/terragrunt-catalog/modules/tailscale-access/README.md).
 
@@ -1417,30 +1412,6 @@ data or an added field still fails the raw-Secret gate.
 
 ## Task lifecycle verification
 
-## Mastodon activation gates
-
-The [scheduled verifier](../../clusters/homelab/apps/mastodon/restore-verification-cronjob.yaml)
-runs at 03:35 America/Los_Angeles after the backup execution window. Kustomize
-copies that same isolated template into `mastodon-restore-verification-v6` for
-immediate verification. Verify template equality,
-schedule, exclusive batch placement, use of the backup's Harbor image, read-only
-backup access, disabled API-token mounting, and absence of production database
-or credential mounts. The verifier checks the dump checksum,
-restored schema, owner and media catalog; failures cannot report success.
-
-The check also supports recording an existing pause in Git. The only manifest
-changes may set the web, Sidekiq, and streaming replicas to zero. Each live
-Deployment must already be stopped at its observed generation. The Application
-must be healthy with manual sync idle, with drift limited to those Deployments.
-Both database recovery checks and the live Terragrunt plan still run.
-
-A completed restore Job records a database rehearsal. Verify media files and
-stable application keys independently. Verify login and streaming through the
-private route, SMTP delivery, and approved public federation and media paths
-as separate runtime checks. The [current Mastodon operator
-guidance](../workloads/inventory.md#mastodon) owns the application scope and
-links its retained shared connector.
-
 ## Reviewed secret-scan findings
 
 Static scanning uses tracked regular files, matching the hooks' symlink exclusion.
@@ -1549,29 +1520,6 @@ The [split resolver preflight](../runbooks/feature-validation/adguard-tailnet-dn
 reads the exact-main policy, private saved plan and live DNS. It accepts one
 in-place exit-node flag repair and only its matching inverse refresh drift.
 It reports plan readiness without applying or recording a cutover receipt.
-
-### Source-only Application stack refactors
-
-The Mastodon release preflight can prove equivalence for a `stack.hcl` change or
-an `IaC/root.hcl` change without Mastodon-specific edits. Terragrunt generation
-and rendering at the merge base and PR head must produce identical module
-files, declared inputs, backend and provider config, and normalized dependency
-edges. Changed workload files, missing evidence, or any runtime contract
-difference retain the Synced/Healthy, backup, and restore requirements.
-The comparison also evaluates shared roots and templates. Negative tests cover
-manifest, dependency, backend, provider, and module changes. Shared
-root, template, and module edits trigger protected preflight. Equivalence
-supports the current local Application root module. Unsupported JSON or
-generated variables, indirect file or module inputs, extra arguments, and hooks
-fail closed.
-The existing apply guard is matched exactly and its script contents are compared.
-
-On 2026-11-18, PR #1866 found Mastodon `OutOfSync` but `Healthy` against main
-`6f8112890`; three Deployments were out of sync and the live web replica count
-was zero. Image pins matched source. No workload was changed by this layout
-refactor. Follow-up: inspect the existing workload pause/drift ownership and
-reconcile through reviewed GitOps before a runtime change; the live release
-gate continues rejecting that baseline for material changes.
 
 ### Application plan API concurrency
 

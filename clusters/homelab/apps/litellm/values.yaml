@@ -19,7 +19,6 @@ numWorkers: 1
 # Wait for the old gateway to release its 1 GiB before scheduling a replacement.
 strategy:
   type: Recreate
-# Retain the existing gateway log level and Kubernetes probe timings.
 logLevel: ""
 livenessProbe:
   periodSeconds: 10
@@ -29,12 +28,15 @@ readinessProbe:
   timeoutSeconds: 1
 startupProbe:
   timeoutSeconds: 1
+  periodSeconds: 10
+  failureThreshold: 60
 resources:
   requests:
+    cpu: 250m
     memory: 1Gi
 nodeSelector:
   homelab.stuhlmuller.dev/batch-memory: 6gi-plus
-# Prefer workers so the hourly Renovate job can use its verified node.
+# Prefer workers to leave headroom on the single control plane.
 affinity:
   nodeAffinity:
     preferredDuringSchedulingIgnoredDuringExecution:
