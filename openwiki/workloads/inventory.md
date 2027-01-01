@@ -170,10 +170,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2027-01-01T00:27:53.507Z" }
+generated: { by: "codex", at: "2027-01-01T00:35:22.579Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T00:27:53.507Z
+    at: 2027-01-01T00:35:22.579Z
 ---
 
 # Workload Inventory
@@ -357,7 +357,7 @@ The disabled [upgrade inventory](https://github.com/Stuhlmuller/homelab/blob/dd6
 | `affine`               | `affine`           | `clusters/homelab/apps/affine`                  | `IaC/homelab/us-west-2/apps/affine/argocd`               | One replica each for AFFiNE, PostgreSQL, and Redis; PVCs retained; AFFiNE `0.27.0` with the canary namespace for new read/write workspace MCP credentials; PostgreSQL 16 with pgvector, an explicit 20 Gi retained claim, NFS-aware checkpoint/WAL tuning, a 30-minute probe recovery window, and 120-second shutdown grace; the 2026-07-20 fenced stale-lock recovery is complete and its one-shot hook has been removed; ephemeral Redis, with persistence disabled; former AOF claim retained, now unmounted; migration init container with `Recreate` ordering; 50 Gi blob storage; retained config; generated ECDSA signing key; disabled public signup; disabled Copilot/BYOK; and `https://affine.stinkyboi.com` through private Tailscale and Traefik with AFFiNE-owned authentication for web and native clients                                                       | external-secrets, cert-manager, istio, platform-storage |
 | `opengym` | `opengym` | [openGym deployment](../../clusters/homelab/apps/opengym/README.md) | `IaC/homelab/us-west-2/apps/opengym/argocd` | Single writer with a retained 5 GiB NFS claim. Private HTTPS at `gym.stinkyboi.com` via a dedicated Tailscale proxy and Envoy Gateway. | external-secrets, cert-manager, platform-envoy-gateway, platform-storage, tailscale |
 | `dawarich` | `dawarich` | [Dawarich overlay](../../clusters/homelab/apps/dawarich/) | `IaC/homelab/us-west-2/apps/dawarich/argocd` | [Private Gateway API ingress](https://map.stinkyboi.com). [Storage and recovery](#dawarich-storage-and-recovery). | external-secrets, istio, platform-envoy-gateway, platform-storage, tailscale |
-| `immich` | `immich` | [Immich overlay and runbook](../runbooks/immich.md) | `IaC/homelab/us-west-2/apps/immich/argocd` | [Cilium and strict ambient mTLS](../../clusters/homelab/apps/immich/access.yaml) limit server access to the dedicated Envoy Gateway and health probes. Only the server and PostgreSQL backup can reach PostgreSQL. Valkey accepts only the server. Preserve the volatile Valkey queue through verified private capture, isolated restore and tested transfer. A retained 1Gi `qnap-nfs41-retain` Valkey claim remains unmounted; its Perl writer guard is offline-only and not in active Kustomize. Daily NFS RDB capture and isolated smoke-load are separately staged, disconnected and suspended; no offsite producer or recurring RPO is established. Keep the library and database claims. The server is paused for Mastodon maintenance. [Coordinate capacity pauses with monitoring](../runbooks/immich.md#capacity-pause). | external-secrets, istio, platform-storage, traefik, tailnet-dns |
+| `immich` | `immich` | [Immich overlay and runbook](../runbooks/immich.md) | `IaC/homelab/us-west-2/apps/immich/argocd` | [Cilium and strict ambient mTLS](../../clusters/homelab/apps/immich/access.yaml) limit server access to the dedicated Envoy Gateway and health probes. Only the server and PostgreSQL backup can reach PostgreSQL. Valkey accepts only the server. Preserve the volatile Valkey queue through verified private capture, isolated restore and tested transfer. A retained 1Gi `qnap-nfs41-retain` Valkey claim remains unmounted; its Perl writer guard is offline-only and not in active Kustomize. Daily NFS RDB capture and isolated smoke-load are separately staged, disconnected and suspended; no offsite producer or recurring RPO is established. Keep the library and database claims. [Coordinate capacity pauses with monitoring](../runbooks/immich.md#capacity-pause). | external-secrets, istio, platform-storage, traefik, tailnet-dns |
 | `uptime-kuma` | `monitoring` | `clusters/homelab/apps/uptime-kuma` | `IaC/homelab/us-west-2/apps/uptime-kuma/argocd` | Declared private native-authenticated availability UI; retained local SQLite on acer and NFS archives; [coverage and acceptance](#uptime-kuma-availability-monitoring) remain distinct from rollout proof | external-secrets, cert-manager, istio, platform-storage, prometheus, traefik; generated SSM |
 | `openwiki` | `openwiki` | `clusters/homelab/apps/openwiki` | `IaC/homelab/us-west-2/apps/openwiki/argocd` | Read-only [wiki viewer](../operations/wiki-maintenance.md#private-viewer) with Tailscale, gateway OIDC and strict mTLS, generated content, no persistent state | platform-image-policy, argocd-image-updater |
 | `argocd-image-updater` | `argocd` | `clusters/homelab/apps/argocd-image-updater` | `IaC/homelab/us-west-2/apps/argocd-image-updater/stack.hcl` | The upstream Helm chart runs one controller replica. The curl canary has its own kubelet reader. The controller has separate readers for three proxy projects and signed homelab releases. See [verification prerequisites](../guides/argocd-image-updater.md). | external-secrets |
@@ -502,7 +502,7 @@ continues using Gluetun until canary verification and a cutover revision.
 [Freqtrade](../../clusters/homelab/apps/freqtrade/kustomization.yaml) runs in
 `automation` on Acer. The
 [Argo CD registration](../../IaC/homelab/us-west-2/apps/freqtrade/stack.hcl)
-tracks the workload. The dry-run bot is paused at zero replicas for Mastodon maintenance. It uses public Kraken data for BTC/USD, ETH/USD, and
+tracks one instance. It uses public Kraken data for BTC/USD, ETH/USD, and
 SOL/USD, with a simulated USD 1,000 wallet, stakes up to USD 450 and up to two
 simultaneous spot positions. Both the runner and its config select dry-run
 mode and use public market data without exchange keys.
@@ -908,8 +908,9 @@ is declared at 03:35 America/Los_Angeles after the nightly backup window.
 The dump and restore use separate tokenless accounts, `mastodon-dump` and
 `mastodon-restore`. The dump, restore verification and database-role Job
 use local Unix sockets. Keep their Pod networks closed.
-Web, streaming and Sidekiq each request one replica. Pause all three during
-Redis recovery. Resume through a reviewed replica change after recovery.
+Web, streaming and Sidekiq are paused to reserve capacity for Immich and
+Freqtrade. Verify scheduling room for the clients and backup jobs before
+resuming through a reviewed replica change.
 
 The [native policies](../../clusters/homelab/apps/mastodon/cilium-networkpolicy.yaml)
 pair each workload label and tokenless ServiceAccount with its peer. The
