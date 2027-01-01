@@ -129,8 +129,8 @@ spec:
             failureThreshold: 60
           resources:
             requests:
-              cpu: 100m
-              memory: 256Mi
+              cpu: 50m
+              memory: 144Mi
             limits:
               cpu: "1"
               memory: 1Gi

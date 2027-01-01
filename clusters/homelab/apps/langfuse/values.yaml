@@ -58,8 +58,8 @@ langfuse:
         initialDelaySeconds: 600
       resources:
         requests:
-          cpu: 250m
-          memory: 928Mi
+          cpu: 150m
+          memory: 816Mi
         limits:
           cpu: "1"
           memory: 2Gi
@@ -72,7 +72,7 @@ langfuse:
                     - key: kubernetes.io/hostname
                       operator: NotIn
                       values: [zimaboard-2]
-            # Leave room on Acer for the 768Mi ClickHouse backup restore.
+            # Leave room on Acer for the 512Mi ClickHouse backup restore.
             preferredDuringSchedulingIgnoredDuringExecution:
               - weight: 100
                 preference:
