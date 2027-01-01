@@ -61,9 +61,10 @@ systemctl --user list-timers homelab-update.timer
 
 Every Sunday at 08:00 UTC the operator selects one component, Talos first.
 It checks node identity, workload readiness, PVC binding, API and Talos health,
-and critical alerts. It preloads the signed installer or runs the Kubernetes
-upgrade dry run, then saves a verified etcd backup. Each new action requires
-unchanged main and a start before 09:00 UTC. Allow in-flight work to finish.
+and critical alerts. It preloads the signed installer for Talos updates and saves
+a verified etcd backup before either upgrade. The Kubernetes dry run follows the backup
+because Talos 1.11.3 can submit machine configuration during that step.
+Each new action requires unchanged main and a start before 09:00 UTC. Allow in-flight work to finish.
 Talos updates one worker at a time and acer last. Kubernetes uses the native
 ordered upgrade with image pre-pulling. Check `journalctl --user -u homelab-update`
 and the private directory for completion records.
