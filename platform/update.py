@@ -38,7 +38,7 @@ def versions(text):
             continue
         key, value = line.split(": ")
         require(key in LINES and key not in result and
-                re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", value), "invalid release declaration")
+                re.fullmatch(r"v(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", value), "invalid release declaration")
         result[key] = value
     require(result.keys() == LINES.keys(), "missing platform version")
     return result
@@ -53,7 +53,7 @@ def choose(current, desired):
         require(delta >= 0, "refusing downgrade")
         if delta:
             pending.append(key)
-    return pending[0] if pending else None
+    return next(iter(pending), None)
 
 
 def inventory(nodes, api):
@@ -120,7 +120,7 @@ def render(desired, directory):
     directory.mkdir(mode=0o700)
     version = desired["talos"]
     ref = installer(version)
-    (directory / f"talos-{version[1:]}.yaml").write_text(
+    (directory / f"talos-{version.removeprefix('v')}.yaml").write_text(
         f"machine:\n  install:\n    image: {ref}\n")
     version = desired["kubernetes"]
     worker = f"machine:\n  kubelet:\n    image: ghcr.io/siderolabs/kubelet:{version}\n"
@@ -129,14 +129,14 @@ def render(desired, directory):
                          ("scheduler", "kube-scheduler")):
         control += f"  {field}:\n    image: registry.k8s.io/{image}:{version}\n"
     for prefix, content in (("worker-", worker), ("", control)):
-        (directory / f"{prefix}kubernetes-{version[1:]}.yaml").write_text(content)
+        (directory / f"{prefix}kubernetes-{version.removeprefix('v')}.yaml").write_text(content)
 
 
 def installer(version):
     digest = run("crane", "digest", INSTALLER + ":" + version)
     require(re.fullmatch(r"sha256:[0-9a-f]{64}", digest), "invalid installer digest")
     ref = INSTALLER + "@" + digest
-    pin = ROOT / f"clusters/homelab/talos/patches/talos-{version[1:]}.yaml"
+    pin = ROOT / f"clusters/homelab/talos/patches/talos-{version.removeprefix('v')}.yaml"
     if pin.exists():
         require(f"image: {INSTALLER}:{version}@{digest}" in pin.read_text(),
                 "installer differs from reviewed offline pin")
@@ -172,8 +172,6 @@ def execute(key, target, nodes, api, sha, state):
             rows = talos(node, "image", "list", "--namespace", "system").splitlines()
             require(any(ref in row.split() and ref.split("@")[1] in row.split() for row in rows),
                     "installer not cached by digest")
-    else:
-        talos("acer", "upgrade-k8s", "--to", target, "--dry-run")
     run(sys.executable, "-I", ROOT / "scripts/talos-etcd-backup.py", "backup",
         "--destination", state, "--talosconfig", os.environ["TALOSCONFIG"],
         "--talosctl", shutil.which("talosctl"), timeout=600)
@@ -197,6 +195,9 @@ def execute(key, target, nodes, api, sha, state):
             expected[node] = target
             wait_ready(expected, api, (node, observed[node][1]))
     else:
+        # Talos 1.11.3 can submit machine configuration even during a dry run.
+        guard(sha)
+        talos("acer", "upgrade-k8s", "--to", target, "--dry-run")
         healthy()
         require(observe() == (nodes, api), "unexpected platform drift")
         guard(sha)
