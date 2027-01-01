@@ -73,7 +73,7 @@ sources:
 generated: { by: "codex", at: "2026-12-31T04:47:07.472Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T00:14:48.246Z
+    at: 2027-01-01T00:24:40.036Z
 ---
 
 # Tailnet And App Ingress

@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/deluge/restore-verification.yaml
   - id: openwiki-source-c38d6b6d9288085ef86d87be
     resource: repo://clusters/homelab/apps/openwiki/cilium-policy.yaml
-generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
+generated: { by: "codex", at: "2027-01-01T00:27:53.507Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-31T04:36:47.635Z
+    at: 2027-01-01T00:27:53.507Z
 ---
 
 # Cilium networking and policy
@@ -1709,14 +1709,15 @@ restrict Traefik by namespace, Pod label and service account. Verify the
 application and backup policies independently.
 
 Extend the same boundary to the AgentBox pilots,
-Cordium, Kagent, cilium-check-2467 and Mastodon. Preserve zero replicas
+Cordium, Kagent and cilium-check-2467. Preserve zero replicas
 and suspended jobs. Failed diagnostic Pods are historical records.
 Mastodon's active PostgreSQL and Redis Pods already have bidirectional
 isolation. Check their local readiness and the latest successful offline
-backup and restore verification before and after enrollment. Leave the
-web, streaming and Sidekiq clients stopped. Federation requires reviewed
-peer names and ports before activation. The staged policies retain DNS,
-datastore and SMTP access. They omit arbitrary public HTTP and HTTPS.
+backup and restore verification before and after enrollment. During recovery, keep
+web, streaming and Sidekiq stopped until the recovery checks pass.
+Web and Sidekiq allow federation to `mastodon.social` on TCP 443 with
+matching TLS SNI. Retain DNS, datastore and SMTP access and deny other
+public HTTP and HTTPS destinations.
 Exercise a named peer and verify unrelated destinations are denied
 before enabling federation.
 

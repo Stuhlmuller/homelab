@@ -60,10 +60,10 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/backup-ownership.yaml
   - id: openwiki-source-b8e8b7405b7234a1ce62dc56
     resource: repo://clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml
-generated: { by: "codex", at: "2026-12-31T05:19:55.738Z" }
+generated: { by: "codex", at: "2027-01-01T00:27:53.507Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-31T05:19:55.738Z
+    at: 2027-01-01T00:27:53.507Z
 ---
 
 # NFS Storage
@@ -718,9 +718,10 @@ still uses loopback inside its Pod.
 
 ### Mastodon Redis recovery
 
-Keep the three Mastodon clients paused. The scheduled PostgreSQL backup
-does not cover Redis queues. Keep `mastodon-redis-local` authoritative until
-the separate Redis restore, locking and recovery checks pass.
+Pause all three Mastodon clients during Redis recovery. The scheduled PostgreSQL backup
+does not cover Redis queues. Keep `mastodon-redis-local` authoritative on
+`zimaboard-1` with no automatic failover. If the node fails, keep clients
+offline until the original writer and its data have been verified.
 
 1. Compare the [storage declarations](../../clusters/homelab/apps/mastodon/storage.yaml)
    with `kubectl -n mastodon get pvc` and `kubectl get pv`. Require independent
