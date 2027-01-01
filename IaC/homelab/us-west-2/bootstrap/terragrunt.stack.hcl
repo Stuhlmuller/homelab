@@ -6,14 +6,14 @@ unit "argocd_control_plane" {
     argocd_image = {
       repository      = "harbor.stinkyboi.com/mirror/dhi.io/argocd"
       imagePullPolicy = "IfNotPresent"
-      tag             = "3.4-debian13@sha256:d914a19bb30a7e430a483cde19b6a76a34faf1bcf9a76fb08f1c1c5674afad87"
+      tag             = "3.5-debian13@sha256:c5bd29cba0f381c5b043af4f2ebe075f004b762b92559f3067cf20876bad242d"
     }
     # All hosted Argo CD binaries share this scanned amd64 child while source_tag matches the recovery index.
     argocd_hosted_proxy = {
-      source_tag = "3.4-debian13@sha256:d914a19bb30a7e430a483cde19b6a76a34faf1bcf9a76fb08f1c1c5674afad87"
+      source_tag = "3.5-debian13@sha256:c5bd29cba0f381c5b043af4f2ebe075f004b762b92559f3067cf20876bad242d"
       image = {
         repository = "harbor.stinkyboi.com/proxy-dhi/argocd"
-        tag        = "3.4-debian13@sha256:825f9bf725b94829de2b1ee02c2679c48c32f935c763fa867068e7be448fbf3a"
+        tag        = "3.5-debian13@sha256:7b731b2f8c55bcac068bd72a699c0142fe800829472fb2bed9160f6a8d7963c1"
       }
     }
     dex_image = {

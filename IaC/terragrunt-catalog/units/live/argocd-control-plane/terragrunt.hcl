@@ -151,12 +151,14 @@ inputs = {
   create_namespace = true
   repository       = "https://argoproj.github.io/argo-helm"
   chart            = "argo-cd"
-  chart_version    = "9.5.15"
+  chart_version    = "10.11.7"
 
   values = [
     yamlencode({
       global = {
         image = values.argocd_image
+        # The cluster already enforces Cilium policies and Istio authorization.
+        networkPolicy = { create = false }
         affinity = {
           nodeAffinity = {
             type = "hard"
@@ -255,8 +257,7 @@ inputs = {
       controller = merge({
         podLabels = local.ambient_pod_labels
         replicas  = 2
-        # Chart 9.5.15 relies on the StatefulSet default OrderedReady.
-        metrics = local.argocd_metrics
+        metrics   = local.argocd_metrics
         # Reserve a baseline for both shards. Cache use is uneven, so leave memory uncapped.
         resources = { requests = { cpu = "500m", memory = "256Mi" } }
         podAnnotations = {

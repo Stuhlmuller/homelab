@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2fb37f1b5f2fe103741386246829f95309924012709650e660ec0a3a567220e1",
+  "pageVersion": "sha256:f563d3cb7a45d18d131b6b7df4a7050e278b8d215a8f1a9ddbf1f9c8c74f1490",
   "claims": [
     {
       "id": "claim_8511bbbd8fd8433eaab510ad9ad6baee",
       "statement": "Argo CD and the Langfuse worker use required placement rules excluding zimaboard-2.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L135-L145",
-          "version": "repo-lines-v1:sha256:e27f3da694de74a866602a6de60bd3420aed6ef2906c3100ffbada15791b96c2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzNDA4MjdhYjI1MzU1YzhlMDg5MWE5ZTFhMGNlZWYwMTc1YWFlOGNhZmU0OGZhMTNlYjBjNTEwZWU1ZjM2ZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiZjExOTlhMzA1YzI3ZTYwNjkxYTA3NjlhYzIyODk0ZGI5YWQ5YjUyYzE5MDE4YzEyMTczNjg1MTNhM2U1NTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlMGU1MWNmNmEwYTZkNTcxMDEwZTBmNzNlYjg4OTJhZmNkZDhhNDllNDM5NDY0NTRiYzNkYzNiZmRiZDhjMTIifQ"
+          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L162-L170",
+          "version": "repo-lines-v1:sha256:d7ad9d924b71011499648b417027f993646ce070813dd0018ce3d24eff41b07b:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYxODgxZjg5ZmE2NDZlZmRhNDY3ZWIxNzgwZGQzMGY3MGU2ZjQwNDAxMGZlNWJhNGU3NjJhMDYxODg0ZjY3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODgwMDVkNTcxMDZhMzYyZWIwMDBkYWYzZGE0Njc0YzgyYjUxOGZmNWEyZTJmNjdlZThlNzU3YTMzM2MyYWY2NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI2ODQ1MTc5Njk4Zjg5ZWI2NDAyNzRjNWM0ZDMwNTNmZTRmZDg4ZTkwZTIxZGU3ODM2OWYzYWMxNjM0NmY5MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDEzNDFkMGM1ODgyZTkxYTY2YzYwY2I4NjAyMGIyNDdmMGFmYzMzNmNkZjc2YzBhZTE4YmNkMjBhYzhmZTFkNSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L132-L146",
-          "version": "repo-lines-v1:sha256:ba5303ef25b799e850ffc7747b19005d1a1d25e68c3962cf97af6e824a809f96:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0ZWU0ZWZjOTdkOTU0MmJhMzNiNTVjMzdlMGFjNzMzODRhNzU3YWQzNjhjODg5ODkwZTEyYWM4MDg4ZDYxYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkYzgzYjMyYjZhYmQ3NWI3OGYzZTA3YTdjMjkyNjg4OGMxNzRhYjE2ZGEzNDYyYzJhZWNjMDBhNTMyMzM3YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2Y2VmYTRmYThhY2U5NGY4OWE3YmE1ZTFiOWJjYzBmN2I1ZjljY2E3MjA0YjMxMmZiNWVlOTgzYjg4ZWZkZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwYTZhZGYzN2RlNDQyM2FiNzZmN2M0MTYzOGMzMzViZGYwYzg5YTg0ZjdhNzNlMTk4ZTQ5OWI2NGVhNzIxYzUifQ"
+          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L139-L146",
+          "version": "repo-lines-v1:sha256:89677d8f7a44a813f893e99a62f87467e803f95f468ca20ee366639bba05f489:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjRlZTRlZmM5N2Q5NTQyYmEzM2I1NWMzN2UwYWM3MzM4NGE3NTdhZDM2OGM4ODk4OTBlMTJhYzgwODhkNjFiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBlMTRjMTI5ZmYzOTQ4YjUzMjc2YzFjYmExYjI2NDI2ZjM1MThkNjZmODRlOTNiMzljNTVhNzAwMTNiNWQzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzZjZWZhNGZhOGFjZTk0Zjg5YTdiYTVlMWI5YmNjMGY3YjVmOWNjYTcyMDRiMzEyZmI1ZWU5ODNiODhlZmRmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTAxODc5ZTNjNjIyZDlhMGIxYWY1NzY4NjgwYTZhMTY5YjBlYWRhZTA0MmI4MTRmY2JkYzBkMDdiZmYyMzU1ZCJ9"
         }
       ]
     },
@@ -21,11 +21,11 @@
       "statement": "n8n uses Recreate and declares a 768 MiB memory request with a 2 GiB limit.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/n8n/values.yaml#L112-L117",
+          "resource": "repo://clusters/homelab/apps/n8n/values.yaml#L113-L118",
           "version": "repo-lines-v1:sha256:86a75619130c1f2d3ea765af9f93e5c29187665562fe7369c33a7b7aba924e97:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTMwZWU2ZjA0MWFkOGI2YjgzYTI0ZjVlZGJhYjEwZDFkOTNlNTBjMWFiYjlkZTc3NmIwMmQzOTgzYTIwM2RkYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2FmMjE2ZjBlNTc1N2YyYzYxNmY2MDgwYzU4Mzk4Njc1Zjc3OGNmNmEzNmUwM2Q0NDNiZTkxMzFhZDZlNDc4ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTc4ZDg2MzI3MmRjMjljMzIzMzNmYWY1MDJlYWVmOGY0MGRiOTJlNjhlMzlkYTg1YzNmYWM5MjZhODRhN2UzZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2FjYzI5NDA3ZWYzNGI1NWMxN2FiNmI1YjIwOTA5N2Y5NDI2NDYxMDkxZjA0OWI5Y2ZjZDIxOWVjNGYxMWI2NyJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/n8n/values.yaml#L17-L17",
+          "resource": "repo://clusters/homelab/apps/n8n/values.yaml#L18-L18",
           "version": "repo-lines-v1:sha256:187f72be34bbf07563e7b63bc44c4b572b911727f343273f17dfca7ad068bcd1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTg3ZjcyYmUzNGJiZjA3NTYzZTdiNjNiYzQ0YzRiNTcyYjkxMTcyN2YzNDMyNzNmMTdkZmNhN2FkMDY4YmNkMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTg3ZjcyYmUzNGJiZjA3NTYzZTdiNjNiYzQ0YzRiNTcyYjkxMTcyN2YzNDMyNzNmMTdkZmNhN2FkMDY4YmNkMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWU1NjZmZTY3OTE1NGNiNmQzNDRhOWJlZDc4ZWI5MGM1ZmI0YjIzYjE1MjdiYjc2YTlhMzQ5MTA0ZmQwMWY0MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODMyMWVmZmRiYjZkYWIxNzVlZDllZTIwZDFkYzgwNmQ2Njg2ZjgzODk2NTc0NjllZjEyZDhlMGZjZGUxYmE0ZiJ9"
         }
       ]
@@ -47,6 +47,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T19:57:03.933Z"
+    "at": "2027-01-01T00:44:14.668Z"
   }
 }
