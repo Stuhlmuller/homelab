@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:515741b1620264ccc763375c7f59b3cff57e36003ba1bdfb604e432d63686a0e",
+  "pageVersion": "sha256:25a50f691a9d84e8e849f77532c20a24bb1f0d114d919e961295ce7842cba4e5",
   "claims": [
     {
       "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
@@ -81,7 +81,7 @@
       "statement": "The Mastodon Redis server and its directory initialization container use the same digest-pinned Redis image through the Docker Hub proxy and share the namespace-scoped pull secret.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/mastodon/redis.yaml#L145-L148",
+          "resource": "repo://clusters/homelab/apps/mastodon/redis.yaml#L149-L152",
           "version": "repo-lines-v1:sha256:27e16a9ce690db7379d9210fb40765518c5788a396b04702a04ca849f8c427e6:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTljNWYyMWRkY2M4OTNhMjMyNDVjOWZiODhlODY5MTE4N2JmOTVjZWU5NjdkZDMwYmVkM2NmM2MxNDFhY2M0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTFhZjkwYmE1NDFlYWIwMDVjMzRjN2YzMGYyOTM5OTg1YzMzZWMyYjliNTY0NDk4NTNmNGNjYTQ2MTc3ZGI1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmUxYWJmZDhiMDc4MjgxNjQwZGUyMGMyODFmZTMxNTliYThhMDBlODhjNTI0YjljZjQ5NTcyNzJlZGM2MWM1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2EyM2FjZGNlYmUyYTRiNDc1Yjg1MTcwNmI5YjhmODU4NWU1ZDcyMTZlNzRkMDk1NzczMWJiOGRmNmYxNDA5MCJ9"
         },
         {
@@ -134,7 +134,7 @@
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl",
-          "version": "repo-file-v1:sha256:b63005d1a0e8e51df4b5a9ef52b7a5d7389df47e459bb2900a1db273c294b6ae"
+          "version": "repo-file-v1:sha256:65ffed13686bf97b3af574e612ee29be0081d5680d121a000a977e814f3d43d1"
         },
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/harbor/stack.hcl#L9-L17",
@@ -231,10 +231,24 @@
           "version": "repo-lines-v1:sha256:40449a5237c89332c5c33542f2dc64237f69d57eb6df592859afd3275a8e5b4f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU4MWQ5NzRkNDY0YzAwZDFiZjkxNTI3NGNhNzRlMWVjMDI2YTk3MTI4YzNjYmYzOGI5ZmRiMjZjYmNhZGUwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODgzMTIzM2QyOGQ5NTM1ZDdiMzc2MWQyMWEzZTlhZTQzZDgxNjBmZDUxMDM1YTE1MzdkMDE4MmU4Njg4Zjg5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzE1MTc2OGQyMDM1ZmRjNTBmNzhjYjQ3ZGI1MGI0ZWYwMTg4ZDM0N2RlNzlkNjQ5YjExMzEyYTlkMjQ0NjYyMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjZmNjQyNDJhZjRjOGVjZmM4MDI5NmUwZWJlNDZhZThmNjY4OTFmNjdjZjdmYTVlYjU3ZjNjM2RkOWNkYmQ2NyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_d7f5d5e497ad42b39afa9fcd23f16d9c",
+      "statement": "Harbor uses a pinned PostgreSQL 18.6-bookworm bootstrap and tracks the 18-bookworm channel.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl#L11-L11",
+          "version": "repo-lines-v1:sha256:a69710fb52149a6b8e444870071e043e84ac243a4ad7cc14c3adf59dc9bfb08b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5NzEwZmI1MjE0OWE2YjhlNDQ0ODcwMDcxZTA0M2U4NGFjMjQzYTRhZDdjYzE0YzNhZGY1OWRjOWJmYjA4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5NzEwZmI1MjE0OWE2YjhlNDQ0ODcwMDcxZTA0M2U4NGFjMjQzYTRhZDdjYzE0YzNhZGY1OWRjOWJmYjA4YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTAyYjk1YzA0NzI0OTgzZDUyOGE2Y2ZmOTlhZDU4YWNhZjg4MDRhMzM3OWE1MmM1ZjUyZTA1ZmIxZWRjNzdmZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmZkYjRkMDBiOTVmYzY4NzY2NzI5OWQ4ZWJlMmJhMWE0NDQyYTk2Y2I4NDcyMmIwOGMwYWY4ZDg4MDJjNzE0OSJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/harbor/runtime/postgres.yaml#L80-L80",
+          "version": "repo-lines-v1:sha256:51a5a9ea1fcb1e0adfb9de71c801518916fcf5611c79b84b5ef6e10a0c9d817d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTFhNWE5ZWExZmNiMWUwYWRmYjlkZTcxYzgwMTUxODkxNmZjZjU2MTFjNzliODRiNWVmNmUxMGEwYzlkODE3ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTFhNWE5ZWExZmNiMWUwYWRmYjlkZTcxYzgwMTUxODkxNmZjZjU2MTFjNzliODRiNWVmNmUxMGEwYzlkODE3ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjk5ZTM1NDA5MTM5MzEwNTFmYzQxMGQwYTI1MWM4ZjRhNDcyYmExMTFhZDc1ODYyOTY5YzhhZmM1OTcwYTI5ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTFlZWU4MzM1M2FmN2JjNzZiMmY0YTZkOGJkNDY5NGI1NDIyZDA3ZDcxMzRmN2RkNTMwOGYzNDNhODczODVjZiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T23:27:39.667Z"
+    "at": "2027-01-01T00:41:58.782Z"
   }
 }

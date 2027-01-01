@@ -24,12 +24,24 @@ sources:
     resource: repo://clusters/homelab/components/servarr-config-backup/kustomization.yaml
   - id: openwiki-source-ca369f54de8b861c5ed22bb3
     resource: repo://IaC/homelab/us-west-2/apps/affine/stack.hcl
+  - id: openwiki-source-4fa9fe5ef958e7c5eeddafb1
+    resource: repo://IaC/homelab/us-west-2/apps/deluge/stack.hcl
+  - id: openwiki-source-e92c96f4bbaf34c13dc8939e
+    resource: repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl
   - id: openwiki-source-076f07059bdaafc176ca7b92
     resource: repo://IaC/homelab/us-west-2/apps/immich/stack.hcl
   - id: openwiki-source-08600e6429aff651b41d7bf1
     resource: repo://IaC/homelab/us-west-2/apps/maintainerr/stack.hcl
   - id: openwiki-source-81eb22463f7e995fa8bd3b58
     resource: repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl
+  - id: openwiki-source-0c00f6db8dd49d62511a3f75
+    resource: repo://IaC/homelab/us-west-2/apps/openclaw/stack.hcl
+  - id: openwiki-source-8df2265491a3f90397184b9b
+    resource: repo://IaC/homelab/us-west-2/apps/openwiki/stack.hcl
+  - id: openwiki-source-5f22a4ce91ddcff5942b24e6
+    resource: repo://IaC/homelab/us-west-2/apps/pinchflat/stack.hcl
+  - id: openwiki-source-fab871e01e7dc0fd6eccdac7
+    resource: repo://IaC/homelab/us-west-2/apps/pocket-id/stack.hcl
   - id: openwiki-source-70c38a9a956b63c7c378184b
     resource: repo://IaC/homelab/us-west-2/apps/public-tunnel/stack.hcl
   - id: openwiki-source-15c2f9890debd09f0fa081ee
@@ -42,10 +54,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/uptime-kuma/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
+generated: { by: "codex", at: "2027-01-01T00:41:58.782Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-31T04:36:47.635Z
+    at: 2027-01-01T00:41:58.782Z
 ---
 
 # Argo CD Image Updater
@@ -384,7 +396,8 @@ its config before restoring pruning and resuming updates.
 stable Deluge releases, including majors, to `latest`. Track the release through the GHCR proxy
 under `proxy-ghcr/linuxserver/deluge`. The chart's `defaultContainerOptions.image`
 keeps the daemon, metrics and port configuration containers on one version.
-BusyBox and Gluetun track their own pinned tags. All three targets require
+BusyBox retains its pin. Gluetun follows stable three-part releases with a
+`v` prefix, starting at `v3.41.3`. All three targets require
 a successful scheduled `deluge-config-backup` followed by a successful
 `deluge-config-restore-verification` scheduled after the backup finished.
 Both must be current within 30 hours. Keep historical archives separate
@@ -468,7 +481,7 @@ restoring the previous image and matching pre-migration data.
 ## OpenWiki runtime updates
 
 The [viewer stack](../../IaC/homelab/us-west-2/apps/openwiki/stack.hcl)
-tracks the existing NGINX `latest` channel through Harbor's Docker Hub proxy.
+tracks the NGINX `stable` channel through Harbor's Docker Hub proxy.
 Only Image Updater writes the digest into the Application's first source.
 The shared module leaves Kustomize images under runtime ownership.
 The [admission policy](../../clusters/homelab/platform/image-policy/openwiki.yaml)
@@ -939,6 +952,10 @@ the reviewed release, check both scans and review the database hooks.
 requires a separate database migration.
 The DHI PostgreSQL 18 tag also checks each active Harbor, LiteLLM, n8n, SyncStorage and Pocket ID database backup and the media database backup and restore verification when active.
 These checks exclude [Redis queues](storage-nfs.md#mastodon-redis-recovery).
+OpenClaw follows stable numeric releases from `2026.11.4` onward.
+The shared Python channel for OpenClaw, Harbor runtime and Pinchflat
+is `3-alpine`. Harbor runtime and Pocket ID track PostgreSQL `18-bookworm`.
+Mastodon tracks Redis `7-alpine`. Keep database major upgrades separate.
 OpenClaw runtime, Nix and Python images require `ai/openclaw-runtime-backup`.
 This covers the online SQLite copies. A Python tag shared with Harbor
 also waits for Harbor's database backup. AdGuard, DevLake, Image Updater

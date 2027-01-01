@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cfc838691bd03290dd302ce8d26f3793a3f326fd5778230af5874ded935d4d49",
+  "pageVersion": "sha256:25ab9d26d4950d5bc53bf08fd1277d94283799ffdf1426b7324ce5f789c6c219",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -662,11 +662,11 @@
     },
     {
       "id": "claim_fc95590484484b6d99187bdeacfc0133",
-      "statement": "Pinchflat tracks latest and the shared Python 3.14.10-alpine3.23 tag through Harbor, with Python targeting both deployment and backup.",
+      "statement": "Pinchflat tracks latest and the shared Python 3-alpine tag through Harbor, with Python targeting both deployment and backup.",
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/pinchflat/stack.hcl#L19-L36",
-          "version": "repo-lines-v1:sha256:83bfa7f7dfb042691314275154290c7f389de0e5c3d40bbe1f91c0b1d502cf76:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjRmZmUxM2E2NDg2MGYwMDFiMTZiNTljODc0MDBlYzE1YjliMjU3MGI2Y2JhNGU3NGE4ZThlYWZlNDQ5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzYjEyNDI5YzA0NWRiMjA4NDRlYmEyOTA5OGVkYTg4NzhiMGU4ZTdhYTc1ZGJkYThhMWU0MDUzZDA3ZmUxZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExMGZiZjMwZWRmNzIxY2I1NjEzZmJjMDRhODEwZjIxYWUxMzZiYzZlNDhjNmE2MDJkOWJjOWM4MGQ1ZTZiMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzZDk2NjczMDNiMWVkNmZhMWM1NmVkYTc2ZTc3M2E4NWJkNTM0MzVlNjdhYmMwMjlhNTU2NGEzZDdhYjFiZTgifQ"
+          "version": "repo-lines-v1:sha256:f0173eae80a260f06fe3e1562b035917aebe5afcfbc1ff18c01d49ca3dc14ec6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjRmZmUxM2E2NDg2MGYwMDFiMTZiNTljODc0MDBlYzE1YjliMjU3MGI2Y2JhNGU3NGE4ZThlYWZlNDQ5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzYjEyNDI5YzA0NWRiMjA4NDRlYmEyOTA5OGVkYTg4NzhiMGU4ZTdhYTc1ZGJkYThhMWU0MDUzZDA3ZmUxZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExMGZiZjMwZWRmNzIxY2I1NjEzZmJjMDRhODEwZjIxYWUxMzZiYzZlNDhjNmE2MDJkOWJjOWM4MGQ1ZTZiMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzZDk2NjczMDNiMWVkNmZhMWM1NmVkYTc2ZTc3M2E4NWJkNTM0MzVlNjdhYmMwMjlhNTU2NGEzZDdhYjFiZTgifQ"
         },
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/pinchflat/stack.hcl#L2-L3",
@@ -865,6 +865,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-01T00:35:22.579Z"
+    "at": "2027-01-01T00:41:58.782Z"
   }
 }

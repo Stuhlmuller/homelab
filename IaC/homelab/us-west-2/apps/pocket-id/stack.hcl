@@ -24,7 +24,7 @@ inputs = {
       kustomize        = { name = local.image }
       }, {
       alias            = "postgres"
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18.6-bookworm"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18-bookworm"
       source_paths     = ["clusters/homelab/apps/pocket-id/postgres.yaml"]
       use_proxy_reader = true
       kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres" }

@@ -27,7 +27,7 @@ inputs = {
       }
       }, {
       alias            = "gluetun"
-      image_name       = "harbor.stinkyboi.com/proxy-ghcr/qdm12/gluetun:v3.41.3"
+      image_name       = "harbor.stinkyboi.com/proxy-ghcr/qdm12/gluetun:stable-semver-v3.41.3"
       source_paths     = ["clusters/homelab/apps/deluge/values.yaml"]
       use_proxy_reader = true
       helm = {

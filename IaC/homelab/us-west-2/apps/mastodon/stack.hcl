@@ -41,7 +41,7 @@ inputs = {
       kustomize        = { name = "harbor.stinkyboi.com/proxy-dhi/postgres" }
       }, {
       alias            = "redis"
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/redis:7.4.11-alpine"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/redis:7-alpine"
       use_proxy_reader = true
       source_paths     = ["clusters/homelab/apps/mastodon/redis.yaml"]
       kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/redis" }

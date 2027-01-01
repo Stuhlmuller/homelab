@@ -65,11 +65,11 @@
       "completedRunId": "5479be5d-aff7-4a22-bb2e-20fee795115c"
     },
     "/openwiki/guides/argocd-image-updater.md": {
-      "gitHead": "ecd5e2fb17b02a65b1d289c71b8fc437fea91662",
-      "sourceFingerprint": "sha256:88f8c3f5ab5e514e27a58ae0fd50ca4b276204bf51e13fe0c5c30914e7fbd265",
-      "pageVersion": "sha256:e0bc0c47f8c9a3f1a30d05761fae9aa5266750f599b2877280912b6589192b77",
+      "pageVersion": "sha256:ac16bc8fd89b16aaab1189eecd4555e4fe0585f1547e169026119110194dab35",
       "completedBy": "codex",
-      "completedRunId": "25db205e-fe8a-4107-8f5c-cca6ad2febc4"
+      "completedRunId": "b0d7027f-8190-4e6d-93ad-2328cd47a704",
+      "gitHead": "585f839106135aa71997c070d689ffe3c552837e",
+      "sourceFingerprint": "sha256:f41a958b32d2b9a468b68e1d4aff44384d04cb8bee37cdc059c091e161af7a84"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -100,11 +100,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/harbor-image-mirroring.md": {
-      "gitHead": "61ee5cf7177b2600199ddaf965169b70557892d6",
-      "sourceFingerprint": "sha256:3666295d8695ee3d414c788d9a0e9714fbb7e78430d86d6ad40697f25b404cd2",
-      "pageVersion": "sha256:515741b1620264ccc763375c7f59b3cff57e36003ba1bdfb604e432d63686a0e",
+      "pageVersion": "sha256:25a50f691a9d84e8e849f77532c20a24bb1f0d114d919e961295ce7842cba4e5",
       "completedBy": "codex",
-      "completedRunId": "c98b52d7-34f8-411a-a786-2d4e6726cbe9"
+      "completedRunId": "b0d7027f-8190-4e6d-93ad-2328cd47a704",
+      "gitHead": "585f839106135aa71997c070d689ffe3c552837e",
+      "sourceFingerprint": "sha256:f41a958b32d2b9a468b68e1d4aff44384d04cb8bee37cdc059c091e161af7a84"
     },
     "/openwiki/guides/harbor-tailscale-production.md": {
       "gitHead": "929ee74b48593dbb7da2f7e52f7cb46cafff7cf2",
@@ -520,11 +520,11 @@
       "completedRunId": "886ff1d0-de29-419b-b824-c6e25a3613f3"
     },
     "/openwiki/workloads/inventory.md": {
-      "pageVersion": "sha256:cfc838691bd03290dd302ce8d26f3793a3f326fd5778230af5874ded935d4d49",
+      "pageVersion": "sha256:25ab9d26d4950d5bc53bf08fd1277d94283799ffdf1426b7324ce5f789c6c219",
       "completedBy": "codex",
-      "completedRunId": "3f83a706-5fea-4fbb-922c-f27e76d72326",
-      "gitHead": "39c85842776434ff600fcbf2446088fbe4440144",
-      "sourceFingerprint": "sha256:49b740d95163d067346478a53903b534e80fe345e5d2c66895a1ed9588c51b65"
+      "completedRunId": "b0d7027f-8190-4e6d-93ad-2328cd47a704",
+      "gitHead": "585f839106135aa71997c070d689ffe3c552837e",
+      "sourceFingerprint": "sha256:f41a958b32d2b9a468b68e1d4aff44384d04cb8bee37cdc059c091e161af7a84"
     }
   }
 }
