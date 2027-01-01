@@ -97,8 +97,8 @@ jobs:
       - run: git fetch --no-tags --depth=1 origin refs/heads/main
       - run: git diff --quiet --exit-code HEAD FETCH_HEAD -- .github/workflows/harbor-catalog.yml .github/harbor-readback.json clusters/homelab/platform/image-policy/images.json policy/workflows.rego
       - run: sha256sum clusters/homelab/platform/image-policy/images.json .github/harbor-readback.json > "$RUNNER_TEMP/inputs"
-      - run: grep -Fxq 'b249a7f3af6808c81af2f60d1c8fd59290f270c84e891f4a4f1f4010ccf828b6  clusters/homelab/platform/image-policy/images.json' "$RUNNER_TEMP/inputs"
-      - run: grep -Fxq 'a2f01bd7fad9e8b5e92686fba8327ebf918345f9f3712c1cc5421f10e88b2c31  .github/harbor-readback.json' "$RUNNER_TEMP/inputs"
+      - run: grep -Fxq '42aa9c1053b3445894115a6ed6feb07d0c8ca969707149c9674aac6509a44689  clusters/homelab/platform/image-policy/images.json' "$RUNNER_TEMP/inputs"
+      - run: grep -Fxq 'dd94e4fdb7fb709ef4385ade2c4359bef5ddf25712e98e7d05805d5857b6fe2e  .github/harbor-readback.json' "$RUNNER_TEMP/inputs"
       - run: install -d -m 700 "$RUNNER_TEMP/reader"
       - run: jq -ec --arg batch '${{ matrix.batch }}' '.[$batch].sync' .github/harbor-readback.json > "$RUNNER_TEMP/reader/sync.yaml"
       - run: jq -er --arg batch '${{ matrix.batch }}' '.[$batch].checksums[]' .github/harbor-readback.json > "$RUNNER_TEMP/reader/expected.sha256"

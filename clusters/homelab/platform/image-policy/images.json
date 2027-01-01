@@ -475,6 +475,9 @@
       "source": "ghcr.io/siderolabs/kubelet:v1.34.11@sha256:d30a104cc43649aff40f94b00a935b75c4f0a17ae2317f5fabf43974c7055616"
     },
     {
+      "source": "ghcr.io/siderolabs/kubelet:v1.34.13@sha256:46384b7fe28f4b9735cf164acf915a1bf1e2c72e14e32759c720bc93c9f48e1b"
+    },
+    {
       "source": "ghcr.io/siderolabs/kubelet:v1.35.9@sha256:40c4200b8163a952bbde447febd9822cb986b70ec785f39c4cfcb8e377b05b55"
     },
     {
@@ -589,10 +592,16 @@
       "source": "registry.k8s.io/kube-apiserver:v1.34.11@sha256:c7aac63a5f4154da416802b1ecb3f5349d9eade8f3cc3dcf57efb5ed0f685e69"
     },
     {
+      "source": "registry.k8s.io/kube-apiserver:v1.34.13@sha256:3bd7cd8518102b93d7af664ac47d21adb1143a375bbc86f87a36b9e6dd9f0d97"
+    },
+    {
       "source": "registry.k8s.io/kube-apiserver:v1.35.9@sha256:32abf8e4e2ae679b35c719a04902c2ae1a98a5b8648ac034a4672e39660f8a73"
     },
     {
       "source": "registry.k8s.io/kube-controller-manager:v1.34.11@sha256:cbb63968eb76f6a167b075a12132d690bb2be11a25088fc0ac549d6aa6f8035f"
+    },
+    {
+      "source": "registry.k8s.io/kube-controller-manager:v1.34.13@sha256:de5c459861511517b1daea0ea4e0574f32a0687a7d58f21c93345e95e42afbb1"
     },
     {
       "source": "registry.k8s.io/kube-controller-manager:v1.35.9@sha256:d7e4983f79ee763f7c56226395ab9c55261ff6035df5ed23eef9bd26b63eb140"
@@ -601,10 +610,16 @@
       "source": "registry.k8s.io/kube-proxy:v1.34.11@sha256:ab8219b43a5ddbafad58bf901509c29994e79fcd7e3b6c47f67f0af790328d89"
     },
     {
+      "source": "registry.k8s.io/kube-proxy:v1.34.13@sha256:f8604e1ec20697dea79504f561870eb3abdbe2cccc3f0823be9af82462c16c7b"
+    },
+    {
       "source": "registry.k8s.io/kube-proxy:v1.35.9@sha256:d08adb0c8c2c68075f1e6fa6c4c82880c5af54c1686ac20d22af612082c32a31"
     },
     {
       "source": "registry.k8s.io/kube-scheduler:v1.34.11@sha256:54d5f94040d210a6482e53c9bfeabda7be07e961d7667cff34eb469df3b5c658"
+    },
+    {
+      "source": "registry.k8s.io/kube-scheduler:v1.34.13@sha256:85b4ec295146cfcc4d04ef058b36a346e73abfc64a0ded160f8f045cf2e0edf0"
     },
     {
       "source": "registry.k8s.io/kube-scheduler:v1.35.9@sha256:d96574ba699bc887eeefcc05d9f7828b4df5ba75feac6f20b98097aa85d1ed22"
