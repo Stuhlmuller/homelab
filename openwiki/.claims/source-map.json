@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8ec8437f9a54d5466a3013d851d3aa7bbe8e7d08fa39146645c07d3c9cd0cbbf",
+  "pageVersion": "sha256:aec8773a1471df7ffb4ef1084f926ae9b225e8c961486a783786c61a5536128e",
   "claims": [
     {
       "id": "claim_4aff76be2bce43f6bb08b2fe6c45c82d",
@@ -31,26 +31,8 @@
       "statement": "Traefik route configuration maps named hosts to private application Services.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/traefik/route-config/routes.yaml#L55-L68",
+          "resource": "repo://clusters/homelab/apps/traefik/route-config/routes.yaml#L45-L58",
           "version": "repo-lines-v1:sha256:2133159cd46ce0f0e21734e9a2066b39a2bdd605c3db01b35593f4d9422a4eb0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzYTE0NTM1MWQ3MmExMzBiNWI3M2ViOTFlYmJjYWQzMDhkMjYyY2UxYzlmZTdjMzE2MWI2MzVlOWM4ODU0NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiZjMwMWJhMjM5ZGY2NjhkOWJlM2U5ZDFhMTdjZmMwYTczYmM4MWY4MjdmMzAxODU3MjIxZTY4YmU5NWI2ODYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlMzQwNGE0MjIwMTU5Mjk3MTUxY2FmZDFjNzk2ZmQyZjRhNDkwMGJkY2Q0M2ZlMzQ2ODk3ODQxODhhZjNkMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkNzQyMDA5OTc0ZDUxZTc4NjVmZmRkYzBhNzJhYTA1Y2RhNDBhZGIxNzk5MmM5YTljZmQzMDc4MGIxMGU2OTEifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_98e5ba802ab443f3881f65ce87e2919e",
-      "statement": "The Mastodon stack depends on SSM parameters and External Secrets, with runtime mapping in the workload.",
-      "evidence": [
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L38-L42",
-          "version": "repo-lines-v1:sha256:bd497b9537ca67221e7cc6f5383b42723e159ffb53959ca83f91d84d5838d4a6:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjc1YjI5MzhhMDExNGM5MjdkZGUyMmVhMjEyOTFjZjM5NjJiOTE3NmJiYzJiMTkxMjBkY2JhOGIwNjQ3YzBkMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI2MmY2MGQ4NTkwYTU3OWNmNDZmOGQ2NzM3OGM0YzU3MmI5NjJjZWNjZGI5MGM3YTVmN2I0MmI5NjA3ODJhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDBkNWY0MzMyNTA2NTFlMzQ3ZDlkYTk1MDdlNGI5M2M4YjRiMjc2YjZmODc0ZGI5ZTdjY2UxOTU2YTgwNjdhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDFmZDQ1YzQyZWEzNDI3YThlNTZmNzcwNWY3MmFhZWRlZGI1NGFjMjcwZjNlMDNmNTNlZTA5ZTkxMDI2MDJhMSJ9"
-        },
-        {
-          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L7-L14",
-          "version": "repo-lines-v1:sha256:9afa445a6132ec3ff1f39a0bbbbca103ba4a7e802cad14e78399b28fd13d49c4:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQ5NjkxZTRhYzk2ZDNiODJlNjMwODQwZmU5YmY3MmRlZDZlMDNmZGVhYTUwMmM4MTY4Njg0MGM4ZjI0OWM3OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzA2NDhmNzdmZDVhOWM2M2IzY2RkMGFmNDlkYWExMjk5MjIwYjc1NDFlODhjYTE3ZWZlMWE2YTExNGI5ZmYyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmFhYTIwNWE2MzU4N2E3ZTc1ODY2ZjUzZTY3NmU2MDM1ZTlkNDExM2UyOWQyNTYwNTRkODJhZDMxOTlkMWMyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjg2OGU1MGUwYmY4ZTFjOWM2N2Q1NmFjZTk5MTUzNjYxYjVkNTc5Zjc3ZDVhNGYwYTAxZGQ5MzE3NGRmOTI2NCJ9"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/mastodon/runtime-externalsecret.yaml",
-          "version": "repo-file-v1:sha256:fe32329d9686caf36700328359377b5f70d94a8e52581e399725c2bbd7d11ba1"
         }
       ]
     },
@@ -59,7 +41,7 @@
       "statement": "The tailnet DNS stack registers the resolver with separate values and depends on Tailscale, Traefik and Image Updater.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L27-L36",
+          "resource": "repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl#L28-L37",
           "version": "repo-lines-v1:sha256:df92d7cd88e383991399dcde5c1c045a296709038059a818486895ccbd276bb2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjYTVmZmY1ZTQ2MjIwZTJjYmRhODJhYmU4Njg2MmQxM2M1YWY5OWUxMzc3MDViMDA4MWExMzQyMWJjMjNmN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxZDFhM2Q2YmI3OWU1M2E4ODkyMGI0YmJhYzU2MTkzY2U5ZjY2ZWVmMWEwYmU3ZWM4MDk0YzJhYmE5NmVlYTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5ZTFlOTFkZDU4NGYwYTA1NzEzZDQ1YzIzNDEwY2U3Mjg1OTkxMWViZDRjOTlkN2RlNTUwM2U4OGNkMDU3YTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYwZjY1YjZjMzdmNWZjMmI0Y2YzMGQwZWJmYzZmNmQxMjM3MmY0ZGU0ZDM2ZjFhNWRlZjA3NjU2NDEwYWEwNmMifQ"
         },
         {
@@ -73,11 +55,11 @@
       "statement": "Sonarr and Radarr declare separate library mounts and share the downloads claim.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/radarr/values.yaml#L283-L298",
+          "resource": "repo://clusters/homelab/apps/radarr/values.yaml#L284-L299",
           "version": "repo-lines-v1:sha256:af656188c62d14b548152263f3dfd4818f1fa2f8fe93f508d5eca8cf3c9c2cd7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlYjc0MjNkMmUzMzE0NjJlMWE3ZDE4M2ZjMGI2ZWRmMmFhMmFjNTE2NDhhOWI3YjQ2ZWZiNDFmOTJjMmM0ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5NDI1Y2ZhNDdkOTYwMjI0OWVlMDZhN2FmZjc2NjU0YmNjYjZiMDJkZDAxMjkxZjc0NzRjMzExMmQ3ZDIyMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNDM2MjEwNjlmOTNhNWM1Y2I1YzQxODdkNzI3YzNjNDU5ZGJjZmM3MWRlYmE2MmUzNzRhZGY2Zjc1MWM3NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2Y3NmVkMDgyMzZiNTUwMDUxMmJjYTc1NDk3MzhkMDlmMTE5Y2ExYjc0ZTM1MWQyNjNhZDJiMjFiZTA2N2QifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L283-L298",
+          "resource": "repo://clusters/homelab/apps/sonarr/values.yaml#L284-L299",
           "version": "repo-lines-v1:sha256:564937c3dd36130178bad0eef6926c2806d4b9c1fdd98f0b6d4de8c44a5ddccf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlYjc0MjNkMmUzMzE0NjJlMWE3ZDE4M2ZjMGI2ZWRmMmFhMmFjNTE2NDhhOWI3YjQ2ZWZiNDFmOTJjMmM0ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5NDI1Y2ZhNDdkOTYwMjI0OWVlMDZhN2FmZjc2NjU0YmNjYjZiMDJkZDAxMjkxZjc0NzRjMzExMmQ3ZDIyMDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNDM2MjEwNjlmOTNhNWM1Y2I1YzQxODdkNzI3YzNjNDU5ZGJjZmM3MWRlYmE2MmUzNzRhZGY2Zjc1MWM3NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2Y3NmVkMDgyMzZiNTUwMDUxMmJjYTc1NDk3MzhkMDlmMTE5Y2ExYjc0ZTM1MWQyNjNhZDJiMjFiZTA2N2QifQ"
         }
       ]
@@ -95,6 +77,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T05:06:10.781Z"
+    "at": "2027-01-01T01:14:04.841Z"
   }
 }

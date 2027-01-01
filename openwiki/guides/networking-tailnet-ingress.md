@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-87a43c568d1aa897dc611cdf
     resource: repo://scripts/config/tailscale-policy.json
-generated: { by: "codex", at: "2026-12-27T17:51:14.163Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T17:51:14.163Z
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # Tailscale And Traefik Ingress
@@ -74,18 +74,6 @@ device identity, approved routes and both container digests. Verify the
 protected route check before starting node maintenance. If the device or
 routes differ, stop and restore the prior Connector through reviewed Git.
 Preserve the operator state and route approvals.
-
-## Mastodon declaration
-
-Mastodon browser and native clients use `mastodon.stinkyboi.com` through
-split DNS and private Traefik on the tailnet. Traefik forwards to the existing
-Istio HTTPS gateway for the web/streaming split, with no Octelium hop.
-The retained public Cloudflare Tunnel exposes only the federation/media
-allowlist; login, APIs and all other paths return 404 outside the tailnet.
-Keep its public CNAME for remote-server discovery. Mastodon is excluded from
-the fixed public-DNS retirement inventory.
-See the [current Mastodon operator guidance](../workloads/inventory.md#mastodon)
-for release prerequisites and database recovery.
 
 ## DNS proxy placement
 
@@ -284,7 +272,7 @@ out of client settings until it passes.
 | Policy Bot webhook | `policy-bot-hook.tail67beb.ts.net` | Funnel GitHub App callback |
 | Bulldozer webhook | `bulldozer-hook.tail67beb.ts.net` | Funnel GitHub App callback |
 | Codex Signer webhook | `codex-signer.tail67beb.ts.net` | Funnel POST to `/webhooks/tailscale` |
-| Shared public connector | Configured hostnames in the [Cloudflare ingress map](../../clusters/homelab/apps/public-tunnel/configmap.yaml) | Scoped Mastodon federation, retained Cloudflare callbacks, and other separately declared origins |
+| Shared public connector | Configured hostnames in the [Cloudflare ingress map](../../clusters/homelab/apps/public-tunnel/configmap.yaml) | n8n and Policy Bot webhooks |
 
 [`routes.yaml`](../../clusters/homelab/apps/traefik/route-config/routes.yaml) owns
 the explicit Traefik entrypoints, hosts and backends. Both overlays generate
@@ -298,9 +286,7 @@ and NOFX keep their own application authentication. Bazarr uses the
 private route as its network boundary. Prometheus has no ingress.
 
 The shared Istio gateway and legacy application VirtualServices remain for
-their declared paths. Private Traefik routes directly to application Services
-and uses the existing Istio HTTPS gateway for Mastodon's web and streaming
-traffic.
+their declared paths. Private Traefik routes directly to application Services.
 
 ## Tailnet Exit Node And LAN Route
 

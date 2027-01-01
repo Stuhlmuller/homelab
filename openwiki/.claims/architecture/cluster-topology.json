@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cbf2b3cafa54fc8681cce1c933a2ec99898e3582f55a462c2af915c62597d3ac",
+  "pageVersion": "sha256:0354e124bdc519e7934be07091853d68626d29a5e210bba19de23ad94b7717c3",
   "claims": [
     {
       "id": "claim_364a8fb15652470e9e4de9f0fa4ba2bd",
@@ -41,7 +41,7 @@
       "statement": "Tailnet DNS selects approved Services and prefers their load balancer IPs.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L72-L78",
+          "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml#L73-L79",
           "version": "repo-lines-v1:sha256:8ac7ec6b35b4ab6c7d5924ea689a94b19ffa2e85e782e34b96930f0cb0a6241c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAyNzA0MzNkOTc4ODBjOWVjYTlmOTZkYjdmNTYzODM1Y2U2MzY3MDg4N2VhMGIzMzIyNTRlYzhjNTIxNmE3ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2YwMTQzNGU0YTM0OTUyYjA3YjM0ZWVhODUzYTc3MmRiMzAwZGJjMzgxNzY1YjdkMzZhYjVjZGMxMDUzY2I2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGMwYTNiNjE4NjE1NDlkYjFlYzMwMzRmNzVkYTA1NjdjZWNkOTNiZDQ2YTE0OWUwMTJlNmJiMGQ1NTQ2ZjQ1NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGZlMDY0ZGFjMTJlYmYxNjE4ZTAyYTUwYmU2MmFkYjI3ZjFjYjlmZmEzOWY2MmQ1MTU3ZDdkNzEzMjY0MzUxZCJ9"
         }
       ]
@@ -63,6 +63,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T07:55:38.362Z"
+    "at": "2027-01-01T01:14:04.841Z"
   }
 }

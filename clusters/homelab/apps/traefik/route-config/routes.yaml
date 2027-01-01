@@ -37,11 +37,6 @@ http:
       rule: Host(`litellm.stinkyboi.com`)
       service: litellm
       tls: {}
-    mastodon:
-      entryPoints: [websecure]
-      rule: Host(`mastodon.stinkyboi.com`)
-      service: mastodon
-      tls: {}
     n8n:
       entryPoints: [websecure]
       rule: Host(`n8n.stinkyboi.com`)
@@ -106,9 +101,6 @@ http:
       # Matchers preserve encoded reserved characters; backends may decode them.
       encodedCharacters:
         allowEncodedSlash: false
-  serversTransports:
-    mastodon:
-      serverName: mastodon.stinkyboi.com
   services:
     codex-cloud-signer:
       loadBalancer:
@@ -146,12 +138,6 @@ http:
       loadBalancer:
         servers:
           - url: http://litellm.ai.svc.cluster.local:4000
-    mastodon:
-      loadBalancer:
-        # Retain Istio's web/streaming split and authenticated gateway identity.
-        serversTransport: mastodon
-        servers:
-          - url: https://istio-ingressgateway.istio-system.svc.cluster.local:443
     n8n:
       loadBalancer:
         servers:

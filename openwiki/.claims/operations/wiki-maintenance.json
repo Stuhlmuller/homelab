@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:872b95a9eebd2e4bb798d70c4c72f044b72f3c370051b046c78ca7886ef7d599",
+  "pageVersion": "sha256:e23672d475b3ae5bcaf94e8c4f5335616fc0249b3e25f0c6d78e752d4a5bdd9e",
   "claims": [
     {
       "id": "claim_1bb0059e50364c2aa2e502983cadaca8",
@@ -72,7 +72,7 @@
         },
         {
           "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml",
-          "version": "repo-file-v1:sha256:dc992a24950fe6060d9ae963c925c31f6024abb9b1b2dfd497bd4bf683894fff"
+          "version": "repo-file-v1:sha256:eba03c8bbd2366f4255a293abb32e9ea83c9d428f089e069bb9b05482f44a474"
         },
         {
           "resource": "repo://scripts/pocket-id-clients.py",
@@ -83,6 +83,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-31T04:36:47.635Z"
+    "at": "2027-01-01T01:14:04.841Z"
   }
 }

@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
   - id: openwiki-source-a79078d262b02c0b9c55c137
     resource: repo://clusters/homelab/apps/openwiki/kustomization.yaml
-generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-31T04:36:47.635Z
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # SSO compatibility for the dashboard, productivity and AI
@@ -61,7 +61,6 @@ A visible card grants no access to the linked application.
 
 | Application and state | Current mechanism | Native OIDC, licensing and trusted headers | Gateway suitability and migration risk |
 | --- | --- | --- | --- |
-| [Mastodon](../../clusters/homelab/apps/mastodon/) 4.7.3, zero replicas | Local accounts, application OAuth, federated identities. | [Built-in OmniAuth OIDC](https://github.com/mastodon/mastodon/blob/v4.7.3/config/initializers/3_omniauth.rb). Header identity unverified. | Native candidate for humans. Preserve the local account, handle, moderation role and signed ActivityPub identity. Do not gate federation, WebFinger, media, streaming WebSockets, OAuth grants or mobile APIs. |
 | [NOFX](../apps/nofx.md) homelab `a4d5dc78247d`, zero replicas | Native login and bearer JWT. | No verified OIDC entitlement or trusted user header. | Keep native login. A UI gate cannot replace the JWT. Preserve authorization headers and streams. Do not resume trading to test sign-in. |
 | [OpenClaw](../../clusters/homelab/apps/openclaw/values.yaml) 2026.9.5, one desired replica | Gateway token and device controls. | Native OIDC unverified. [Trusted proxy mode](https://docs.openclaw.ai/gateway/trusted-proxy-auth) documented upstream, exact build compatibility untested. | Potential operator-only header integration. Verify origin, WebSocket handshake, user allowlist and pairing semantics before any change. Keep CLI, Discord and service tokens independent. |
 | [OpenWiki](../runbooks/openwiki-viewer-project.md) nginx `d7651a0bea49` | Read-only static content on Tailscale. | Gateway OIDC for infrastructure admins. | Verify [private viewer access](../operations/wiki-maintenance.md#private-viewer). |

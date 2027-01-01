@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3145e2611971694cc3e736da681fda82ddfb7ad07b6743db3afbb51a6a8925a9",
+  "pageVersion": "sha256:ec34a055cdf948714ca66c018ceb091e220931734605ca7a23c279990dc02c6e",
   "claims": [
     {
       "id": "claim_c8735700d7294a9f961fcbddeb756152",
@@ -39,7 +39,7 @@
       "statement": "The exit node permits TCP 8080 to the NAS through an explicit destination rule.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml#L581-L584",
+          "resource": "repo://clusters/homelab/apps/tailscale/cilium-networkpolicy.yaml#L582-L585",
           "version": "repo-lines-v1:sha256:7fe244da37f97b8eba2963ba767c76e5e1728aa2d6fb3b0952ed72d2081a95b0:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmEwYjliMjBmYzU3NjM1MTc3ZDEzYjc2YzA4M2FhNzAyZTU1OTU0ODBlYzU1YTlmMzI4ZTMwMWQyM2NhODg0MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGVjMzczYmQxZDFlYzgzM2U4ODBiMmQ1YTUyZjViZmFiNmVhN2RiN2UwZTI5NmMxZTQzZmEwOGRhOGVkNGQ3NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWY2Y2EzNGQxZWMxZGIxOTA5MGIxYjdiNDdmODBmZDc1ZWE1OWUyODgwZmQ2ZmI5MWZlY2Y4MjQxMzczY2Q1ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjg0Zjk1ZTk1YzhiNzU0NDFjOGI3ODM3ZWYwODMxMjI4ZjhkMzc2MzM5YzIxNTIyZTU5NDE1ZGYwMzYzZjE5ZSJ9"
         }
       ]
@@ -47,6 +47,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T18:46:26.958Z"
+    "at": "2027-01-01T01:14:04.841Z"
   }
 }

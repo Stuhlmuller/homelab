@@ -20,14 +20,6 @@ sources:
     resource: repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py
   - id: openwiki-source-738da32a5c98c5c0390c9a2f
     resource: repo://clusters/homelab/apps/harbor/values.yaml
-  - id: openwiki-source-3a727494f93122c71dfaca09
-    resource: repo://clusters/homelab/apps/mastodon/owner-job.yaml
-  - id: openwiki-source-30d84870eadd1257533db780
-    resource: repo://clusters/homelab/apps/mastodon/prepare-database-job.yaml
-  - id: openwiki-source-fb0aeffb62ad809556385449
-    resource: repo://clusters/homelab/apps/mastodon/redis.yaml
-  - id: openwiki-source-b7405e9378d7ba0db53f8842
-    resource: repo://clusters/homelab/apps/mastodon/workloads.yaml
   - id: openwiki-source-5cd0ad53b3666f8525ff1c75
     resource: repo://clusters/homelab/platform/envoy-gateway/values.yaml
   - id: openwiki-source-849d359e3ab38b880496cf00
@@ -50,10 +42,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl
   - id: openwiki-source-7baa45c0aaed0e07ebc5a7ed
     resource: repo://IaC/homelab/us-west-2/apps/platform-multus/stack.hcl
-generated: { by: "codex", at: "2027-01-01T00:41:58.782Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T00:45:15.565Z
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # Kubernetes images in Harbor
@@ -344,14 +336,6 @@ retain registry blobs together with Harbor database/encryption-key backups.
    three Immich services, both AdGuard images and the Cilium agent, Envoy
    and operator. Keep the public source catalog separate from the private
    build and native replication receipts.
-
-   Mastodon PostgreSQL candidate uses the separate upstream tag
-   postgres:18-bookworm at index
-   afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c.
-   Its amd64 configuration reports PostgreSQL 18.6-1.pgdg12+2 and the unchanged
-   /var/lib/postgresql/18/docker data directory. Harbor retains the 18.6-bookworm
-   bootstrap digest and follows the `18-bookworm` channel for updates.
-   Publish and inspect fresh scan results before changing the Mastodon consumer.
 
    See [migration gates and current findings](image-egress-hardening.md).
    Keep the public source copy distinct from the internal runtime reference.
@@ -1256,34 +1240,6 @@ rollback changes image transport, not workload versions or stored data.
 
 Sources: [Talos 1.11 Harbor mirror configuration](https://docs.siderolabs.com/talos/v1.11/configure-your-talos-cluster/images-container-runtime/pull-through-cache),
 [Harbor proxy-cache behavior and retention](https://goharbor.io/docs/2.14.0/administration/configure-proxy-cache/).
-
-## Mastodon publication scope
-
-The inventory gate compares the scope with the rendered Mastodon overlay once
-that consumer exists. Before onboarding, it compares all four fixed version tags
-against the full reviewed catalog. Runtime version changes must update the
-publication scope in the prerequisite change before the consumer reaches main.
-Existing shared platform dependencies keep their own publication ownership.
-The 4.7.3 web and streaming manifests and database hooks specify the
-digest-pinned GHCR proxy references and the namespace's pull secret. The
-publication catalog retains the corresponding mirror copies for recovery.
-
-Mastodon's Redis server and directory initialization container use the same
-digest-pinned Redis image through the Docker Hub proxy. Both use the
-Mastodon namespace's Docker Hub pull secret. Change the registry selector
-through the [paused ImageUpdater handoff](argocd-image-updater.md#change-selectors-pause-and-edit-sources).
-
-### Mastodon 4.7.4 security prerequisite
-
-The full catalog additionally retains official 4.7.4 web and streaming index
-pins before any runtime change. The owner authorized a one-time seven-day
-image-age exception for this security release on October 29, 2026.
-The fixed Mastodon scope remains bound to the configured 4.7.3 overlay, so verify
-these staged pins through the automatic full-catalog run on protected `main`.
-Require complete destination pulls and fresh child scan review before
-merging the consuming patch. Catalog entries alone do not prove availability
-or authorize deployment; require fresh database backup and recovery evidence.
-Other image-age policy, routes and persistent data remain unchanged.
 
 ## Publication queue boundaries
 

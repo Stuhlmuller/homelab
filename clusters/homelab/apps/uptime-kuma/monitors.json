@@ -24,7 +24,7 @@
       "title": "Personal Services",
       "groups": {
         "Dashboard and knowledge": ["compass-workloads", "affine-workloads", "openwiki-workloads"],
-        "Photos, social and finance": ["immich-workloads", "mastodon-workloads"]
+        "Photos, social and finance": ["immich-workloads"]
       }
     },
     {
@@ -303,15 +303,6 @@
       "source": "specs/20261116-210437-uptime-kuma/catalog-evidence.md",
       "reason": "Retired fixture Application points to example.invalid/fixture.git and fixture/live; no homelab workload owner exists.",
       "monitorIds": []
-    },
-    {
-      "id": "mastodon",
-      "lifecycle": "active",
-      "source": "IaC/homelab/us-west-2/apps/mastodon/stack.hcl",
-      "reason": "Web/worker/streaming replicas zero; PostgreSQL and Redis remain active and covered. This does not claim public Mastodon availability.",
-      "monitorIds": [
-        "mastodon-workloads"
-      ]
     },
     {
       "id": "media-postgres",
@@ -1783,47 +1774,6 @@
     "workloads": [
       {"kind":"deployment","namespace":"ai","name":"litellm"},
       {"kind":"statefulset","namespace":"ai","name":"litellm-postgres"}
-    ]
-  },
-  {
-    "key": "mastodon-workloads",
-    "name": "mastodon \u2014 workload health",
-    "ownerAppIds": [
-      "mastodon"
-    ],
-    "kind": "json-query",
-    "target": {
-      "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
-      "method": "POST",
-      "body": "query=vector((scalar(count(kube_statefulset_replicas{namespace%3D\"mastodon\",statefulset%3D\"mastodon-postgres\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D\"mastodon\",statefulset%3D\"mastodon-postgres\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D\"mastodon\",statefulset%3D\"mastodon-postgres\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_ready{namespace%3D\"mastodon\",statefulset%3D\"mastodon-postgres\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D\"mastodon\",statefulset%3D\"mastodon-postgres\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D\"mastodon\",statefulset%3D\"mastodon-postgres\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_updated{namespace%3D\"mastodon\",statefulset%3D\"mastodon-postgres\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D\"mastodon\",statefulset%3D\"mastodon-postgres\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D\"mastodon\",statefulset%3D\"mastodon-postgres\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_replicas{namespace%3D\"mastodon\",statefulset%3D\"mastodon-redis\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D\"mastodon\",statefulset%3D\"mastodon-redis\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_replicas{namespace%3D\"mastodon\",statefulset%3D\"mastodon-redis\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_ready{namespace%3D\"mastodon\",statefulset%3D\"mastodon-redis\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D\"mastodon\",statefulset%3D\"mastodon-redis\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_ready{namespace%3D\"mastodon\",statefulset%3D\"mastodon-redis\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_statefulset_status_replicas_updated{namespace%3D\"mastodon\",statefulset%3D\"mastodon-redis\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D\"mastodon\",statefulset%3D\"mastodon-redis\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_statefulset_status_replicas_updated{namespace%3D\"mastodon\",statefulset%3D\"mastodon-redis\"}))+>%3D+bool+0)+%2A+(scalar(kube_statefulset_replicas{namespace%3D\"mastodon\",statefulset%3D\"mastodon-postgres\"})+>+bool+0)+%2A+(scalar(kube_statefulset_status_replicas_ready{namespace%3D\"mastodon\",statefulset%3D\"mastodon-postgres\"})+>%3D+bool+scalar(kube_statefulset_replicas{namespace%3D\"mastodon\",statefulset%3D\"mastodon-postgres\"}))+%2A+(scalar(kube_statefulset_status_replicas_updated{namespace%3D\"mastodon\",statefulset%3D\"mastodon-postgres\"})+>%3D+bool+scalar(kube_statefulset_replicas{namespace%3D\"mastodon\",statefulset%3D\"mastodon-postgres\"}))+%2A+(scalar(kube_statefulset_replicas{namespace%3D\"mastodon\",statefulset%3D\"mastodon-redis\"})+>+bool+0)+%2A+(scalar(kube_statefulset_status_replicas_ready{namespace%3D\"mastodon\",statefulset%3D\"mastodon-redis\"})+>%3D+bool+scalar(kube_statefulset_replicas{namespace%3D\"mastodon\",statefulset%3D\"mastodon-redis\"}))+%2A+(scalar(kube_statefulset_status_replicas_updated{namespace%3D\"mastodon\",statefulset%3D\"mastodon-redis\"})+>%3D+bool+scalar(kube_statefulset_replicas{namespace%3D\"mastodon\",statefulset%3D\"mastodon-redis\"})))",
-      "headers": {
-        "Content-Type": "application/x-www-form-urlencoded"
-      }
-    },
-    "expected": {
-      "statusCodes": [
-        200
-      ],
-      "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
-      "value": "1"
-    },
-    "intervalSeconds": 60,
-    "timeoutSeconds": 10,
-    "retries": 1,
-    "enabled": true,
-    "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
-    "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. Only retained data services; application frontend is stopped.",
-    "sourceSignals": [
-      {"metric":"kube_statefulset_replicas","labels":{"namespace":"mastodon","statefulset":"mastodon-postgres"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_statefulset_status_replicas_ready","labels":{"namespace":"mastodon","statefulset":"mastodon-postgres"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_statefulset_status_replicas_updated","labels":{"namespace":"mastodon","statefulset":"mastodon-postgres"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_statefulset_replicas","labels":{"namespace":"mastodon","statefulset":"mastodon-redis"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_statefulset_status_replicas_ready","labels":{"namespace":"mastodon","statefulset":"mastodon-redis"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
-      {"metric":"kube_statefulset_status_replicas_updated","labels":{"namespace":"mastodon","statefulset":"mastodon-redis"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"}
-    ],
-    "workloads": [
-      {"kind":"statefulset","namespace":"mastodon","name":"mastodon-postgres"},
-      {"kind":"statefulset","namespace":"mastodon","name":"mastodon-redis"}
     ]
   },
   {

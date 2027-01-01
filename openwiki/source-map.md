@@ -4,16 +4,12 @@ title: "Source Map"
 description: "Maps wiki topics to canonical guides, operational runbooks, and source ownership."
 tags: [knowledge-base, source-map]
 sources:
-  - id: openwiki-source-8547ae9691c6849e109e322b
-    resource: repo://clusters/homelab/apps/mastodon/runtime-externalsecret.yaml
   - id: openwiki-source-c958193eeb53c54a55498c5c
     resource: repo://clusters/homelab/apps/radarr/values.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
   - id: openwiki-source-525dc48d8fcc6d9dc8800af0
     resource: repo://clusters/homelab/apps/traefik/route-config/routes.yaml
-  - id: openwiki-source-81eb22463f7e995fa8bd3b58
-    resource: repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl
   - id: openwiki-source-7caf2808e7e765d8ee6ecc56
     resource: repo://IaC/homelab/us-west-2/apps/tailnet-dns/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
@@ -24,10 +20,10 @@ sources:
     resource: repo://projects/deluge-metrics/daemon-metrics.py
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2026-12-27T05:06:10.781Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T05:06:10.781Z
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # Source Map
@@ -69,7 +65,6 @@ desired state.
 | Source | Wiki page |
 | --- | --- |
 | `clusters/homelab/apps/` | [Application Notes](workloads/application-notes.md) |
-| `clusters/homelab/apps/mastodon/runtime-externalsecret.yaml` | [Mastodon runtime credentials](architecture/secrets-and-identity.md#mastodon-credential-boundary) |
 | `clusters/homelab/platform/` | [Application Notes](workloads/application-notes.md) |
 | `IaC/homelab/us-west-2/apps/` | [Argo CD App Onboarding](runbooks/argocd-app-onboarding.md) |
 
