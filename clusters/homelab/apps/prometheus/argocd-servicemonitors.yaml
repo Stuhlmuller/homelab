@@ -69,3 +69,20 @@ spec:
       path: /metrics
       interval: 30s
       honorLabels: false
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: image-promotion
+  namespace: monitoring
+  labels:
+    homelab.stuhlmuller.dev/cluster: homelab
+spec:
+  namespaceSelector:
+    matchNames: [argocd]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: image-promotion-metrics
+  endpoints:
+    - port: http-metrics
+      interval: 1m

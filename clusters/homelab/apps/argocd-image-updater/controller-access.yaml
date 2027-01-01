@@ -16,7 +16,7 @@ spec:
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
-  name: argocd-image-updater-deny-inbound
+  name: argocd-image-updater-metrics
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
@@ -25,6 +25,27 @@ spec:
     matchLabels:
       app.kubernetes.io/name: argocd-image-updater
       app.kubernetes.io/instance: argocd-image-updater
-  action: DENY
+  action: ALLOW
   rules:
-    - {}
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/monitoring/sa/prometheus-kube-prometheus-prometheus
+      to:
+        - operation:
+            ports: ["9091"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: image-promotion-metrics
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: image-promotion-metrics
+spec:
+  selector:
+    app.kubernetes.io/name: argocd-image-updater
+    app.kubernetes.io/instance: argocd-image-updater
+  ports:
+    - name: http-metrics
+      port: 9091

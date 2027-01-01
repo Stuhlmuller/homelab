@@ -76,8 +76,6 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: pocket-id
     - server: https://kubernetes.default.svc
-      namespace: mastodon
-    - server: https://kubernetes.default.svc
       namespace: media
     - server: https://kubernetes.default.svc
       namespace: monitoring

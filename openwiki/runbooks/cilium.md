@@ -12,10 +12,10 @@ sources:
     resource: repo://clusters/homelab/apps/deluge/restore-verification.yaml
   - id: openwiki-source-c38d6b6d9288085ef86d87be
     resource: repo://clusters/homelab/apps/openwiki/cilium-policy.yaml
-generated: { by: "codex", at: "2027-01-01T00:27:53.507Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T00:27:53.507Z
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # Cilium networking and policy
@@ -1711,15 +1711,6 @@ application and backup policies independently.
 Extend the same boundary to the AgentBox pilots,
 Cordium, Kagent and cilium-check-2467. Preserve zero replicas
 and suspended jobs. Failed diagnostic Pods are historical records.
-Mastodon's active PostgreSQL and Redis Pods already have bidirectional
-isolation. Check their local readiness and the latest successful offline
-backup and restore verification before and after enrollment. During recovery, keep
-web, streaming and Sidekiq stopped until the recovery checks pass.
-Web and Sidekiq allow federation to `mastodon.social` on TCP 443 with
-matching TLS SNI. Retain DNS, datastore and SMTP access and deny other
-public HTTP and HTTPS destinations.
-Exercise a named peer and verify unrelated destinations are denied
-before enabling federation.
 
 NetworkPolicy grants are additive. Before reactivating a workspace,
 inspect Cordium's generated ws-main policy for public IPv4 and IPv6

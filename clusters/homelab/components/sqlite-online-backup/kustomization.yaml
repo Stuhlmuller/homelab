@@ -33,6 +33,18 @@ patches:
                         os.umask(0o077)
                         source_path = Path("/source") / os.environ["DATABASE"]
                         snapshot = Path("/scratch/snapshot.db")
+                        # An idle WAL database needs writable space to recreate its missing sidecars.
+                        if os.environ["APP"] == "shelfmark" and not source_path.with_suffix(".db-wal").exists():
+                            def generation():
+                                stat = source_path.stat()
+                                return stat.st_ino, stat.st_ctime_ns, source_path.parent.stat().st_ctime_ns
+
+                            before = generation()
+                            staged = snapshot.with_name("source.db")
+                            shutil.copyfile(source_path, staged)
+                            if before != generation() or source_path.with_suffix(".db-wal").exists() or source_path.with_suffix(".db-journal").exists():
+                                raise RuntimeError("database changed during staging")
+                            source_path = staged
                         with closing(sqlite3.connect(source_path.as_uri() + "?mode=ro", uri=True)) as source:
                             with closing(sqlite3.connect(snapshot)) as copy:
                                 source.backup(copy, pages=128)

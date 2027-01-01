@@ -24,8 +24,6 @@ sources:
     resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl
   - id: openwiki-source-499e30612cf955b856393a82
     resource: repo://clusters/homelab/apps/litellm/database/storage.yaml
-  - id: openwiki-source-fb0aeffb62ad809556385449
-    resource: repo://clusters/homelab/apps/mastodon/redis.yaml
   - id: openwiki-source-6e922ce7182002d7ec94bae1
     resource: repo://clusters/homelab/apps/media-postgres/local-storage.yaml
   - id: openwiki-source-4562f382946d7ff31c02d502
@@ -60,10 +58,10 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/backup-ownership.yaml
   - id: openwiki-source-b8e8b7405b7234a1ce62dc56
     resource: repo://clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml
-generated: { by: "codex", at: "2027-01-01T00:27:53.507Z" }
+generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T00:27:53.507Z
+    at: 2027-01-01T01:14:04.841Z
 ---
 
 # NFS Storage
@@ -582,8 +580,6 @@ A backup on the same NAS does not protect against loss of the NAS.
 | [Uptime Kuma](../architecture/storage-and-state.md#cross-node-kuma-restore) SQLite and config | `acer` | Cross-node recovery and history checks passed. The live database uses SQLite WAL. Keep it local until a supported database migration and single-writer handoff pass. |
 | [Media PostgreSQL](#media-postgresql-restore-isolation) data | `acer` | The restore verifier targets scratch. Require durable writes, WAL recovery and old-writer exclusion on a distinct production target. |
 | [Immich PostgreSQL](../architecture/storage-and-state.md#immich) data | `acer` | Verify the dump with the deployed extensions, catalog and media references. Check durability and fence the original writer. Leave the media library on QNAP. |
-| [Mastodon PostgreSQL](../../clusters/homelab/apps/mastodon/storage.yaml) data | `zimaboard-1` | Verify the backup on an isolated retained database target, then prove durable writes, WAL recovery and fencing. Redis targets cannot serve this purpose. |
-| [Mastodon Redis](#redis-verification-and-local-storage-exception) queue data | `zimaboard-1` | The writer has no remote lease. Replay the complete archive and verify that a disconnected writer cannot resume after handoff. Keep clients paused. |
 | [Prometheus](#prometheus-local-storage-exception) TSDB | `acer` | Keep the supported local TSDB. Reassess only with a supported storage layout and a verified recovery procedure. |
 | [Grafana](../workloads/inventory.md#grafana-sqlite-storage) SQLite | `acer` | NFS locking stalled queries and readiness. Restore the verified QNAP archive and prove concurrent dashboard reads and writes with a supported database before moving the writer. |
 | [DevLake](../workloads/inventory.md#devlake-delivery-metrics) MySQL | `acer` | Schema creation stalled on NFS. The original NFS claim has no production history. Before an upgrade, verify an isolated restore of both schemas with the matching encrypted Secret. There is no scheduled dump. |
@@ -715,82 +711,6 @@ directory setup Job separate ServiceAccounts with token automount disabled
 and no RBAC bindings. Each has a Kubernetes NetworkPolicy with no Pod ingress
 or egress allowances. NFS mounts use the node network. Restore verification
 still uses loopback inside its Pod.
-
-### Mastodon Redis recovery
-
-Pause all three Mastodon clients during Redis recovery. The scheduled PostgreSQL backup
-does not cover Redis queues. Keep `mastodon-redis-local` authoritative on
-`zimaboard-1` with no automatic failover. If the node fails, keep clients
-offline until the original writer and its data have been verified.
-
-1. Compare the [storage declarations](../../clusters/homelab/apps/mastodon/storage.yaml)
-   with `kubectl -n mastodon get pvc` and `kubectl get pv`. Require independent
-   retained backing paths for `mastodon-redis-restore-nfs41` and
-   `mastodon-redis-data-nfs41`. Provisioning must leave both unmounted and
-   the [Redis writer](../../clusters/homelab/apps/mastodon/redis.yaml) unchanged.
-2. Before copying data, stop Redis cleanly and fence the original writer.
-   Keep an independent verified backup of the entire Redis data directory,
-   including the multipart append-only file manifest, base and incremental
-   files and any snapshots. Preserve the original local volume.
-3. Use only the restore claim for isolated replay. Verify the hard NFSv4.1
-   mount and remote locking, then use the same Redis image and UID 65534
-   with TCP disabled and a private Unix socket. Check the manifest and
-   snapshots without repair. Compare key counts, expirations and queue
-   contents against the stopped source. Verify AOF rewrite, crash recovery
-   and exclusive writer handoff after node loss before using the data claim.
-4. On rehearsal failure, keep both targets isolated and restart only the
-   original Redis writer. After any target writes, fence it and reconcile
-   newer data before rollback. Never run both writers or resume application
-   clients as part of a storage check.
-
-#### Redis verification and local storage exception
-
-Keep only the active Redis data directory on the retained 1 GiB local claim.
-The single StatefulSet replica requires XFS and holds a nonblocking exclusive
-lock on the local data directory across Redis startup. Check that a second
-`flock -n /data true` fails while the writer is Ready. This lock belongs to
-the local kernel. It cannot fence a disconnected NFS writer.
-[Kubernetes access modes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes)
-do not fence an old NFS client after a partition. The advisory lock test
-covers cooperating clients. Redis does not participate in that test lock.
-Before moving the writer, demonstrate that a disconnected node cannot
-resume writes after its replacement starts. Never force-delete a Pod to
-simulate fencing. Keep the data target unused until that test passes.
-
-Use a new private directory outside the database backup rotation on the
-retained Mastodon backup claim for every offline Redis archive. Check for
-a clean exit, AOF fsync and successful snapshot before mounting the source
-read-only. Hash every file and the complete archive. Verify both from a
-different node before replaying into an empty directory on the restore claim.
-The two QNAP claims share a failure domain. Keep the source and independent
-backups. The database schedule does not refresh this Redis archive.
-
-Run the checks below only from the isolated restore directory. Use the
-writer's image and UID, no credentials, no Service and a private socket.
-
-```sh
-redis-check-aof appendonlydir/appendonly.aof.manifest
-redis-check-rdb dump.rdb
-redis-server --dir "$PWD" --port 0 --unixsocket /tmp/redis.sock \
-  --unixsocketperm 700 --appendonly yes --aof-load-truncated no \
-  --appendfsync everysec --daemonize yes --logfile /tmp/redis-check.log
-redis-cli -s /tmp/redis.sock PING
-redis-cli -s /tmp/redis.sock INFO persistence
-```
-
-Expect PONG and successful persistence status. Compare all keys, types,
-values and absolute expirations with the independent shutdown snapshot.
-Stop the private server with `SHUTDOWN NOSAVE` between replays. For the
-snapshot pass, disable append-only loading and automatic saves and select
-`dump.rdb` explicitly. Sort hash fields and set members before comparing.
-Preserve list order and sorted-set scores. Binary `DUMP` output varied across
-identical logical replays. Keep hashes and key material private.
-
-The [cutover record](https://github.com/Stuhlmuller/homelab/issues/2467)
-tracks the isolated rewrite, fsynced marker, process crash recovery and
-sequential four-node replay. Verify the original Service and logical contents
-after restart. Remove only temporary verifier Pods and leave the three
-application clients paused.
 
 ### Deluge isolated recovery on NFSv4.1
 

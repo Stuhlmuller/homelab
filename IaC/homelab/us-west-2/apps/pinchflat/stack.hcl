@@ -26,7 +26,7 @@ inputs = {
       kustomize        = { name = local.app }
       }, {
       alias      = "python"
-      image_name = "${local.python}:3.14.10-alpine3.23"
+      image_name = "${local.python}:3-alpine"
       source_paths = [
         "clusters/homelab/apps/pinchflat/backup.yaml",
         "clusters/homelab/apps/pinchflat/deployment.yaml",

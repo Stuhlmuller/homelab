@@ -57,13 +57,5 @@ spec:
             k8s:io.kubernetes.pod.namespace: automation
             k8s:app.kubernetes.io/name: policy-bot
             io.cilium.k8s.policy.serviceaccount: policy-bot
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: mastodon
-            k8s:app.kubernetes.io/name: mastodon-web
-            io.cilium.k8s.policy.serviceaccount: mastodon-web
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: mastodon
-            k8s:app.kubernetes.io/name: mastodon-streaming
-            io.cilium.k8s.policy.serviceaccount: mastodon-streaming
       toPorts:
         - ports: [{port: "15008", protocol: TCP}]

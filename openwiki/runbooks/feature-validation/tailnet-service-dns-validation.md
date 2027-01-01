@@ -6,10 +6,10 @@ tags: [homelab, operations]
 sources:
   - id: openwiki-source-11b0c1d09769ac6f8cf5b7b0
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
-generated: { by: "codex", at: "2026-12-26T06:58:31.153Z" }
+generated: { by: "codex", at: "2027-01-01T01:26:52.494Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T06:43:20.911Z
+    at: 2027-01-01T01:26:52.494Z
 ---
 
 # Quickstart: Validate Private Tailnet Service DNS
@@ -47,7 +47,7 @@ Expected: Argo is Synced/Healthy at reviewed `main`, resolver Pods are Ready, `t
 dig @"<DNS_TAILNET_IP>" stinkyboi.com A +noall +comments +answer +time=3 +tries=1 +notcp +ignore
 dig @"<DNS_TAILNET_IP>" stinkyboi.com A +tcp +noall +comments +answer +time=3 +tries=1
 dig @"<DNS_TAILNET_IP>" stinkyboi.com MX +noall +answer +time=3 +tries=1 +notcp +ignore
-dig @"<DNS_TAILNET_IP>" mastodon.stinkyboi.com A +noall +answer +time=3 +tries=1 +notcp +ignore
+dig @"<DNS_TAILNET_IP>" n8n.stinkyboi.com A +noall +answer +time=3 +tries=1 +notcp +ignore
 ```
 
 Follow the complete [direct resolver verification](../../guides/networking-tailnet-ingress.md#direct-resolver-verification)
