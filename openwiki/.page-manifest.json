@@ -30,11 +30,11 @@
       "completedRunId": "0c96381f-eb81-4e10-9678-77a01fd2eeed"
     },
     "/openwiki/architecture/secrets-and-identity.md": {
+      "gitHead": "210519cc0ef85e0f40add24a512c2ad779d13842",
+      "sourceFingerprint": "sha256:e74ebe0136afbc40d98813c4686bc7d8736d6fd0077ef405091b4d1e1a068515",
       "pageVersion": "sha256:326cfa85c9524d5d83765425d457b346306ed91bbcfd8b24e17f7aef39a9075a",
       "completedBy": "codex",
-      "completedRunId": "eef13008-7b19-4b8a-a8f5-802274ff0f15",
-      "gitHead": "210519cc0ef85e0f40add24a512c2ad779d13842",
-      "sourceFingerprint": "sha256:e74ebe0136afbc40d98813c4686bc7d8736d6fd0077ef405091b4d1e1a068515"
+      "completedRunId": "eef13008-7b19-4b8a-a8f5-802274ff0f15"
     },
     "/openwiki/architecture/storage-and-state.md": {
       "gitHead": "210519cc0ef85e0f40add24a512c2ad779d13842",
@@ -520,11 +520,11 @@
       "completedRunId": "d8040578-751d-43f5-9a5b-e01d4b79a163"
     },
     "/openwiki/workloads/inventory.md": {
-      "gitHead": "210519cc0ef85e0f40add24a512c2ad779d13842",
-      "sourceFingerprint": "sha256:352d0a0fd03c37747fb30a384dbb8d267b34f33418b1cd191a06a33c0f168ac4",
-      "pageVersion": "sha256:ac5b57e33d8645309a1edf1270ef0b3ee656903e2deedb6b5d0fcad0dc73f1ba",
+      "pageVersion": "sha256:0d56a6d54a72f053168cc76ce5caa4ba5b41108cbf3257ec4de19f5ff9752cd9",
       "completedBy": "codex",
-      "completedRunId": "d8040578-751d-43f5-9a5b-e01d4b79a163"
+      "completedRunId": "33b2cb3d-9ba8-44cc-8ea2-a7c44424d869",
+      "gitHead": "eb1cc2dad98d1c81703dd91d186f525752d739e6",
+      "sourceFingerprint": "sha256:b82f71b62a07c839063411258d8bcb78f6735dd11f0064c8638c2fcf88636b9a"
     }
   }
 }

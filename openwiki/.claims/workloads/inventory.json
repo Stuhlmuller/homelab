@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ac5b57e33d8645309a1edf1270ef0b3ee656903e2deedb6b5d0fcad0dc73f1ba",
+  "pageVersion": "sha256:0d56a6d54a72f053168cc76ce5caa4ba5b41108cbf3257ec4de19f5ff9752cd9",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -641,22 +641,22 @@
           "version": "repo-lines-v1:sha256:c70e0e55a0167c42d56e641a4dfabdf4c1990efdb6413dfa1231783f4a858808:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwZTBlNTVhMDE2N2M0MmQ1NmU2NDFhNGRmYWJkZjRjMTk5MGVmZGI2NDEzZGZhMTIzMTc4M2Y0YTg1ODgwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwZTBlNTVhMDE2N2M0MmQ1NmU2NDFhNGRmYWJkZjRjMTk5MGVmZGI2NDEzZGZhMTIzMTc4M2Y0YTg1ODgwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2M5ZmZlM2U2NWIyOTRhYzMwNjZhNjhhNTE1NzkzZmYwOGY3M2Y4N2NkMzU4Y2FhYTcyYTk5YWUxMGQzYWRhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDFhM2JjYjk3MDQwYjY3MzE1MmZiZDY4ZjZiZGNiODkwZWQyY2VjYzY0MDAyZWE2NjAxYzhkMjQ0MTc2OGQxYSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/components/sqlite-online-backup/kustomization.yaml#L33-L47",
-          "version": "repo-lines-v1:sha256:663e8986baf3c22417569a9283c30cfa0b60085693c55205380b51cb09b2943e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljNTgwYTU2OTk2OWMwZTkzNmIxMGYwZGU3YTdkODVmMjUyMjgwODY3NzYyNDZmNDMwNzU3Y2QwY2VkODIyOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1OTk5ZjQ4ODViM2EwMDkxNmY1OTE0MDMzOGI4NTBkOTFmMTM4NjE1YjAzMjNkMjQwMjllNGQ4NzNiOGVkYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlZmU2YjQyMjdhOGU1MDZjMDE4ZmNkOTJiYTljMmY2NjA0NjhiZTQ2YTc0NmU2YTdmY2NhOGEyNWY2YzA3MDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1MWQxMjM3NTA4M2YxM2JmYTM3NGUwMWQyOThjNTllMzc3ZDgzMDMyOTk2NDVhZjlmNjU2NDFkMjkwMzE2ZWMifQ"
+          "resource": "repo://clusters/homelab/components/sqlite-online-backup/kustomization.yaml#L33-L59",
+          "version": "repo-lines-v1:sha256:dd4a64507111fae02d1d025657f539a17afbfa479915f5af46d5ada16ccf4cc0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljNTgwYTU2OTk2OWMwZTkzNmIxMGYwZGU3YTdkODVmMjUyMjgwODY3NzYyNDZmNDMwNzU3Y2QwY2VkODIyOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1OTk5ZjQ4ODViM2EwMDkxNmY1OTE0MDMzOGI4NTBkOTFmMTM4NjE1YjAzMjNkMjQwMjllNGQ4NzNiOGVkYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlZmU2YjQyMjdhOGU1MDZjMDE4ZmNkOTJiYTljMmY2NjA0NjhiZTQ2YTc0NmU2YTdmY2NhOGEyNWY2YzA3MDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1MWQxMjM3NTA4M2YxM2JmYTM3NGUwMWQyOThjNTllMzc3ZDgzMDMyOTk2NDVhZjlmNjU2NDFkMjkwMzE2ZWMifQ"
         },
         {
-          "resource": "repo://clusters/homelab/components/sqlite-online-backup/kustomization.yaml#L64-L75",
+          "resource": "repo://clusters/homelab/components/sqlite-online-backup/kustomization.yaml#L76-L87",
           "version": "repo-lines-v1:sha256:4006e0e658f26c7d42f52b7477f004f3d887dbd32c4c3525c4e66397314913d5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhMzg3YWIxNmU5N2JjOWExMzBhZmRhODVjYjQwZDdmMjA5YTQzZTFjYzMyYWU4N2Q5MDc1OGMxZjAyZmZiZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MzczMmZiZTRkNmZjZTJjZjNkYmU2YWQwNzNmMzk4NGJmYmJkMDkxNDIwZjBkY2YyMzEzYWUzZDBiNDUxYjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiMzI4MWJmZGQyMGQ0OTQwMzQzNzYwYjdjOTQxYTZjOTE2ZGMzMjRkNTE5NjM1YjZhZTRiZWY2YTgzMmIyOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0NjkwMmIzMWJmNzA5Yzk0OTFlYWQyYmJmMzQ0M2MyMTEzMjkyZjhjMjllM2ZiYTliOGI0MjE4NDA0MjdmMWYifQ"
         }
       ]
     },
     {
       "id": "claim_ffee683d35f74155adc2aba1f9dfd238",
-      "statement": "Shelfmark's suspended daily 14:51 UTC backup encrypts and signs users.db snapshots before publication to shelfmark-config-backups.",
+      "statement": "Shelfmark's enabled daily 14:51 UTC backup encrypts and signs users.db snapshots before publication to shelfmark-config-backups.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/shelfmark/backup.yaml#L10-L12",
-          "version": "repo-lines-v1:sha256:19ddc569271cf1f2012af9faaf75f469af4f97a9314c5c20d4cf4125c82749be:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmI1NGU2NjE3ZWZiYWRjNTMxZDBhODRiNTcxMzllYjQzOTRkMTU1ZDgzODcxMzY4OGU0ODNmNWQ3N2I3MjNhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ5MGJkYzFmODdhYjgyMGMzNTlkYWZkMDViM2NkM2MzNDQwNWU4MzYxYTE1NjJmYTRjNDQ1Mzk3MTUwODEyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmE4N2VmYWEyNDBmYzc5ZDRkMDgxMGVjYjU5NWEzYjE1NmIyNDg0NmM0MDg5YTZlMzY3MDg0YTM1YjU4ZjRlOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTA0MjEwY2VkOGNiMjg2ZTU4NTIzYThmMDg1ZmZkZjEyOGVjZDA4NzY3Yzc2ZjJkNzMzNTJiMzFiZTRmZDdhMSJ9"
+          "version": "repo-lines-v1:sha256:f229046cbfbe042df78d9cdee96263393b5d188e01afdf2a51058e9880690def:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmE5OGQ2OTY0NDk3NGRmNThlODE0MzE1MWVjNTFiZDhjMWE0NjJmOTUwM2QwMGFiYWQzNjFlOTYxN2JlOTczYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ5MGJkYzFmODdhYjgyMGMzNTlkYWZkMDViM2NkM2MzNDQwNWU4MzYxYTE1NjJmYTRjNDQ1Mzk3MTUwODEyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmE4N2VmYWEyNDBmYzc5ZDRkMDgxMGVjYjU5NWEzYjE1NmIyNDg0NmM0MDg5YTZlMzY3MDg0YTM1YjU4ZjRlOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTA0MjEwY2VkOGNiMjg2ZTU4NTIzYThmMDg1ZmZkZjEyOGVjZDA4NzY3Yzc2ZjJkNzMzNTJiMzFiZTRmZDdhMSJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/shelfmark/backup.yaml#L42-L44",
@@ -668,10 +668,10 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/shelfmark/kustomization.yaml#L5-L5",
-          "version": "repo-lines-v1:sha256:c70e0e55a0167c42d56e641a4dfabdf4c1990efdb6413dfa1231783f4a858808:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwZTBlNTVhMDE2N2M0MmQ1NmU2NDFhNGRmYWJkZjRjMTk5MGVmZGI2NDEzZGZhMTIzMTc4M2Y0YTg1ODgwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwZTBlNTVhMDE2N2M0MmQ1NmU2NDFhNGRmYWJkZjRjMTk5MGVmZGI2NDEzZGZhMTIzMTc4M2Y0YTg1ODgwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2M5ZmZlM2U2NWIyOTRhYzMwNjZhNjhhNTE1NzkzZmYwOGY3M2Y4N2NkMzU4Y2FhYTcyYTk5YWUxMGQzYWRhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjNhYTZlZjEyMGU0NTE3MThhZDE5ZWFlMTM0NTg2ZDMxNzg2MWZhYTIxZTM2MTA4OTNlM2I5NDMzMTYwOWU0MiJ9"
+          "version": "repo-lines-v1:sha256:c70e0e55a0167c42d56e641a4dfabdf4c1990efdb6413dfa1231783f4a858808:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwZTBlNTVhMDE2N2M0MmQ1NmU2NDFhNGRmYWJkZjRjMTk5MGVmZGI2NDEzZGZhMTIzMTc4M2Y0YTg1ODgwOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwZTBlNTVhMDE2N2M0MmQ1NmU2NDFhNGRmYWJkZjRjMTk5MGVmZGI2NDEzZGZhMTIzMTc4M2Y0YTg1ODgwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2M5ZmZlM2U2NWIyOTRhYzMwNjZhNjhhNTE1NzkzZmYwOGY3M2Y4N2NkMzU4Y2FhYTcyYTk5YWUxMGQzYWRhMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDFhM2JjYjk3MDQwYjY3MzE1MmZiZDY4ZjZiZGNiODkwZWQyY2VjYzY0MDAyZWE2NjAxYzhkMjQ0MTc2OGQxYSJ9"
         },
         {
-          "resource": "repo://clusters/homelab/components/sqlite-online-backup/kustomization.yaml#L49-L75",
+          "resource": "repo://clusters/homelab/components/sqlite-online-backup/kustomization.yaml#L61-L87",
           "version": "repo-lines-v1:sha256:76ee3f0d99a4b5d5b10b8c118ea455539aba8f53921cc30ede86a32d226a59b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MzAzYmFiYjM5MmI3MTMxYjg3OGMzZTYzZmEwODIzNDFiNDAwNWQ5NzJlN2Y1N2M5OTJlMDRkNDI5OGJlN2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MzczMmZiZTRkNmZjZTJjZjNkYmU2YWQwNzNmMzk4NGJmYmJkMDkxNDIwZjBkY2YyMzEzYWUzZDBiNDUxYjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhYjY3MWUwZjhhNjIxOWViNDgzNDZlMzYyODhiYjgzY2M1MTViYzMwOGExYTVlM2Q3ZDRmMDMyM2Q3ODdjZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0NjkwMmIzMWJmNzA5Yzk0OTFlYWQyYmJmMzQ0M2MyMTEzMjkyZjhjMjllM2ZiYTliOGI0MjE4NDA0MjdmMWYifQ"
         }
       ]
@@ -791,6 +791,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-01T01:14:04.841Z"
+    "at": "2027-01-01T01:53:35.131Z"
   }
 }
