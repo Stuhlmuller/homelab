@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1c9686f9dde9102b176d50c68df37a3880648ff25b4cbf35a1a2cf0344dd3424",
+  "pageVersion": "sha256:413e2ff2c56499bb75ec7f5b896f2a33adb88df5b4e3d3db50d7f193ffcbdfb6",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
@@ -110,7 +110,7 @@
     },
     {
       "id": "claim_6be4193694b64ff2842f394e7c033599",
-      "statement": "Mastodon orders migration, bootstrap and application deployments in waves 1, 2 and 3 and sets client replicas to zero.",
+      "statement": "Mastodon orders migration, bootstrap and application deployments in waves 1, 2 and 3 and sets one replica per client.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/mastodon/owner-job.yaml#L1-L13",
@@ -122,7 +122,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/mastodon/workloads.yaml",
-          "version": "repo-file-v1:sha256:191ba569a86660268b18ce0f34731191e5d5e149d0329bb5a9ea3a5c8206516b"
+          "version": "repo-file-v1:sha256:670de6225148f8a0dc5ff12b3a90687ca047e5fa770fa164bab0a5cc3653080f"
         }
       ]
     },
@@ -466,7 +466,7 @@
     },
     {
       "id": "claim_969370efcb7a48a9bae8254831ebf707",
-      "statement": "Freqtrade runs as a single-replica Kraken spot paper-trading workload with explicit dry-run mode, a simulated USD 1,000 wallet, stakes capped at USD 450, and at most two open positions.",
+      "statement": "Freqtrade is paused at zero replicas as a Kraken spot paper-trading workload with explicit dry-run mode, a simulated USD 1,000 wallet, stakes capped at USD 450, and at most two open positions.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/config.json#L2-L15",
@@ -474,7 +474,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/freqtrade/deployment.yaml",
-          "version": "repo-file-v1:sha256:e1f2bc6438f9a516ebdaadb753e6bc776e671da8c3df415f242c93e5792dbd4a"
+          "version": "repo-file-v1:sha256:6fa83cf3c9709d11d696ebbd089f87d7acef3c1d85c4844fbeb4f1ff0f792221"
         }
       ]
     },
@@ -865,6 +865,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-01T00:21:37.383Z"
+    "at": "2027-01-01T00:27:53.507Z"
   }
 }

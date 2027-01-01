@@ -191,11 +191,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/guides/storage-nfs.md": {
-      "gitHead": "6fb6e845ecefe67a35e9dbd41f7df9c7223c95cf",
-      "sourceFingerprint": "sha256:9d1346ef774f7c51fba12c54c87293807a94034992196582c0e98d840d3e11b1",
-      "pageVersion": "sha256:478333a93f4570cf0f1554a7371c22bda64fd3b9e6e36ebf2341fdda8c9e5504",
+      "gitHead": "2a18de2d0d4b06740d1c97a98082322affbeef6e",
+      "sourceFingerprint": "sha256:cf5e5b41d41caf5a046862fd4a34e424e5b7db5d8c286d51734422cc540eb4c8",
+      "pageVersion": "sha256:afaa991ba21145011458a87de92aa110fe6e3f36f03ea93a99e0b01f97ecead0",
       "completedBy": "codex",
-      "completedRunId": "737297ff-45f6-45cd-b71d-7f4778967be6"
+      "completedRunId": "6c2e92e3-2f12-4d17-8ebb-fa2f75a3234f"
     },
     "/openwiki/guides/talos-control-plane-maintenance.md": {
       "gitHead": "b2fa9d886c8c0fc2e6897d990d513851fad37f6b",
@@ -324,11 +324,11 @@
       "completedRunId": "4c9b7262-714a-49f2-8562-2f5fa38cf5c0"
     },
     "/openwiki/runbooks/cilium.md": {
-      "gitHead": "ecd5e2fb17b02a65b1d289c71b8fc437fea91662",
-      "sourceFingerprint": "sha256:88f8c3f5ab5e514e27a58ae0fd50ca4b276204bf51e13fe0c5c30914e7fbd265",
-      "pageVersion": "sha256:8316ce44529acdff413780479211718d2fe41ff12408ec5f6b01f2c69863eb95",
+      "gitHead": "2a18de2d0d4b06740d1c97a98082322affbeef6e",
+      "sourceFingerprint": "sha256:cf5e5b41d41caf5a046862fd4a34e424e5b7db5d8c286d51734422cc540eb4c8",
+      "pageVersion": "sha256:8618d2771512e8dbb6a4fe0f0245c65cf06ddc4ddc3e8cefdb899a9b317db5f2",
       "completedBy": "codex",
-      "completedRunId": "25db205e-fe8a-4107-8f5c-cca6ad2febc4"
+      "completedRunId": "6c2e92e3-2f12-4d17-8ebb-fa2f75a3234f"
     },
     "/openwiki/runbooks/component-runbooks.md": {
       "gitHead": "8d082635b0eaf054389b6a445d3f48d5ed25fff6",
@@ -520,11 +520,11 @@
       "sourceFingerprint": "sha256:bdee1a4a0723258364a4195fca4edf72c38f6f4e080d7a1203a3fbbfb968187a"
     },
     "/openwiki/workloads/inventory.md": {
-      "gitHead": "5b1df0c7ee617233a72bf6d8150da59624fd5532",
-      "sourceFingerprint": "sha256:819351f8930cd049d22edfd577c326942b807537e7ff034cf6d27a7a507b7f42",
-      "pageVersion": "sha256:1c9686f9dde9102b176d50c68df37a3880648ff25b4cbf35a1a2cf0344dd3424",
+      "gitHead": "2a18de2d0d4b06740d1c97a98082322affbeef6e",
+      "sourceFingerprint": "sha256:cf5e5b41d41caf5a046862fd4a34e424e5b7db5d8c286d51734422cc540eb4c8",
+      "pageVersion": "sha256:413e2ff2c56499bb75ec7f5b896f2a33adb88df5b4e3d3db50d7f193ffcbdfb6",
       "completedBy": "codex",
-      "completedRunId": "8a56fb74-f358-45ac-86c7-cc36584e0d0f"
+      "completedRunId": "6c2e92e3-2f12-4d17-8ebb-fa2f75a3234f"
     }
   }
 }
