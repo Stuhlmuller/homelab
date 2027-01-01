@@ -69,7 +69,7 @@ spec:
             periodSeconds: 10
             failureThreshold: 12
           resources:
-            requests: {cpu: 125m, memory: 256Mi}
+            requests: {cpu: 75m, memory: 144Mi}
             limits: {cpu: "1", memory: 1Gi}
           securityContext:
             readOnlyRootFilesystem: true

@@ -77,7 +77,7 @@ spec:
                 capabilities:
                   drop: [ALL]
               resources:
-                requests: {cpu: 150m, memory: 768Mi, ephemeral-storage: 1Gi}
+                requests: {cpu: 150m, memory: 512Mi, ephemeral-storage: 1Gi}
                 limits: {cpu: "1", memory: 1536Mi, ephemeral-storage: 8Gi}
               volumeMounts:
                 - name: clickhouse-credentials
