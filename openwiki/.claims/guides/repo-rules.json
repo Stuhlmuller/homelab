@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5a0e935a9f244ee8e4b8d762d91d1109d254007c22118b8a8c3e39e87bd59d04",
+  "pageVersion": "sha256:20cd7f3ff90fe2c4445bda0c7b8dd32637f39bfc48377125e0d2ead8f45b7570",
   "claims": [
     {
       "id": "claim_4fc0664b43324f05af2bdc93441f9a1c",
@@ -25,7 +25,7 @@
           "version": "repo-lines-v1:sha256:661271f588c315999e3dcc4ad037674a136aeb1c931ced5d25e9b378cde0076b:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzFiYjYwM2I5ZGFmNDY0MDhkODc0MjBjZjFlZjI1MmQ0Mjk1MjEwMjVjNTE4NDY1MDUxMWIyNjlkN2Y0NzA2OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGJlNDllYzEyZThkMGNjYzZhZWIyNDg2ZGJjN2MxNDllZDMxOWM4ZWFkMzVlMGQzNmY1MDYxNDY2YjRkNWEwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWNlYmI4NTlkMzcxNDY5MGM1NjE3NGY2NDIwNjdlNDQ0MDM0NGRjNDc3MWY0NDFlYWQ3NzI4MDJmZGQ0OWY5OCJ9"
         },
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L229-L240",
+          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L231-L242",
           "version": "repo-lines-v1:sha256:c03174a8d324b43c480e87cc0d03318b3c812755dacf5b6967be55113e321a14:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlYzA5MzU4ZjVhZjVmNmZmYTY2NjQ5MWZiNTJhZGE5NDFjMDQ4YTVhZmFhNTdmYzM1YzFmZjY1YjgxNjA1YTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiZmQzMTdjYjAxODc1NTVjMjBlMjQzYTM3OTZiNmU2OTRmZDlmNzg1MWZmNTlmZGQyZjI1YjkzOGI3YWY1YjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhMzE1ZmQwMTY0YzIzYzk4OWViYTdhYzYwYTlmMjY1ZjhjMWVmNWZlZWNlOWJkNjU2OWZjNDEyODZmMWQyN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJiYTVlZjVmOTQ5YjQyMDU4OTVkNGQ1N2YyZmQ1OWVjZWE1ZTIyMzdlMjcxYzIyOTIxZTc1YTZhOGU4ZDIwMWQifQ"
         }
       ]
@@ -35,12 +35,12 @@
       "statement": "Both Argo CD application controller replicas inherit the hosted proxy override when the approved tag matches.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L255-L265",
-          "version": "repo-lines-v1:sha256:48fba28212b1e73678c1a7f4b595642adf87e73b3bef417ab64de6cc2d74ebe9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzOTg4YWNiMDlhZDA5MGIzN2NkOTE3NDJlY2NiMzIzNmNhNmUyMmM4MzNiYjI0N2M4MmRiYjBhOTBlMzk3ZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjM2I3ODQ3ODFiYmFiMmFmNWYwMjcwNmVhZDg5YTA3OTk5ZGIzNDczYzEyZjFhNDljZTY2Y2VjMDY1Mzg5ZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNjFlNjI3ZDc5MTg3ZWJhZTM4ZmJjMGMwM2I4YjRhYTdkNWI5YmE4MGNhYjYzNDdlZGYwN2E0YjgxMTFlMTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhNGUyYmU5M2Q1ODg3NGVhYmQ5OWM0YzI1YzU2MjdmMjY0YThlNGNkMTFjNGMzNjMzYTdiZWUzNWZhMTg0ODgifQ"
+          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L257-L266",
+          "version": "repo-lines-v1:sha256:ef53982e67486de0bda5e5fcef49d5e4b444761f260099a41e4239ccb17df27a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzOTg4YWNiMDlhZDA5MGIzN2NkOTE3NDJlY2NiMzIzNmNhNmUyMmM4MzNiYjI0N2M4MmRiYjBhOTBlMzk3ZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjM2I3ODQ3ODFiYmFiMmFmNWYwMjcwNmVhZDg5YTA3OTk5ZGIzNDczYzEyZjFhNDljZTY2Y2VjMDY1Mzg5ZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNjFlNjI3ZDc5MTg3ZWJhZTM4ZmJjMGMwM2I4YjRhYTdkNWI5YmE4MGNhYjYzNDdlZGYwN2E0YjgxMTFlMTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwMzc4YmQxOTllY2IxYTk2ZTQxZTU0NjA3ZWI5ZmNhZjAwNTQ2MDJmYWQ2OGRiMzA2MmNiOTNjMzllY2IxNzAifQ"
         },
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L35-L43",
-          "version": "repo-lines-v1:sha256:c28e2ee0892c6f7fda99ea0a1190dae9585fa54471a22c6ce19f99c751e3d764:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUzNWQ3N2IzMjM3MTU3ZDM2OGM5MDg1MTA4N2VhMGIxYTExMjkyOTIyNzE1NzZiZTNlNmFmMzc0ZjM3M2MxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDBkZWQxZDRiYzc0NmIwYTIxNmE3ODllNmY0ZjRmMzNkZDk2YWRiZDM2YjQyNDEyM2ZkMmI3ZWE2NGM3NzRiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTI0YzgzZjM0YmZlNDNlOTY3ZmY4ZWYyNWYyZTk3YzcyZTFkMjFkMDkyN2NhMDFkYjQyOGFmMTc1NTdlZTUxYSJ9"
+          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L37-L43",
+          "version": "repo-lines-v1:sha256:3efe407cd5f31f30197bcc543b8b9e713d33a44894aadca401e7b09648e53e38:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWEyYzUwNmU3YTg2YmM0YzUyZTcyNjhhYWRlYjVlNWRkMGExNTU0OGZhYzcyMThhZGUzZDUyMjUzZGVkOTZmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTAwOGEzMmQzOTYyZjE5ZWIzNGE5NjQyNmRkZTU1MTljNzY5MDliMWYyNGU2NjBkODhiNGIxMjY2NTExYWFiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTI0YzgzZjM0YmZlNDNlOTY3ZmY4ZWYyNWYyZTk3YzcyZTFkMjFkMDkyN2NhMDFkYjQyOGFmMTc1NTdlZTUxYSJ9"
         }
       ]
     },
@@ -49,12 +49,12 @@
       "statement": "The Argo CD repository server and its initialization container inherit the hosted proxy override when the approved tag matches.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L255-L265",
-          "version": "repo-lines-v1:sha256:48fba28212b1e73678c1a7f4b595642adf87e73b3bef417ab64de6cc2d74ebe9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzOTg4YWNiMDlhZDA5MGIzN2NkOTE3NDJlY2NiMzIzNmNhNmUyMmM4MzNiYjI0N2M4MmRiYjBhOTBlMzk3ZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjM2I3ODQ3ODFiYmFiMmFmNWYwMjcwNmVhZDg5YTA3OTk5ZGIzNDczYzEyZjFhNDljZTY2Y2VjMDY1Mzg5ZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNjFlNjI3ZDc5MTg3ZWJhZTM4ZmJjMGMwM2I4YjRhYTdkNWI5YmE4MGNhYjYzNDdlZGYwN2E0YjgxMTFlMTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwMzc4YmQxOTllY2IxYTk2ZTQxZTU0NjA3ZWI5ZmNhZjAwNTQ2MDJmYWQ2OGRiMzA2MmNiOTNjMzllY2IxNzAifQ"
+          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L268-L278",
+          "version": "repo-lines-v1:sha256:f85031d6021f9d8de4817c4557ce4e4606f9bccf490bf14d7c24d755ad01dd9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyYzRmZmQ2ZjUwYTJmOGRiNTEwMjYwYmEwOWRhNjY0MzJhYTYyNmU5ZTc5MmU1OWRkNDU5ODM5NjU1MTFkZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjM2I3ODQ3ODFiYmFiMmFmNWYwMjcwNmVhZDg5YTA3OTk5ZGIzNDczYzEyZjFhNDljZTY2Y2VjMDY1Mzg5ZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhNjFlNjI3ZDc5MTg3ZWJhZTM4ZmJjMGMwM2I4YjRhYTdkNWI5YmE4MGNhYjYzNDdlZGYwN2E0YjgxMTFlMTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyYTEwMzE3MDJkZjAyOTg0M2MyYzcyNGUzMWJiMTQ2MDE1Y2Y3ZGYyOTBkMmJiMzYyMWFlNjc2Y2MwOWEyYjMifQ"
         },
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L35-L43",
-          "version": "repo-lines-v1:sha256:c28e2ee0892c6f7fda99ea0a1190dae9585fa54471a22c6ce19f99c751e3d764:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUzNWQ3N2IzMjM3MTU3ZDM2OGM5MDg1MTA4N2VhMGIxYTExMjkyOTIyNzE1NzZiZTNlNmFmMzc0ZjM3M2MxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDBkZWQxZDRiYzc0NmIwYTIxNmE3ODllNmY0ZjRmMzNkZDk2YWRiZDM2YjQyNDEyM2ZkMmI3ZWE2NGM3NzRiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTI0YzgzZjM0YmZlNDNlOTY3ZmY4ZWYyNWYyZTk3YzcyZTFkMjFkMDkyN2NhMDFkYjQyOGFmMTc1NTdlZTUxYSJ9"
+          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L37-L43",
+          "version": "repo-lines-v1:sha256:3efe407cd5f31f30197bcc543b8b9e713d33a44894aadca401e7b09648e53e38:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWEyYzUwNmU3YTg2YmM0YzUyZTcyNjhhYWRlYjVlNWRkMGExNTU0OGZhYzcyMThhZGUzZDUyMjUzZGVkOTZmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTAwOGEzMmQzOTYyZjE5ZWIzNGE5NjQyNmRkZTU1MTljNzY5MDliMWYyNGU2NjBkODhiNGIxMjY2NTExYWFiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTI0YzgzZjM0YmZlNDNlOTY3ZmY4ZWYyNWYyZTk3YzcyZTFkMjFkMDkyN2NhMDFkYjQyOGFmMTc1NTdlZTUxYSJ9"
         }
       ]
     },
@@ -71,6 +71,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-28T09:13:55.425Z"
+    "at": "2027-01-01T20:33:27.399Z"
   }
 }
