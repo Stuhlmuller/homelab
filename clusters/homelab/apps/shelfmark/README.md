@@ -69,8 +69,7 @@ that copy if the library needs to survive NAS loss. Credential-backed settings
 are restored from SSM at startup. A backup of the config directory must be
 protected as secret material.
 
-The [daily database backup](backup.yaml) is suspended until the operator
-has verified recovery. It targets `users.db` at 14:51 UTC. Provision the
+The [daily database backup](backup.yaml) targets `users.db` at 14:51 UTC. Provision the
 [SSM parameters](externalsecret.yaml) with a dedicated PEM signing
 certificate and key together in `backup-signer` and only the public
 encryption certificate in `backup-recipient`. Keep the recipient key

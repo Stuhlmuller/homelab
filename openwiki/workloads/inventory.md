@@ -155,7 +155,7 @@ sources:
 generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T01:14:04.841Z
+    at: 2027-01-01T01:53:35.131Z
 ---
 
 # Workload Inventory
@@ -540,7 +540,7 @@ and Deluge. Until the Hardcover token is configured, Open Library search and
 manual fulfillment are available. See [Shelfmark Hardcover requests](../../clusters/homelab/apps/shelfmark/README.md#hardcover-requests).
 
 The [Shelfmark job](../../clusters/homelab/apps/shelfmark/backup.yaml)
-is suspended pending [recovery verification](../../clusters/homelab/apps/shelfmark/README.md#storage-and-recovery).
+is enabled after [recovery verification](../../clusters/homelab/apps/shelfmark/README.md#storage-and-recovery).
 Its 14:51 UTC schedule targets `users.db` and publishes only encrypted,
 signed snapshots.
 
