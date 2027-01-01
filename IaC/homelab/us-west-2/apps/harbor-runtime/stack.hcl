@@ -8,7 +8,7 @@ inputs = {
   image_update = {
     images = [{
       alias            = "postgres"
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18.6-bookworm"
+      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres:18-bookworm"
       source_paths     = ["clusters/homelab/apps/harbor/runtime/postgres.yaml"]
       use_proxy_reader = true
       kustomize        = { name = "harbor.stinkyboi.com/proxy-dockerhub/library/postgres" }
@@ -22,7 +22,7 @@ inputs = {
       kustomize        = { name = "harbor.stinkyboi.com/proxy-ghcr/cloudnative-pg/postgresql" }
       }, {
       alias      = "python"
-      image_name = "harbor.stinkyboi.com/proxy-dockerhub/library/python:3.14.10-alpine3.23"
+      image_name = "harbor.stinkyboi.com/proxy-dockerhub/library/python:3-alpine"
       source_paths = [
         "clusters/homelab/apps/harbor/runtime/dhi-sync-cronjob.yaml",
         "clusters/homelab/apps/harbor/runtime/registry-reconciliation-job.yaml",

@@ -170,10 +170,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2027-01-01T00:35:22.579Z" }
+generated: { by: "codex", at: "2027-01-01T00:41:58.782Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T00:35:22.579Z
+    at: 2027-01-01T00:45:15.565Z
 ---
 
 # Workload Inventory
@@ -593,7 +593,7 @@ Keep full configuration archives for files outside SQLite.
 
 The [stack](../../IaC/homelab/us-west-2/apps/pinchflat/stack.hcl)
 enrolls Pinchflat's `latest` channel and the shared Python
-`3.14.10-alpine3.23` tag through Harbor. The Python mapping covers
+`3-alpine` tag through Harbor. The Python mapping covers
 the Deployment and backup CronJob. See the
 [backup requirements](../guides/argocd-image-updater.md#application-backup-hold).
 

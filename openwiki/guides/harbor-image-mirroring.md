@@ -14,6 +14,8 @@ sources:
     resource: repo://clusters/homelab/apps/harbor/maintenance-fence/kustomization.yaml
   - id: openwiki-source-93cb1122cf4864509263c603
     resource: repo://clusters/homelab/apps/harbor/pvc.yaml
+  - id: openwiki-source-10ca720e1861e6c4951fb29b
+    resource: repo://clusters/homelab/apps/harbor/runtime/postgres.yaml
   - id: openwiki-source-c0bc3ddad922389c4ed7d0f5
     resource: repo://clusters/homelab/apps/harbor/runtime/reconcile_registry.py
   - id: openwiki-source-738da32a5c98c5c0390c9a2f
@@ -48,10 +50,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl
   - id: openwiki-source-7baa45c0aaed0e07ebc5a7ed
     resource: repo://IaC/homelab/us-west-2/apps/platform-multus/stack.hcl
-generated: { by: "codex", at: "2026-12-28T23:27:39.667Z" }
+generated: { by: "codex", at: "2027-01-01T00:41:58.782Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-28T23:27:39.667Z
+    at: 2027-01-01T00:45:15.565Z
 ---
 
 # Kubernetes images in Harbor
@@ -347,8 +349,8 @@ retain registry blobs together with Harbor database/encryption-key backups.
    postgres:18-bookworm at index
    afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c.
    Its amd64 configuration reports PostgreSQL 18.6-1.pgdg12+2 and the unchanged
-   /var/lib/postgresql/18/docker data directory. The older 18.6-bookworm digest
-   remains enrolled for Harbor; this preparation changes no live database.
+   /var/lib/postgresql/18/docker data directory. Harbor retains the 18.6-bookworm
+   bootstrap digest and follows the `18-bookworm` channel for updates.
    Publish and inspect fresh scan results before changing the Mastodon consumer.
 
    See [migration gates and current findings](image-egress-hardening.md).

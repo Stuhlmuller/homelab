@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5afa1ab98ad1c12e2b5bd2f64e660fb9f31a0ee8a6badd51d9a419399ba5d740",
+  "pageVersion": "sha256:4fac504e0e9421f469a620532c2ab0c5b3a7bd54a52270aa597266c849f1551e",
   "claims": [
     {
       "id": "claim_7ca3093989c54392a59aa3da83066a09",
@@ -435,10 +435,70 @@
           "version": "repo-lines-v1:sha256:bbd66d700d4405c6a971818a15094da1b1f5d1d87d6e5b7e57d448f46943695d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RhZjVmZDkxZjQzYjMyNmE0NWM0ZmQwOGEyYmEyYmU2OTlhYjUzOTJjN2IwNWViZDczNGNmNjNlNWQxZDdlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZhODFiNmMyMDQ2ZWFhMGI5OGQ2YTQ3MTVjNzliZjk1NjI5MDE5MDY4Nzc1YmJjMGM0N2EzNjliNWVmNzJhOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjFlY2MyNzZkMjM4MGZmOGFlOWZlMGNlNWZkOGE2NmQyMTRkZDNjZjc2ZTFkZDRhNzJiMGMyNGI2MzNiMmFhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTQ4OGZiM2NhZjRlZGI2OWRjYTQ0ZjUyZWNlYzRiMmVlZWZmNjRhMjJhZDg1MzE1ZWY5MmMyMTMzYzhjMDZkMiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_d4fc68edfe004c948a31f60e7a18c825",
+      "statement": "OpenWiki tracks the stable NGINX channel through Harbor.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/openwiki/stack.hcl#L16-L19",
+          "version": "repo-lines-v1:sha256:4af55b371ccf171a15dfb333a4c09fa58ee33e196625aba582cd9d92c3e7117e:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzE3OTFlNWUxNDA2NzgwYTZkZmE2NGYwNDFkNzAwNDZiMzllZWZhM2E0N2VjMWJhMTE2NzRjNGFmOWEwYWNiMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTI2Y2EyOWI4MWI5NDAzODRiN2M2YzFmNTY5NGIxMWJjOWFlNjFlMjQ4YmI2Njg0NmE5YTM5ZDc3NzE3NDk3MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjg2OGU1MGUwYmY4ZTFjOWM2N2Q1NmFjZTk5MTUzNjYxYjVkNTc5Zjc3ZDVhNGYwYTAxZGQ5MzE3NGRmOTI2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDliZThhNjU0MjgwNTZkMWVjYzNhMDIzNDEyOWZhNjEwZjM0NzA4M2Y3MmM1ZWY3OWJjYjEyNmE0NjIzMWExNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_674395fe520c4d7f90c692f14fb44cee",
+      "statement": "Gluetun and OpenClaw use stable version selectors with floors v3.41.3 and 2026.11.4 respectively.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/deluge/stack.hcl#L30-L30",
+          "version": "repo-lines-v1:sha256:8c8706208008e77458cb1307679b83b8bbc697f149e1b4d24fdda0d8a2854b6b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGM4NzA2MjA4MDA4ZTc3NDU4Y2IxMzA3Njc5YjgzYjhiYmM2OTdmMTQ5ZTFiNGQyNGZkZGEwZDhhMjg1NGI2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGM4NzA2MjA4MDA4ZTc3NDU4Y2IxMzA3Njc5YjgzYjhiYmM2OTdmMTQ5ZTFiNGQyNGZkZGEwZDhhMjg1NGI2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGQ4YjM2NjY3YTE4ODYxZTZhOWJlN2FkYzExZDc3NGYwMzJjMmYxMmUxZTk3NjBiZjM5MmNjYmFkMmJjNzg1OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDM3MzczMzZkOTBlYTY0ODZjZWRmNmU5ZmJjY2Q4ZDFjZGE4MjBmMWFiM2U1NWM5NmQ1NTE0MDFmYTE5NThjYyJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw/stack.hcl#L12-L12",
+          "version": "repo-lines-v1:sha256:2a199bfd2496d9c0cd09528b2520485c9fa967a482d33ab30559165fc95698b0:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmExOTliZmQyNDk2ZDljMGNkMDk1MjhiMjUyMDQ4NWM5ZmE5NjdhNDgyZDMzYWIzMDU1OTE2NWZjOTU2OThiMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmExOTliZmQyNDk2ZDljMGNkMDk1MjhiMjUyMDQ4NWM5ZmE5NjdhNDgyZDMzYWIzMDU1OTE2NWZjOTU2OThiMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzE3ZGZmOWNkYWU2ZGQyZTVlMDBkMDI2ZTJhMGE2N2ViOTU5YmZmMzE3NWUyMTQxNDA5ZGI1ODhmYTBhYTUzZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmIzNDQ1YWMwOThlZTBjNjE0YWVlODI2NmJiNGM0OTFhYmU4YzU5MDY5ZmZkMzUxMzQ0ZmQ4OWRjYTEzYjFkNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_704cc2503ad1487388561f38ef905e99",
+      "statement": "Harbor runtime, OpenClaw and Pinchflat track 3-alpine for Python.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl#L25-L25",
+          "version": "repo-lines-v1:sha256:2f1f8f6268737daaa4e183593abc993fe730b93c7252118ce9ade12b23b05525:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmYxZjhmNjI2ODczN2RhYWE0ZTE4MzU5M2FiYzk5M2ZlNzMwYjkzYzcyNTIxMThjZTlhZGUxMmIyM2IwNTUyNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmYxZjhmNjI2ODczN2RhYWE0ZTE4MzU5M2FiYzk5M2ZlNzMwYjkzYzcyNTIxMThjZTlhZGUxMmIyM2IwNTUyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjRiNzVlNjYyYTViN2NiOGI0NDlmZjQ2ODgyM2NhMDM2ZjY2MjhhMmZjNWQ0MjAxMjliYzYzMTg3M2ZiYTQxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDkxNDFiYmY5N2IwMTVkZDA4OGJhNmI5NjgxNmFiMWI0NzA0YjczOWEyZGRiZDc3YmM5ODkzOGI3ZTI4MTNhNSJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/openclaw/stack.hcl#L25-L25",
+          "version": "repo-lines-v1:sha256:b7b38f8dc00b60ea53dc5ea88747058c9134a6bedb3c64da1aec2d0b4234c1e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdiMzhmOGRjMDBiNjBlYTUzZGM1ZWE4ODc0NzA1OGM5MTM0YTZiZWRiM2M2NGRhMWFlYzJkMGI0MjM0YzFlOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdiMzhmOGRjMDBiNjBlYTUzZGM1ZWE4ODc0NzA1OGM5MTM0YTZiZWRiM2M2NGRhMWFlYzJkMGI0MjM0YzFlOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODAxODVjNzFlYmJkMWZhODlhYWIzY2FlZWRlYmNhODYzNjk1ZTNiZDA1ZmIwNjY2MTUwNTliYmRhMTU5NDYyZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjgzZmUyZGIzZGNkYWIzZDUxMTkwYjc2YzU2YjE2NDYxOWU5NzU0YWNmOTdmMTg5MjY3OGU2NzE2NjA4OTA4MSJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/pinchflat/stack.hcl#L29-L29",
+          "version": "repo-lines-v1:sha256:ad0d7151907c14386b009d85f97120deb5a46835deccd744cb4f058e7741782e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQwZDcxNTE5MDdjMTQzODZiMDA5ZDg1Zjk3MTIwZGViNWE0NjgzNWRlY2NkNzQ0Y2I0ZjA1OGU3NzQxNzgyZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQwZDcxNTE5MDdjMTQzODZiMDA5ZDg1Zjk3MTIwZGViNWE0NjgzNWRlY2NkNzQ0Y2I0ZjA1OGU3NzQxNzgyZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjhjYmNiZGQzNmI2ODY2ZjYxZWFkODY2OTg3OWYxYmNhYmM5MWI1ZWNkYTNjMWVmNzlhNzc3NjczNTAwYTJhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjI1OTMyMjZiZWYxZmY2N2IyNTFmYWJhMThjMjc0NTg4ZTcxZGE0ZjVmZDc5NGRjMTA2NThhOTA1ZGM4ODk5NiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d8e3100a9a3342f488cc18813160b9bd",
+      "statement": "Harbor runtime and Pocket ID track PostgreSQL 18-bookworm and Mastodon tracks Redis 7-alpine.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/harbor-runtime/stack.hcl#L11-L11",
+          "version": "repo-lines-v1:sha256:a69710fb52149a6b8e444870071e043e84ac243a4ad7cc14c3adf59dc9bfb08b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5NzEwZmI1MjE0OWE2YjhlNDQ0ODcwMDcxZTA0M2U4NGFjMjQzYTRhZDdjYzE0YzNhZGY1OWRjOWJmYjA4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5NzEwZmI1MjE0OWE2YjhlNDQ0ODcwMDcxZTA0M2U4NGFjMjQzYTRhZDdjYzE0YzNhZGY1OWRjOWJmYjA4YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTAyYjk1YzA0NzI0OTgzZDUyOGE2Y2ZmOTlhZDU4YWNhZjg4MDRhMzM3OWE1MmM1ZjUyZTA1ZmIxZWRjNzdmZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmZkYjRkMDBiOTVmYzY4NzY2NzI5OWQ4ZWJlMmJhMWE0NDQyYTk2Y2I4NDcyMmIwOGMwYWY4ZDg4MDJjNzE0OSJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/mastodon/stack.hcl#L44-L44",
+          "version": "repo-lines-v1:sha256:7f765222a01db4dc8ef3d796d4148197f1e7d554e11ee88652dd1c376133c530:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Y3NjUyMjJhMDFkYjRkYzhlZjNkNzk2ZDQxNDgxOTdmMWU3ZDU1NGUxMWVlODg2NTJkZDFjMzc2MTMzYzUzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Y3NjUyMjJhMDFkYjRkYzhlZjNkNzk2ZDQxNDgxOTdmMWU3ZDU1NGUxMWVlODg2NTJkZDFjMzc2MTMzYzUzMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTkzMjRlZTNmYjVmNjEyNzA1MmY0NTQ5N2IzOTgxYmQ5NmQxMmQ2MTY4NDNhZGZhODY0OTYxNmY4YThlYjE2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWQ4NzcyMGQxMGY5YjhiMDcyODMxYWUyMDA4Y2NiMWM0ODg5NDUxZTBlNTY0M2ZlY2JmMTFlY2M0YTdjMDU1OSJ9"
+        },
+        {
+          "resource": "repo://IaC/homelab/us-west-2/apps/pocket-id/stack.hcl#L27-L27",
+          "version": "repo-lines-v1:sha256:a69710fb52149a6b8e444870071e043e84ac243a4ad7cc14c3adf59dc9bfb08b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5NzEwZmI1MjE0OWE2YjhlNDQ0ODcwMDcxZTA0M2U4NGFjMjQzYTRhZDdjYzE0YzNhZGY1OWRjOWJmYjA4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5NzEwZmI1MjE0OWE2YjhlNDQ0ODcwMDcxZTA0M2U4NGFjMjQzYTRhZDdjYzE0YzNhZGY1OWRjOWJmYjA4YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWI2NTU2Mjc1Njk2M2Q0MTI4OTA4OGJiYTJhMzVhODExN2NlZmI2ZTllYzZkNmRhNzRlOTI4MzQ2ODdiOTZhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWQ0N2U5NzU5MDJhMDA2YmJjN2E2ZmU2YjVlNTE2MDQ0OTY4OWQxMmQ2YmIzZWY5MWUxODk4NjJlNmRjZGJmZiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-01T00:33:14.861Z"
+    "at": "2027-01-01T00:45:15.565Z"
   }
 }
