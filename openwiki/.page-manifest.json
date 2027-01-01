@@ -478,11 +478,11 @@
       "completedRunId": "25db205e-fe8a-4107-8f5c-cca6ad2febc4"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
-      "gitHead": "4cda5c780cfdd7e0728773bae8c9aeec6c2d47f9",
-      "sourceFingerprint": "sha256:098f94ab5fb24b0e21ded1def86b4e75be7abf41a02977308e3793ec8d735bcc",
-      "pageVersion": "sha256:7ea743c64c1f8a51a6a28aa6cd0089ab8fa788f8a27cb009019a7d8a1dfea1af",
+      "pageVersion": "sha256:ef13f6d7c64907fa24896b23668f466aba22e20fa1fa2649c498a7fa25913e97",
       "completedBy": "codex",
-      "completedRunId": "60949ddc-c43a-413d-a787-c2a5ac86b06a"
+      "completedRunId": "d21e4611-797a-40d6-815b-cc08b3d7ce22",
+      "gitHead": "8a08cff1016a7fed112475829458a438f2ed5c54",
+      "sourceFingerprint": "sha256:c5313739d6c688ae475a6427b0eee9f8d5037daf4428d4f36ee7ab37fc818609"
     },
     "/openwiki/runbooks/tailscale-ci-api-proxy.md": {
       "gitHead": "f71a837e5dcb047d0327e51e89f50a55c95c4550",
@@ -520,11 +520,11 @@
       "completedRunId": "886ff1d0-de29-419b-b824-c6e25a3613f3"
     },
     "/openwiki/workloads/inventory.md": {
+      "gitHead": "5b1df0c7ee617233a72bf6d8150da59624fd5532",
+      "sourceFingerprint": "sha256:819351f8930cd049d22edfd577c326942b807537e7ff034cf6d27a7a507b7f42",
       "pageVersion": "sha256:1c9686f9dde9102b176d50c68df37a3880648ff25b4cbf35a1a2cf0344dd3424",
       "completedBy": "codex",
-      "completedRunId": "8a56fb74-f358-45ac-86c7-cc36584e0d0f",
-      "gitHead": "5b1df0c7ee617233a72bf6d8150da59624fd5532",
-      "sourceFingerprint": "sha256:819351f8930cd049d22edfd577c326942b807537e7ff034cf6d27a7a507b7f42"
+      "completedRunId": "8a56fb74-f358-45ac-86c7-cc36584e0d0f"
     }
   }
 }
