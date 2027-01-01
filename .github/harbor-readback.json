@@ -2633,5 +2633,33 @@
     "checksums": [
       "ee6521f290b2168b6e0935a181d4cff9be1ac3f505666ef0e3c98fae8199917a  images/harbor.stinkyboi.com/mirror/registry.k8s.io/pause:3.10/manifest.json"
     ]
+  },
+  "128": {
+    "sync": {
+      "harbor.stinkyboi.com": {
+        "images": {
+          "mirror/ghcr.io/k8snetworkplumbingwg/multus-cni": [
+            "109b885d8752fe7a7bc3b2371750bfad6789b8b8e2d0b0820b337386ba9b93c9"
+          ]
+        }
+      }
+    },
+    "checksums": [
+      "109b885d8752fe7a7bc3b2371750bfad6789b8b8e2d0b0820b337386ba9b93c9  images/harbor.stinkyboi.com/mirror/ghcr.io/k8snetworkplumbingwg/multus-cni:109b885d8752fe7a7bc3b2371750bfad6789b8b8e2d0b0820b337386ba9b93c9/manifest.json"
+    ]
+  },
+  "129": {
+    "sync": {
+      "harbor.stinkyboi.com": {
+        "images": {
+          "mirror/ghcr.io/k8snetworkplumbingwg/multus-cni": [
+            "v4.3.2-thick"
+          ]
+        }
+      }
+    },
+    "checksums": [
+      "109b885d8752fe7a7bc3b2371750bfad6789b8b8e2d0b0820b337386ba9b93c9  images/harbor.stinkyboi.com/mirror/ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.2-thick/manifest.json"
+    ]
   }
 }
