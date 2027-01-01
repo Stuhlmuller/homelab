@@ -177,6 +177,21 @@ class PromotionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             select("one", 1300000, b)
 
+    def test_skip_monitor_excludes_pauses_and_honors_first_wait(self):
+        image = {"imageName": p.HARBOR + "/example:stable", "alias": "server"}
+        settings = {"updateStrategy": "digest"}
+        ref = {"namePattern": "test", "images": [image], "commonUpdateSettings": settings}
+        item = {"spec": {"applicationRefs": [ref]}, "status": {"imagesManaged": 1}}
+        path = "/v2/example/manifests/stable"
+        with patch.object(p, "kubernetes", return_value={"items": [item]}), patch.dict(p.SERVED, clear=True):
+            self.assertIn('alias="server"} 0\n', p.metrics())
+            p.select_digest(path, 10, digest(b"a"))
+            self.assertIn(" 604810\n", p.metrics())
+            p.SERVED[path] = 604820
+            self.assertIn(" 604820\n", p.metrics())
+            settings["ignoreTags"] = ["*"]
+            self.assertNotIn('alias="server"', p.metrics())
+
     def test_registry_serves_only_verified_eligible_bytes(self):
         get = registry_client(self)
         self.enterContext(patch.object(p, "channels", return_value={"stable": []}))
@@ -194,6 +209,7 @@ class PromotionTests(unittest.TestCase):
         get("manifests/stable", 404)
         upstream.return_value = (200, {"Docker-Content-Digest": digest(b"a")}, b"a")
         self.assertEqual(get("manifests/stable"), b"a")
+        self.assertEqual(p.SERVED[BASE + "manifests/stable"], clock.return_value)
         upstream.return_value = (200, {"Docker-Content-Digest": digest(b"a")}, b"x")
         get("tags/list", 503)
 
