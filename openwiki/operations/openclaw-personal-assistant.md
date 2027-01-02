@@ -32,10 +32,10 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
   - id: openwiki-source-1c737fbc1fe673a07dcb4b73
     resource: repo://clusters/homelab/platform/storage/openclaw-runtime.yaml
-generated: { by: "codex", at: "2026-12-29T06:27:48.738Z" }
+generated: { by: "codex", at: "2027-01-02T05:54:03.567Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-31T06:42:00.524Z
+    at: 2027-01-02T05:54:03.567Z
 ---
 
 # OpenClaw personal assistant
@@ -149,8 +149,9 @@ and evaluate declared rollout budgets against the measured startup bound.
 Open [Element Web](https://element.stinkyboi.com) on the tailnet. Its
 [client settings](../../clusters/homelab/apps/element/config.json) select
 [Synapse](../../clusters/homelab/apps/matrix/homeserver.yaml) at
-`matrix.stinkyboi.com`. Use Pocket ID with the infrastructure administrator
-account. Separate browser origins isolate client storage from uploaded media.
+`matrix.stinkyboi.com` and redirect signed-out visitors to Pocket ID.
+Sign in with the infrastructure administrator account.
+Separate browser origins isolate client storage from uploaded media.
 The server disables federation, password login, guest access and open signup.
 Keep the server name stable because it is part of every user ID.
 

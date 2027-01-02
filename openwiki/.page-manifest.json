@@ -65,18 +65,18 @@
       "completedRunId": "5479be5d-aff7-4a22-bb2e-20fee795115c"
     },
     "/openwiki/guides/argocd-image-updater.md": {
+      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
+      "sourceFingerprint": "sha256:58e1fb67f74e9e2cd636236c0a5c01c70d46ab48362518b9d773b06f6da7a669",
       "pageVersion": "sha256:aabba5c001d7149b1caea64b1d272acc360fe1929aad157073767f4802c5cdf6",
       "completedBy": "codex",
-      "completedRunId": "ed836856-2bc5-44b8-bc9a-e1e3e7774d3d",
-      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
-      "sourceFingerprint": "sha256:58e1fb67f74e9e2cd636236c0a5c01c70d46ab48362518b9d773b06f6da7a669"
+      "completedRunId": "ed836856-2bc5-44b8-bc9a-e1e3e7774d3d"
     },
     "/openwiki/guides/argocd-node-pressure-2026-10-10.md": {
+      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
+      "sourceFingerprint": "sha256:58e1fb67f74e9e2cd636236c0a5c01c70d46ab48362518b9d773b06f6da7a669",
       "pageVersion": "sha256:010bd4627a4df63e40b35212e077097b045cf3bc6135ac0930ee91dbd75d9011",
       "completedBy": "codex",
-      "completedRunId": "ed836856-2bc5-44b8-bc9a-e1e3e7774d3d",
-      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
-      "sourceFingerprint": "sha256:58e1fb67f74e9e2cd636236c0a5c01c70d46ab48362518b9d773b06f6da7a669"
+      "completedRunId": "ed836856-2bc5-44b8-bc9a-e1e3e7774d3d"
     },
     "/openwiki/guides/arr-playback-policy.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -205,11 +205,11 @@
       "completedRunId": "d61ab1f5-285c-4ed8-a17a-3b49ec951683"
     },
     "/openwiki/guides/storage-nfs.md": {
+      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
+      "sourceFingerprint": "sha256:58e1fb67f74e9e2cd636236c0a5c01c70d46ab48362518b9d773b06f6da7a669",
       "pageVersion": "sha256:62fcb95e922d59a47b8c20059dc5d85d587aee6638af92738e952b7d63aae657",
       "completedBy": "codex",
-      "completedRunId": "ed836856-2bc5-44b8-bc9a-e1e3e7774d3d",
-      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
-      "sourceFingerprint": "sha256:58e1fb67f74e9e2cd636236c0a5c01c70d46ab48362518b9d773b06f6da7a669"
+      "completedRunId": "ed836856-2bc5-44b8-bc9a-e1e3e7774d3d"
     },
     "/openwiki/guides/talos-control-plane-maintenance.md": {
       "gitHead": "b2fa9d886c8c0fc2e6897d990d513851fad37f6b",
@@ -268,25 +268,25 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/operations/harbor-oci.md": {
+      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
+      "sourceFingerprint": "sha256:c8a2cc2421721adce063d2fa0967ee8b9575609661be2b993eda3aaa8e291901",
       "pageVersion": "sha256:2eb82d37f6807576c8098d909ddd67e8b72737e7902581e6800c7b224e56ffa9",
       "completedBy": "codex",
-      "completedRunId": "0e4feac6-5a1a-44de-acae-01484d63ae2a",
-      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
-      "sourceFingerprint": "sha256:c8a2cc2421721adce063d2fa0967ee8b9575609661be2b993eda3aaa8e291901"
+      "completedRunId": "0e4feac6-5a1a-44de-acae-01484d63ae2a"
     },
     "/openwiki/operations/monitoring-resource-requests.md": {
+      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
+      "sourceFingerprint": "sha256:58e1fb67f74e9e2cd636236c0a5c01c70d46ab48362518b9d773b06f6da7a669",
       "pageVersion": "sha256:c8b21ee40c6862c7a7b4ea5dca56a8e862d5d0e70f7ac1245aee4e18edfd7e24",
       "completedBy": "codex",
-      "completedRunId": "ed836856-2bc5-44b8-bc9a-e1e3e7774d3d",
-      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
-      "sourceFingerprint": "sha256:58e1fb67f74e9e2cd636236c0a5c01c70d46ab48362518b9d773b06f6da7a669"
+      "completedRunId": "ed836856-2bc5-44b8-bc9a-e1e3e7774d3d"
     },
     "/openwiki/operations/openclaw-personal-assistant.md": {
-      "gitHead": "10c5267699cf470b8a427b696019a54814aeb1a7",
-      "sourceFingerprint": "sha256:978c9703e804cbd142745c1f5e741bf605f8ea1a76c8037286eadc2e5abf42d5",
-      "pageVersion": "sha256:ac56dcb204e3d4b8993b546c5a5151fc8f444c80e8a0b49dde47ec7ff00de592",
+      "pageVersion": "sha256:c41e48e71febd359998c7d1ab3f3f98019da38b55e95d1008cc58b0686aade59",
       "completedBy": "codex",
-      "completedRunId": "eb669a37-959e-4e19-9db2-050c56c36fde"
+      "completedRunId": "a1a81cb9-6215-41b8-a304-9663316bd603",
+      "gitHead": "20551c64c04cebfa5022a677cf3a7c2fa2b47c10",
+      "sourceFingerprint": "sha256:5586c18269e5607a2c18b00976d8c5d4567bb32f4d24403080ed41e3bcf81d39"
     },
     "/openwiki/operations/openclaw-runtime-state.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",
@@ -352,11 +352,11 @@
       "completedRunId": "d6d96e78-c4c1-42fc-bdd2-a25e1a2a9124"
     },
     "/openwiki/runbooks/deluge-metrics-project.md": {
+      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
+      "sourceFingerprint": "sha256:5fc2b9fd469cdf1ca5a0a57d383acc476573399faa3884620c9c61f3298a7db9",
       "pageVersion": "sha256:c57a17cb4fdd59dd7a08e645c4e2c2769f076895ddaa98120269d6876c226a37",
       "completedBy": "codex",
-      "completedRunId": "f6af04c0-2af5-4fce-b180-58500f9cdf0e",
-      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
-      "sourceFingerprint": "sha256:5fc2b9fd469cdf1ca5a0a57d383acc476573399faa3884620c9c61f3298a7db9"
+      "completedRunId": "f6af04c0-2af5-4fce-b180-58500f9cdf0e"
     },
     "/openwiki/runbooks/deluge-vpn-project.md": {
       "gitHead": "a3d39823d95c85cdb216cc685beaf518b396cfc7",
@@ -485,11 +485,11 @@
       "completedRunId": "8529b822-98b7-4909-9cb7-8a68a8ec7f38"
     },
     "/openwiki/runbooks/seerr.md": {
+      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
+      "sourceFingerprint": "sha256:58e1fb67f74e9e2cd636236c0a5c01c70d46ab48362518b9d773b06f6da7a669",
       "pageVersion": "sha256:a6e2ccff104de8a73b4c3250af1879c75c290b9e7df16d9a45d0b00c3fcae4ec",
       "completedBy": "codex",
-      "completedRunId": "ed836856-2bc5-44b8-bc9a-e1e3e7774d3d",
-      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
-      "sourceFingerprint": "sha256:58e1fb67f74e9e2cd636236c0a5c01c70d46ab48362518b9d773b06f6da7a669"
+      "completedRunId": "ed836856-2bc5-44b8-bc9a-e1e3e7774d3d"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
       "gitHead": "d0ad04fbd6d06230554266874ff9b778ccb572f5",
@@ -527,11 +527,11 @@
       "completedRunId": "d8040578-751d-43f5-9a5b-e01d4b79a163"
     },
     "/openwiki/workloads/application-notes.md": {
+      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
+      "sourceFingerprint": "sha256:58e1fb67f74e9e2cd636236c0a5c01c70d46ab48362518b9d773b06f6da7a669",
       "pageVersion": "sha256:a00ed10acf4c54193cabc1ef4993b55720b37e3d59bc595c48933b226ad83ba7",
       "completedBy": "codex",
-      "completedRunId": "ed836856-2bc5-44b8-bc9a-e1e3e7774d3d",
-      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
-      "sourceFingerprint": "sha256:58e1fb67f74e9e2cd636236c0a5c01c70d46ab48362518b9d773b06f6da7a669"
+      "completedRunId": "ed836856-2bc5-44b8-bc9a-e1e3e7774d3d"
     },
     "/openwiki/workloads/inventory.md": {
       "gitHead": "d0ad04fbd6d06230554266874ff9b778ccb572f5",
