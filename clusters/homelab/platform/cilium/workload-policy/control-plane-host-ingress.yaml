@@ -315,7 +315,6 @@ spec:
                 - immich-tailnet
                 - adventurelog-tailnet
                 - dawarich-tailnet
-                - langfuse-tailnet
                 - litellm-tailnet
                 - openclaw-tailnet
                 - maintainerr-tailnet

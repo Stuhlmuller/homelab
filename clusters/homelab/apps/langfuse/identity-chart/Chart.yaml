@@ -1,7 +1,3 @@
 apiVersion: v2
 name: langfuse-identity
 version: 0.1.0
-dependencies:
-  - name: langfuse
-    version: 2.1.1
-    repository: oci://harbor.stinkyboi.com/proxy-ghcr/langfuse/langfuse-k8s/charts

@@ -4,8 +4,10 @@ title: "Cluster Topology"
 description: "Talos node roles, API endpoints, scheduling capacity, and control-plane maintenance constraints."
 tags: ["architecture", "talos", "kubernetes"]
 sources:
-  - id: openwiki-source-827cecf9eca9139ac8e7367a
-    resource: repo://clusters/homelab/apps/langfuse/values.yaml
+  - id: openwiki-source-3a62d87075f123b82d7e0038
+    resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl
+  - id: openwiki-source-c58680b6e23205b700c46529
+    resource: repo://clusters/homelab/apps/langfuse/kustomization.yaml
   - id: openwiki-source-c071f0a75793c76e7f880496
     resource: repo://clusters/homelab/platform/dns/coredns-configmap.yaml
   - id: openwiki-source-bc5501a888006ce5c7f50d55
@@ -14,10 +16,10 @@ sources:
     resource: repo://clusters/homelab/platform/tailnet-dns/values.yaml
   - id: openwiki-source-4d2fadfab8ad487c08b7b73c
     resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
-generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
+generated: { by: "codex", at: "2027-01-02T01:23:11.669Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T01:14:04.841Z
+    at: 2027-01-02T01:23:11.669Z
 ---
 
 <!-- markdownlint-disable MD013 -->
@@ -235,7 +237,7 @@ the labels before enrolling a job. Revert dependent selectors before
 removing the labels to avoid stranding scheduled backups.
 
 The Argo CD bootstrap Helm values exclude `zimaboard-2` for all Argo CD
-components, and the Langfuse worker chart values exclude it as well. Both use
+components. They use
 required node affinity; the other three nodes remain eligible. Argo CD requests
 two controller replicas, but the committed values do not guarantee that they
 land on separate nodes. These are repository desired-state constraints, not
@@ -278,17 +280,7 @@ desired-state projections, not live rollout proof; this paragraph records the
 retired Cordium capacity plan. See the historical [standby and rollback
 procedure](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/platform/crossplane/README.md#standby-for-cordium-capacity).
 
-Cordium has been retired. [Langfuse web](../../clusters/homelab/apps/langfuse/values.yaml)
-prefers the larger workers and can fall back to `acer`. The Langfuse worker prefers `acer`. Only the undersized
-`zimaboard-2` is excluded. On December 21, 2026 the kubelet reported 1,837 MiB
-available on `zimaboard-0` with web running there. Fleet's former exclusive
-backup slot needed 2,048 MiB, Seerr and the QNAP writer needed 288 MiB combined and
-an incoming Bazel cache needs 256 MiB. Keep the backup limits intact.
-Before moving web, reserve 768 MiB on Acer for Langfuse backup verification.
-Check the destination can fit the 1,280 MiB web request and 2 GiB limit
-alongside the Renovate slot and one incoming Pod. Repeat the
-[live capacity check](../runbooks/descheduler.md#validation-and-rollback)
-after placement and before expanding eviction eligibility.
+Cordium and Langfuse are retired. Exclude their historical reservations from capacity planning.
 
 ### Worker placement constraints
 

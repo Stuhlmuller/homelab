@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0354e124bdc519e7934be07091853d68626d29a5e210bba19de23ad94b7717c3",
+  "pageVersion": "sha256:dd7ac4d1772bd21962bbac5847516e9cb4e9ec11d368ae1453ef86ceb9e39721",
   "claims": [
     {
       "id": "claim_364a8fb15652470e9e4de9f0fa4ba2bd",
@@ -14,15 +14,11 @@
     },
     {
       "id": "claim_48939ab708644a44b866fc7bda1dc824",
-      "statement": "Argo CD and Langfuse worker affinity rules exclude zimaboard-2.",
+      "statement": "Argo CD uses hard node affinity to exclude zimaboard-2.",
       "evidence": [
         {
-          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L158-L170",
-          "version": "repo-lines-v1:sha256:54e37e0201afa8f7ca5b68dfd0040a08fa0a8269070fd3a7eac236121683ffa6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwMjdhNjdiNDY3NTIzZjIwYzgwMmViODcxYzY5YjkyYTc0YWRmZTVjMTdkODIwYTQ1OGM3YWNjZGQ3YmQyN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxNjFiMjcyZmRjZmYzMjdhMjkyNWQ3YzdjOTVmOGE2MzM2MGQ3M2VkYTc1MTY1MDA1YTRlODcyYjAxNTQ5ZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2MmVlNDJkNzc2NTlhZjA4NGFiOTIwYTc1YWFlOWM2OWNhZmI3ZGMyZjdkMmYxYmYyZGI5OGFjNDZiMTUzZjIifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L139-L153",
-          "version": "repo-lines-v1:sha256:ba5303ef25b799e850ffc7747b19005d1a1d25e68c3962cf97af6e824a809f96:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0ZWU0ZWZjOTdkOTU0MmJhMzNiNTVjMzdlMGFjNzMzODRhNzU3YWQzNjhjODg5ODkwZTEyYWM4MDg4ZDYxYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkYzgzYjMyYjZhYmQ3NWI3OGYzZTA3YTdjMjkyNjg4OGMxNzRhYjE2ZGEzNDYyYzJhZWNjMDBhNTMyMzM3YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2Y2VmYTRmYThhY2U5NGY4OWE3YmE1ZTFiOWJjYzBmN2I1ZjljY2E3MjA0YjMxMmZiNWVlOTgzYjg4ZWZkZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwYTZhZGYzN2RlNDQyM2FiNzZmN2M0MTYzOGMzMzViZGYwYzg5YTg0ZjdhNzNlMTk4ZTQ5OWI2NGVhNzIxYzUifQ"
+          "resource": "repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl#L160-L168",
+          "version": "repo-lines-v1:sha256:d7ad9d924b71011499648b417027f993646ce070813dd0018ce3d24eff41b07b:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTYxODgxZjg5ZmE2NDZlZmRhNDY3ZWIxNzgwZGQzMGY3MGU2ZjQwNDAxMGZlNWJhNGU3NjJhMDYxODg0ZjY3MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODgwMDVkNTcxMDZhMzYyZWIwMDBkYWYzZGE0Njc0YzgyYjUxOGZmNWEyZTJmNjdlZThlNzU3YTMzM2MyYWY2NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDM2ODI4ODhkY2EwOGZiZTVlNjgzY2ZjN2ZmYTcyOTcwMzBhMWQ4ZTFhODAxMzE3MjQ1N2I4ZWY4YzIzYmVkNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDEzNDFkMGM1ODgyZTkxYTY2YzYwY2I4NjAyMGIyNDdmMGFmYzMzNmNkZjc2YzBhZTE4YmNkMjBhYzhmZTFkNSJ9"
         }
       ]
     },
@@ -59,10 +55,24 @@
           "version": "repo-lines-v1:sha256:9afb1c77c68d82c82a94f43767b51bbad84e213fd50441a93bf8393fa7333688:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwMmEwMzMyNjgxNjhlYjZmOThiMDRmMTg0MzUzYzFmOTkwNzM4MGRiMzQyMmJiYWVhNWU4OWM1YWU1NjU4MGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MTRhMGEzN2UxNjIwMTA2NzYyZDFiYWFhYTU2ZDA4MjMyZjQyZWQ2NDI4MDE3YzA2ZGEyOTZhN2M3YTA2MDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzNTNlZTU3NDBlZWU3ODVkMTdiNjlkMWMwOTdkMWE5OGRlYTMxMTk2YmRiOTk3NTFjNTUxZDc0M2FiYmNhNjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxOWVmMjc2OWM3NzkyYTJjNGZiNDRlYzk5ODVkOWI3NjM5ZTU2YTJiMTU0NmE2NWM1ZGM2NGRiNDg0MGQ3MTYifQ"
         }
       ]
+    },
+    {
+      "id": "claim_251449383390473b9016862acd867db4",
+      "statement": "The Langfuse application retains recovery storage and secrets without running the service or its backup schedule.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl#L11-L16",
+          "version": "repo-lines-v1:sha256:a72f8942aadcc1013cb717f655ff889a8a33736f04042b85c68addba11ca4c36:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDBiMjg1M2ZjMjc3ZWFjMzIyMjNkY2Q0YTY4N2FhNTQxNDIwYzZlMzA3ZmQzYmUyMGE5NGIyYTY3ZTM2ZDExZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2E2ZjRkZGEzZWFlYzAzMGY1NTI4MjgxYWViMjU4ZGZjNGI5MDIwOGViOWU1ZGJkOTFkYmVjYTMxZGJkMWE1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWViNzAyZjJhYTlkNzA4NTE5Nzc4MDEzOWYzYTY5MDdhNTEzYzg3NDFhNTVjZmIyMTM2MzA3OTk0MjM1YjQ1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDAwZmY5NTY1YzBlYjhmNDJiMWJlMWZiOGVlMGJlNzE3OTgzNzQzYTFiY2I2ZWM5MzI4MGNmZmFiMTcwYmE3OCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/langfuse/kustomization.yaml#L3-L10",
+          "version": "repo-lines-v1:sha256:f6c8ee716e07494a843dabd1a3600ff9a7c14290119db5fe6df4068a774de704:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY2NDg5ZGJjOGUxYWM0MTBlODAwZTVmMTc0ZTU5M2IwOWFlYTNjOWM1OTA3ZjAxMzdkZjdjODIwYWU0NmFhYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ4ZTA0MDM1MWI0MWY4MjVmZDEyODdlYjczM2JhYzYzY2Q3ZDI1NGFhMWUxNmRhODY0MDBlNzIzZDViYmMzOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjVhNjkwZTFmMzA0YmE5MGEzYTI4NGQzOTk3ODYxOWJjZmRiMGQwYjAwNGUyY2EwYWRjN2E3YjRmOTcyMjgxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-01T01:14:04.841Z"
+    "at": "2027-01-02T01:23:11.669Z"
   }
 }

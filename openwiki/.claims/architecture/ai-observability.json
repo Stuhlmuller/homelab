@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:431c053e39c22b37eb7d6253217f7b79c00a491a154c6fa84b06d8e4375dbe08",
+  "pageVersion": "sha256:5e8a0fd32e253334732a792b4c71b9b7d5301e5c6eb5ddf30cb7e00dbc944558",
   "claims": [
     {
       "id": "claim_387c6dac73fc4932ade43a20ef912aef",
@@ -41,10 +41,34 @@
           "version": "repo-lines-v1:sha256:8c10c990d0203d1f5690472574c736a33f766f10b48076e743240327c7cf9a9c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWZkYTBiMDAwNGJlMjNlYTNmMWY3ZjVjNzgyY2NlM2MzMDhjNTg4NTE1ZTI4ZWE3ZTk2YWU2YjkxMGViOTgxZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDc1OGM1ODZhNmJhM2JiMjYzNDNlMjczMTExYWQxZDk2ZWQ5ZTNiZGY1MDdmNTRkMWIwZmZhNGYyMWU5MGM4NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjVhODhhYWIyYzgzY2QzMDVjZTI4NzU4NTI5N2FjNmRkMzk2OTdmMTE3OThiYmRmZmNkOWIyZWI1ZmJlYTgyMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTFiYzM3YWMyNWQzMGVkYzI2ODM5MmE0ZjhjZjM5YzY5NjgxZGYzOWYxZmM1ZDBkYTNkMDJhZmJkZjUyNTEyZSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_200d721002e7469e8a66f47e05307a8b",
+      "statement": "The Langfuse application retains recovery storage and secrets without running the service or its backup schedule.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl#L11-L16",
+          "version": "repo-lines-v1:sha256:a72f8942aadcc1013cb717f655ff889a8a33736f04042b85c68addba11ca4c36:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDBiMjg1M2ZjMjc3ZWFjMzIyMjNkY2Q0YTY4N2FhNTQxNDIwYzZlMzA3ZmQzYmUyMGE5NGIyYTY3ZTM2ZDExZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2E2ZjRkZGEzZWFlYzAzMGY1NTI4MjgxYWViMjU4ZGZjNGI5MDIwOGViOWU1ZGJkOTFkYmVjYTMxZGJkMWE1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWViNzAyZjJhYTlkNzA4NTE5Nzc4MDEzOWYzYTY5MDdhNTEzYzg3NDFhNTVjZmIyMTM2MzA3OTk0MjM1YjQ1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDAwZmY5NTY1YzBlYjhmNDJiMWJlMWZiOGVlMGJlNzE3OTgzNzQzYTFiY2I2ZWM5MzI4MGNmZmFiMTcwYmE3OCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/langfuse/kustomization.yaml#L3-L10",
+          "version": "repo-lines-v1:sha256:f6c8ee716e07494a843dabd1a3600ff9a7c14290119db5fe6df4068a774de704:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY2NDg5ZGJjOGUxYWM0MTBlODAwZTVmMTc0ZTU5M2IwOWFlYTNjOWM1OTA3ZjAxMzdkZjdjODIwYWU0NmFhYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ4ZTA0MDM1MWI0MWY4MjVmZDEyODdlYjczM2JhYzYzY2Q3ZDI1NGFhMWUxNmRhODY0MDBlNzIzZDViYmMzOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjVhNjkwZTFmMzA0YmE5MGEzYTI4NGQzOTk3ODYxOWJjZmRiMGQwYjAwNGUyY2EwYWRjN2E3YjRmOTcyMjgxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ab3fb20c964e428681d59793e873ccae",
+      "statement": "LiteLLM keeps its caller attribution callback without the Langfuse exporter.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/litellm/values.yaml#L102-L108",
+          "version": "repo-lines-v1:sha256:f003956b9cbd59e940374a74d4880954a6acee64e76ffe98d295e4540b8c2101:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI4NTMyNmRkMjg4ZDAyZjM5OWQwZjJjMGQ2M2I1ZmFhYmU0ZmQ4YWYxMTVkNDM5ZjlhODEwODhkMjU0ZmNiMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWYzY2ZhNWEzZjkwNmVmMWM2NjUwYjE0NWEyMTliYjA2YmQ3MzdmMDEyNDg1NzBiZjU1ZmI3MjhjYTAxNzU5NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGY1ODhkM2JmYzAxY2NjZDk2MjdhYmRiYTE2MDM4NjM1ZTYyNDU3OTAxYTRmN2VhYzQxN2ZmNjlkNzg1YTJmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWM2YWY4Njc3ZDlkZTZiNmIyODYzMjEyMzY4MGFiNjU4OTFkYzFjYTI4ODNhMWZiYTMzYTA5YzUxYTQ4MjU2MSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-29T04:29:36.087Z"
+    "at": "2027-01-02T01:23:11.669Z"
   }
 }

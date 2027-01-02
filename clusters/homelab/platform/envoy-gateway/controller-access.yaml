@@ -42,7 +42,6 @@ spec:
               - cluster.local/ns/envoy-gateway-system/sa/envoy-ai-openclaw-0304d90e
               - cluster.local/ns/envoy-gateway-system/sa/envoy-automation-n8n-5fc8cad7
               - cluster.local/ns/envoy-gateway-system/sa/envoy-automation-freqtrade-2b7deab8
-              - cluster.local/ns/envoy-gateway-system/sa/envoy-langfuse-langfuse-e85578e0
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-deluge-7cd6f7ae
               - cluster.local/ns/envoy-gateway-system/sa/envoy-media-maintainerr-febc77d8
               - cluster.local/ns/envoy-gateway-system/sa/envoy-openwiki-openwiki-cd2f57ee

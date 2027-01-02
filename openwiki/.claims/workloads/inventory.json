@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0d56a6d54a72f053168cc76ce5caa4ba5b41108cbf3257ec4de19f5ff9752cd9",
+  "pageVersion": "sha256:3d71218a2865051cc23f472fb6bc9e9c473b2ecc36b350b1fe55209f1c512205",
   "claims": [
     {
       "id": "claim_39dc845af46742c3a132275588ffa9d7",
       "statement": "Deluge runs authenticated daemon checks and exposes cached metrics separately from both Web listeners.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L243-L272",
+          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L249-L278",
           "version": "repo-lines-v1:sha256:4c4d243e51041739062c9257a3cf67d03d163a674b44e7064012236feb1f786d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiZjQzOGYwODZmNmFhYWNjYWQzZDc3OWQzZjg0Y2U0MjEzNWE5ZjdiMDJkMjEyZGY4ZDZlNWFmZTMyMzEyNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyYjllMzc3N2Q5MGE1NDkzNjFhNTE4OGZhOWIxYTM3M2NhM2IyNzY1MmFjODg3OTk2NmRkNmVlMWYwMWFmYzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhZGYzYmIwOTAwZGVkNzk3MmEyNWNmYTdiZThjMjgwMGFkMjcxOWFhYjMzOGEyYWQyMjU2NTk5ZTFiMjFmNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5MjVmZWFiOTU4YWE2Y2E2OTY1ODc1ZDc1ZWNlODcyMGQ4YjY2NGU0MWYwOGNlNWJhNTc0NTVjMWY4OWMwNzQifQ"
         },
         {
-          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L320-L344",
+          "resource": "repo://clusters/homelab/apps/deluge/values.yaml#L326-L350",
           "version": "repo-lines-v1:sha256:a54163668e28c68237e07c3b07ea03163fc91fb5c7a0e75803e49008252687ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1MzgyM2UxMDllZTE3NmJmZTg5ZmM0ZDZlNjc3NWE1ZWU4MDQ5MTFiMTY5Mzk0ZmExZTRlMWVmOTYyYjU4OTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyMzVhNjAyZTA5MThlYjZkZjQ2MGU4NGFkN2UyZDFiMDA1OWM0OTI3YTUxMzU1ZGEyMzZmZmJhZDVhZWYzZDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjNDU1MjczMzUyMzBlMWExY2UwMjA4ZWEzZDNkYzE5YTMxMWNhODk3YzA3NWY5NGZmMWQ3ZmE0ZTU0N2Y5ZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzNzk4MTcyNzA5NzJjMTc2YTFiOWIwYWRlMDllMDYxYjY0OGI0MWFhZWMxOGVkY2MyMDI2NjM0NDk4YjAzNmIifQ"
         },
         {
@@ -30,7 +30,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/traefik/values.yaml#L99-L132",
-          "version": "repo-lines-v1:sha256:275e51495dab9198765f2dc0fb9206b75efa4e6a3533f55ee732c9878f39fc80:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTYyYmFjNjljYmRmYTUzMDFhYjQ3M2Y4MGRhOGQ5MTkzMzJiM2MwYjBiNzMwM2ExNThkZmUwYWRiM2ExOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxM2FhZGVmOTUyM2VmMzA5ZGU3NzlhNTA1ZDc2YzljYzI2MjdkZGI0NzJkODExYTlmNWY0ZGQ5YzQ3ODRkY2EifQ"
+          "version": "repo-lines-v1:sha256:0781b0974c082b42f1df507e54fe327ce880644fc2c37d7e1b69595e0b233369:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MDRhOGI0YTI5MTA5NTk4MTU5NThiM2ZmYjE5NGY0ZDcyYTU4ZTIwZTBkYWZkNDEzYzY3NjgzNGM5MzM3ODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YTYyYmFjNjljYmRmYTUzMDFhYjQ3M2Y4MGRhOGQ5MTkzMzJiM2MwYjBiNzMwM2ExNThkZmUwYWRiM2ExOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmMwNGNmNDJkNmM5NjM2MDhiYTIzZjIwYzkyMTcwMGZhZTE3NTllYzQ1Yzg2MGVlZTc3MjU1NDcyNzIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxM2FhZGVmOTUyM2VmMzA5ZGU3NzlhNTA1ZDc2YzljYzI2MjdkZGI0NzJkODExYTlmNWY0ZGQ5YzQ3ODRkY2EifQ"
         }
       ]
     },
@@ -69,16 +69,6 @@
         {
           "resource": "repo://clusters/homelab/platform/dns/coredns-configmap.yaml#L25-L28",
           "version": "repo-lines-v1:sha256:d0bf08f63ebeab6a9c266aadf854654b12e3d409566c9b07365b47b94c754290:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmM4NzY2M2I0OWNiNmM1Y2ZjYWUyYjk4ODllN2YwNTM5MTRkMzEwN2M1YTM0NTFjNTQwZGQwODIxYmRmNjdjYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTM0Y2NkMDBlNjQ3Y2JmMjYyOWEzMzlkMTU3ZjJmODg2NWQxZDYzYzhmYmEyNWNjNjBiYTI4NThiZGQ1NjQ5NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWQyYTAyMzg4Yzg0YTZkMzhiMzM3MTk4YTk5MjYwMzQzOTUxYzgwNmJlNjVlMTk1Y2E1MThiMGY1Yzg1MWM1YyJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_558d8c79808d45099d6904e3b6819981",
-      "statement": "Langfuse web requests 150m CPU and 816Mi memory with a 2Gi memory limit, prefers zimaboard-0 and zimaboard-1, excludes zimaboard-2 and delays liveness by 600 seconds.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L57-L82",
-          "version": "repo-lines-v1:sha256:aad7cfd38acf38afc954eed42f6893498110138d5615fd8a5d5f4642a65e467d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1ODFjNDRmOWYxMzRmMDMzYTRiYzAzY2Q5MzFjMWFkOTk2YWFiZGYwMjRjNGY2MmQzMDk2ZWYxY2FmNTYwN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyNDA0ZTFiMjg0M2M3NTMyMTM1MmYwZTVkNjM2Mzk4M2Q1ZmEwZTFiYmI4NmMyMzY4NWQ0MjI1YzRmMzk2MjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjODY2NDk0YTc2ZGQxZDkwMzAzOWE4MzlhNGNlY2FmMWRhY2UwOGM4NTU4ZjNmOWUzZmNmZGE5ODgxMGY0NTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5NmUzZmFkZWRkOThmNTM3M2JjNmU3ZGRjYmYwNjk4YTY2YTU1MGUwODIxOWU5ZTI4ZmMzZTcwZmU1ODI0OTkifQ"
         }
       ]
     },
@@ -161,8 +151,8 @@
       "statement": "LiteLLM values use a digest-pinned image from Harbor's GHCR proxy.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/litellm/values.yaml#L1-L6",
-          "version": "repo-lines-v1:sha256:5d22794315cb21833e35ca0daf81d78a4bb72c2f90b1b8aa8cfc21b3cd164295:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGNiYTVhYjFiMTAxY2E2NGVjNTUzNWQwNGY4YmMzMGQwMDk2ZWMzMWUzNjFiMWNjM2RkMjM3YmFkZGJiODdkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODhmODUyZjJjYjBmZmNmOGMyODYxMDZhMjhmM2U1MGJjNmZiMzEwNDgzYzcxY2NiNWEwZjg4MGU2NDU5NTg0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTY1ZmJiNGJjZGFjNTZiNjY2ZDFiODUyMzFiNWM3YmNkMmRmODZiOWFkOWExNWRiZTE1ZDVkNzJkMTNhODZhYiJ9"
+          "resource": "repo://clusters/homelab/apps/litellm/values.yaml#L1-L5",
+          "version": "repo-lines-v1:sha256:dfba655cac092740fa6b8879bbdab42cd6b652549f2601f20998d186c9fd8ae7:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGNiYTVhYjFiMTAxY2E2NGVjNTUzNWQwNGY4YmMzMGQwMDk2ZWMzMWUzNjFiMWNjM2RkMjM3YmFkZGJiODdkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2I0OWQ0MjFhZDNlYjk2MzI2YzBlZmRlN2ZkNzlkZTdlMTY0MGUyOWQ4OTg4YWM5MGM5ZTYzYWI2ODlmYmMzZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTY1ZmJiNGJjZGFjNTZiNjY2ZDFiODUyMzFiNWM3YmNkMmRmODZiOWFkOWExNWRiZTE1ZDVkNzJkMTNhODZhYiJ9"
         }
       ]
     },
@@ -288,7 +278,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/traefik/values.yaml#L105-L112",
-          "version": "repo-lines-v1:sha256:0fcf1db82a3b0d115064fb73636a12e580de9aa170e526bc3af12411ce497fdb:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhhMjRjZjY5MmJjMmM1MDhmNmQ4OTc2N2NmMmMzZGFjMzUyZjVjYjIzNWNmMDVkZWJiMzYyNmU1NzM4NTcyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjUzNTcyZDRjZDhjNjcxYzEwNTMxNmVjNDFhMTQwNzQzMGYxNzI0NTJlZDFkOTBlMWFiNWFlNzFlZjljZjdjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjBmMmVjNWFlNGExZGIwMDJiYTdmMDE4MTI3YTY0YmRjYzUwOGVjM2U5YjU4NTExMDdhN2NlMjlmZDg2ZGUwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTM4ZTE1ZmRjZTIxZDA2NDBmNGUyYzhhNWUxMjYzMWFkMzA2NmQxODRjZTRmMjI1N2JlYjAxZTA0OGUzMTUyMSJ9"
+          "version": "repo-lines-v1:sha256:1def838b4399b675be3857b2e59d0f4fd10fa815bead1e4067b7263fc44a098d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhhMjRjZjY5MmJjMmM1MDhmNmQ4OTc2N2NmMmMzZGFjMzUyZjVjYjIzNWNmMDVkZWJiMzYyNmU1NzM4NTcyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmI1MmMyY2U5ZDk5MTI0MDc1YmVkOWNhNDY5ZjE3ZjM3M2JhOTM5MmY2Y2VjMDAxYWE4NGI0OTYyNDkzZmM3MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjBmMmVjNWFlNGExZGIwMDJiYTdmMDE4MTI3YTY0YmRjYzUwOGVjM2U5YjU4NTExMDdhN2NlMjlmZDg2ZGUwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTM4ZTE1ZmRjZTIxZDA2NDBmNGUyYzhhNWUxMjYzMWFkMzA2NmQxODRjZTRmMjI1N2JlYjAxZTA0OGUzMTUyMSJ9"
         },
         {
           "resource": "repo://clusters/homelab/components/publish-gateway/kustomization.yaml#L5-L17",
@@ -753,44 +743,22 @@
       ]
     },
     {
-      "id": "claim_0246840c47664088a650a4833cc8ec17",
-      "statement": "Langfuse uses an HTTPS Gateway and local PVCs for PostgreSQL, Valkey and ClickHouse.",
+      "id": "claim_d38a881d9f944040b6a21eacc2f60bd6",
+      "statement": "The Langfuse application retains recovery storage and secrets without running the service or its backup schedule.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/langfuse/httproute.yaml#L12-L19",
-          "version": "repo-lines-v1:sha256:997eafe4bcaf47ede216abbc0d6576eae94a89bdb757654943e99a87ded176e9:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU5MWU1MWNlNTM4ZWYxMjBlZTIwY2JkZjk0MTU4YmFjZTFjYzExNzkwNmY4NjRmZWQyZDk0ZTM3MTEwY2IyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDNiNjkzMWNjMDMyOTQwZDQwOGQ5MjlmMWE4MmJjNmU4ZDlmYzYyMGJhZDc1YzVhMTcxZTk3YzU2MGUwMmJhYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjJkM2NkM2RmMzQxNDc4NDUyYjg0MmQ2MWJkZDZkYTBmMGRmNDdiYTMyNWVhM2Y3ZmZkNzgyN2EyY2NmZGUxOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjNjNDExOGRjMzA3ODI3ZWQ2MTMyMzk4MDEyN2FlNWM2ZmMzZDc2M2Q2NzRmODJiMTNhYjA1YzI1ZDMzOGRkNCJ9"
+          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl#L11-L16",
+          "version": "repo-lines-v1:sha256:a72f8942aadcc1013cb717f655ff889a8a33736f04042b85c68addba11ca4c36:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDBiMjg1M2ZjMjc3ZWFjMzIyMjNkY2Q0YTY4N2FhNTQxNDIwYzZlMzA3ZmQzYmUyMGE5NGIyYTY3ZTM2ZDExZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2E2ZjRkZGEzZWFlYzAzMGY1NTI4MjgxYWViMjU4ZGZjNGI5MDIwOGViOWU1ZGJkOTFkYmVjYTMxZGJkMWE1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWViNzAyZjJhYTlkNzA4NTE5Nzc4MDEzOWYzYTY5MDdhNTEzYzg3NDFhNTVjZmIyMTM2MzA3OTk0MjM1YjQ1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDAwZmY5NTY1YzBlYjhmNDJiMWJlMWZiOGVlMGJlNzE3OTgzNzQzYTFiY2I2ZWM5MzI4MGNmZmFiMTcwYmE3OCJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L186-L188",
-          "version": "repo-lines-v1:sha256:7fe72a767d08fae95e476092287ffd54c926768cd29cae37c0b72017b21e0810:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjU3M2FjZTllMGUxYWUxYjVmYzM3MzIzOGE4NjlmYzg1NmQyOWI1OGI0NjhhNjdiZjczNGNiNDk5NzY0MjNkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWZiMjdkZDdlZGIxYzgxMTJkNzliNjNlMGFkN2M1OTE5YjU3OTg0MmJlNzA2YTI2NWY0Y2U0MDk3Yzk4ZWZiYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmEyZGM2ZGUxYzVlZGNhYjQyYWI4ZmY5YzNiYThlYjVhM2ZlZTExNzI1YWU1ZjA5NzgxMTkzMzE4YzQ4ZGZkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTIxNmU0Yjg5YmQxYjQ5YTMzMWEzOTZmNTJiZGNjMjZiNTI2NGM1ZWNhOTQwYTg1NDAyZTkyMTkzNmMyOTNmYiJ9"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L328-L330",
-          "version": "repo-lines-v1:sha256:101f0fb94b78074bedb942ca11fcddfd89e2af4038d235db9152b3854fffce46:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjU3M2FjZTllMGUxYWUxYjVmYzM3MzIzOGE4NjlmYzg1NmQyOWI1OGI0NjhhNjdiZjczNGNiNDk5NzY0MjNkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjkwOTRlZjg3Zjg2MzljYjA5ZTIzNzYyNDZiYmViMTc1Nzk4MGEyNmVmNGEyMDc1YWNlMzgyNDA3OTNlZTUzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2U0OWVjYjAyMGIwYTQ5OGY2YzkxOTg1MzEwZGUzZTRkNjFlODQ0YzEzMTQyNzEwMTBjM2IwZGJjNzRlMmQyZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDk2Y2NmMGZiZGYzNzU1NmE5OTZkMzU4M2U4ODg1MDE4NzM3N2RlYWFmMzNlYmQxYWUxYTg2NTVlM2Y0YmMyNiJ9"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml#L93-L95",
-          "version": "repo-lines-v1:sha256:7d4c8c6e201d92e9516f0c20e2a1b55644a05787280c2f1e17a7b101be7819f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjU3M2FjZTllMGUxYWUxYjVmYzM3MzIzOGE4NjlmYzg1NmQyOWI1OGI0NjhhNjdiZjczNGNiNDk5NzY0MjNkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjkzMzQ3OWFkMjhlOTE5NGNlOWVmMmE0YWRhZDkzMzM2OGZhZTU5MWI0YzI3ZWRhZGM4MmQ1ZTI2ZTc4MjFhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNmNjI3NTNmM2UyNWRmZGNkYTdiOTU5ODNlNDVmMDRjYzBjYzk0NjQzMTkzOWY0NWE4YmFhNmU3ZjZmNmRiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTFkOGU4MTg0ZTVlNDJmOGE1MDg1MDU2YjkzYWU5MmY0ZDBkZjk1N2M3MGNhNzlhYjc5ZjhkY2IzNjJjMWFmZSJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_fc4cb77879a941b6a9ca19bd4269db12",
-      "statement": "The Langfuse backup runs daily at 19:35 UTC and tests a ClickHouse restore.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/langfuse/backup/backup.yaml#L1-L10",
-          "version": "repo-lines-v1:sha256:52808d1e25d108913d4ad52d8dfef5fb101e495a25e17451b4de8328b2264125:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiMDQ0MjdlMmJjNWQzM2U2NzFiMTU3ZmFhYjAzNDdjYmZlYjYxYjI3NGI5YjcxMTZjZTkzNjM1MThiZWNlN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0OTBiZGMxZjg3YWI4MjBjMzU5ZGFmZDA1YjNjZDNjMzQ0MDVlODM2MWExNTYyZmE0YzQ0NTM5NzE1MDgxMmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzYWRhZGNlYjc4YzRjNWFlMjc3ZTVhZDY1ZTViYzU4YzZmYmExYzQzOWMzNDgzZGYyMGNmMGE0MDA4MTBlNzkifQ"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/langfuse/backup/backup.yaml#L68-L73",
-          "version": "repo-lines-v1:sha256:f5f8cb5ed2a0b6dda94ef2677ad7149a312934f055d8f71943eeb09ddc1fa11e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGNiYThkZDhlYjRjZDY3MzUwNGMyNDk0Y2IyNDNlODE2YjJiMjNkYTA2Zjk4MTllMWU0ZjVhOWJjYTJhZmUzNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmNhMDBjNDUwNWM1MDI5ZjU0ZGQ1YTE0YTgzZDBiMTEzYjRkN2RlMjQ4NGU5YzBkNmU3NmYyZWE2YzBlZmQ5YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDFhM2Y3NDA2ZDk0ZjYyOGY1OTRmZjdhMmMxNjcxYWMxMzQ5MGMzMzAwNTIyZmM0ODZkMGFkNjgzMzZlZGQ4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGNiM2FhNTA5MzQ5YTlhYmQ0MGM2MzM2YTk2YmU5NzJkMzM1NzBlYWQ5OTM1NGI4MDlkNzJiYWVmNGY3NGJhNCJ9"
+          "resource": "repo://clusters/homelab/apps/langfuse/kustomization.yaml#L3-L10",
+          "version": "repo-lines-v1:sha256:f6c8ee716e07494a843dabd1a3600ff9a7c14290119db5fe6df4068a774de704:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY2NDg5ZGJjOGUxYWM0MTBlODAwZTVmMTc0ZTU5M2IwOWFlYTNjOWM1OTA3ZjAxMzdkZjdjODIwYWU0NmFhYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ4ZTA0MDM1MWI0MWY4MjVmZDEyODdlYjczM2JhYzYzY2Q3ZDI1NGFhMWUxNmRhODY0MDBlNzIzZDViYmMzOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjVhNjkwZTFmMzA0YmE5MGEzYTI4NGQzOTk3ODYxOWJjZmRiMGQwYjAwNGUyY2EwYWRjN2E3YjRmOTcyMjgxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-01T01:53:35.131Z"
+    "at": "2027-01-02T01:23:11.669Z"
   }
 }

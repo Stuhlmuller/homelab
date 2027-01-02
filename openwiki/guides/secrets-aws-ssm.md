@@ -10,14 +10,16 @@ sources:
     resource: repo://clusters/homelab/apps/dawarich/oidc.yaml
   - id: openwiki-source-62b4804f94bc9a36375f5db0
     resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
+  - id: openwiki-source-bd06d6b0499111fbfe3b1e84
+    resource: repo://clusters/homelab/apps/litellm/values.yaml
   - id: openwiki-source-e77a0cc8d7dc564ccfe892ad
     resource: repo://clusters/homelab/apps/shelfmark/externalsecret.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
+generated: { by: "codex", at: "2027-01-02T01:27:45.949Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T01:14:04.841Z
+    at: 2027-01-02T01:27:45.949Z
 ---
 
 # AWS SSM Secret References
@@ -201,8 +203,7 @@ encrypted `openrouter` credential shown under **Models → LLM Credentials**.
 After `homelab-provider-credential-import-v1` exists, rotate the active key in
 LiteLLM's UI/API; neither SSM edits nor Pod restarts overwrite it or restore a
 deleted credential. Enter a complete replacement key in the pinned UI edit
-form, not its prefilled mask. Verify one gateway generation and the attributed
-Langfuse trace. Restore the database for rollback; never revert to file-backed
+form, not its prefilled mask. Verify one gateway generation. Restore the database for rollback; never revert to file-backed
 inference, which would bypass UI changes. See the
 [gateway recovery contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md#ui-managed-openrouter-credential).
 
@@ -385,7 +386,7 @@ key also occupies an IAM key slot.
 | grafana | `grafana-azuread-sso` | `grafana-azuread-sso` | `/homelab/grafana/azuread/client-id`, `/homelab/grafana/azuread/client-secret`, `/homelab/grafana/azuread/auth-url`, `/homelab/grafana/azuread/token-url`, `/homelab/grafana/azuread/allowed-organizations` |
 | prometheus | `alertmanager-discord-webhook` | `alertmanager-discord-webhook` | `/homelab/grafana/discord-webhook-url` |
 | litellm | `litellm-provider-keys` | `litellm-provider-keys` | `/homelab/litellm/master-key`, `/homelab/litellm/openai-api-key` |
-| litellm | `litellm-app-keys`, `litellm-telemetry` | mounted only by LiteLLM | `/homelab/litellm/master-key`, `/homelab/litellm/openai-api-key`, `/homelab/openclaw/litellm-app-token`, `/homelab/{nofx,multica,n8n}/litellm-token`, `/homelab/langfuse/project-{public,secret}-key` |
+| litellm | `litellm-app-keys` | mounted only by LiteLLM | `/homelab/litellm/master-key`, `/homelab/litellm/openai-api-key`, `/homelab/openclaw/litellm-app-token`, `/homelab/{nofx,multica,n8n}/litellm-token` |
 | deluge | `deluge-vpn` | `deluge-vpn` | `/homelab/deluge/vpn/wireguard-config` |
 | deluge active-active | `deluge-vpn-harbor-pull` | `deluge-vpn-harbor-pull` | `/homelab/deluge/harbor-pull-password` (generated Harbor pull alias) |
 | media-postgres | `media-postgres-auth`, `media-postgres-arr-env` | `media-postgres-auth`, `media-postgres-arr-env` | `/homelab/media-postgres/app-password` |
@@ -435,8 +436,7 @@ Terragrunt-generated internal values:
 - `/homelab/langfuse/postgres-password`, `/homelab/langfuse/redis-password`, `/homelab/langfuse/clickhouse-password`
 - `/homelab/langfuse/project-public-key`, `/homelab/langfuse/project-secret-key`
 - `/homelab/langfuse/init-user-password` is a retired state tombstone.
-  Its replacement value has no consumer or reader grant. Use a fresh path
-  for [emergency owner recovery](sso-apps.md#emergency-langfuse-owner-recovery).
+  Its replacement value has no consumer or reader grant.
 - `/homelab/media-postgres/app-password`
 - `/homelab/n8n/encryption-key`
 - `/homelab/n8n/postgres-admin-password`
@@ -454,16 +454,8 @@ workload consumer. OpenClaw uses only its distinct
 See [manual synchronization](#manual-synchronization) for SSM credential
 rotations and the periodic Renovate recovery check.
 
-LiteLLM batches Langfuse spans for up to 15 seconds and limits individual
-span attribute strings to 16,384 characters. Large tool schemas or prompts
-can be truncated in traces. Model requests are unchanged. Allow for export
-delay when checking attribution. An abrupt stop can lose queued spans.
-Check a tagged generation after rollout and compare daily raw object counts
-at similar request volume. Revert the two OTEL settings to restore SDK defaults.
-
-LiteLLM consumes the Langfuse project keys through its dedicated
-`litellm-telemetry` Secret and performs trusted app-attributed export. No caller
-receives a direct OTLP credential. `IaC/homelab/us-west-2/apps/langfuse/blob-storage` creates the distinct S3
+LiteLLM no longer exports traces or mounts Langfuse project keys.
+`IaC/homelab/us-west-2/apps/langfuse/blob-storage` creates the distinct S3
 runtime credential pair under the same prefix; External Secrets receives exact
 additional reader names instead of a wildcard IAM grant.
 

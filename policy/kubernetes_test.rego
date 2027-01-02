@@ -54,7 +54,7 @@ test_tailnet_proxy_resource_requests if {
 	every name in {"freqtrade", "home-assistant", "maintainerr", "pinchflat", "prowlarr", "seerr"} {
 		tailnet_envoy_deployment(name).envoyDeployment.container.resources.requests == {"cpu": "50m", "memory": "96Mi"}
 	}
-	every name in {"adguard-admin", "adventurelog", "affine", "dawarich", "deluge", "shelfmark", "syncstorage", "immich", "langfuse", "litellm", "pocket-id", "sonarr"} {
+	every name in {"adguard-admin", "adventurelog", "affine", "dawarich", "deluge", "shelfmark", "syncstorage", "immich", "litellm", "pocket-id", "sonarr"} {
 		tailnet_envoy_deployment(name).envoyDeployment.container.resources.requests == {"cpu": "50m", "memory": "64Mi"}
 	}
 	tailnet_envoy_deployment("radarr").envoyDeployment.container.resources.requests == {"cpu": "90m", "memory": "64Mi"}

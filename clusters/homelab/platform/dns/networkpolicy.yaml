@@ -89,7 +89,6 @@ spec:
                 - envoy-ai-openclaw-0304d90e
                 - envoy-automation-n8n-5fc8cad7
                 - envoy-automation-freqtrade-2b7deab8
-                - envoy-langfuse-langfuse-e85578e0
                 - envoy-media-deluge-7cd6f7ae
                 - envoy-media-maintainerr-febc77d8
                 - envoy-openwiki-openwiki-cd2f57ee
@@ -199,15 +198,6 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
             io.cilium.k8s.policy.serviceaccount: coredns
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: langfuse
-            io.cilium.k8s.policy.serviceaccount: langfuse
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: langfuse
-            io.cilium.k8s.policy.serviceaccount: langfuse-worker
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: langfuse
-            io.cilium.k8s.policy.serviceaccount: langfuse-backup
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: media
           matchExpressions:

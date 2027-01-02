@@ -20,7 +20,6 @@ resources:
   - openclaw
   - n8n
   - freqtrade
-  - langfuse
   - deluge
   - maintainerr
   - openwiki

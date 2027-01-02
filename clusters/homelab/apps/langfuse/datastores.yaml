@@ -14,21 +14,6 @@ spec:
       storage: 20Gi
 ---
 apiVersion: v1
-kind: Service
-metadata:
-  name: langfuse-postgres
-  namespace: langfuse
-spec:
-  selector:
-    app.kubernetes.io/name: langfuse
-    app.kubernetes.io/instance: langfuse
-    app.kubernetes.io/component: postgresql
-  ports:
-    - name: postgres
-      port: 5432
-      targetPort: postgres
----
-apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: langfuse-valkey-data
@@ -44,21 +29,6 @@ spec:
       storage: 8Gi
 ---
 apiVersion: v1
-kind: Service
-metadata:
-  name: langfuse-valkey
-  namespace: langfuse
-spec:
-  selector:
-    app.kubernetes.io/name: langfuse
-    app.kubernetes.io/instance: langfuse
-    app.kubernetes.io/component: valkey
-  ports:
-    - name: valkey
-      port: 6379
-      targetPort: valkey
----
-apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: langfuse-clickhouse-data
@@ -72,21 +42,3 @@ spec:
   resources:
     requests:
       storage: 100Gi
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: langfuse-clickhouse
-  namespace: langfuse
-spec:
-  selector:
-    app.kubernetes.io/name: langfuse
-    app.kubernetes.io/instance: langfuse
-    app.kubernetes.io/component: clickhouse
-  ports:
-    - name: http
-      port: 8123
-      targetPort: http
-    - name: native
-      port: 9000
-      targetPort: native

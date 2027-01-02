@@ -10,8 +10,10 @@ sources:
     resource: repo://.github/workflows/validate.yml
   - id: openwiki-source-4d1645cb6317345817452838
     resource: repo://.pre-commit-config.yaml
-  - id: openwiki-source-827cecf9eca9139ac8e7367a
-    resource: repo://clusters/homelab/apps/langfuse/values.yaml
+  - id: openwiki-source-3a62d87075f123b82d7e0038
+    resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl
+  - id: openwiki-source-c58680b6e23205b700c46529
+    resource: repo://clusters/homelab/apps/langfuse/kustomization.yaml
   - id: openwiki-source-4fbefc48f7f8bb8df22af69f
     resource: repo://clusters/homelab/apps/nix-builder/deployment.yaml
   - id: openwiki-source-52536621afbfff1f8abeed59
@@ -46,10 +48,10 @@ sources:
     resource: repo://projects/deluge-metrics/deluge-daemon-status-test.py
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
+generated: { by: "codex", at: "2027-01-02T01:23:11.669Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T01:14:04.841Z
+    at: 2027-01-02T01:23:11.669Z
 ---
 
 # Validation Gates
@@ -623,13 +625,6 @@ rg -n \
 The [AFFiNE checkpoint](../guides/affine-checkpoint.md) checks the stopped writer,
 three PVC/PV bindings and restored workspace blobs. CI exercises negative cases
 for a live writer, jobs, writable reader mounts, unsafe archives and missing blobs.
-
-The [Langfuse probe policies](../../clusters/homelab/apps/langfuse/networkpolicy.yaml)
-select web, worker, Valkey and ClickHouse separately. Match the ambient
-kubelet source `169.254.7.127/32` only on TCP 3000, 3030, 6379 and 8123
-respectively. Check live Pod labels and named probe ports after chart changes.
-Verify fresh probe verdicts at each endpoint and stable readiness before
-enforcing. An exec probe on PostgreSQL requires no network grant.
 
 Use the renderer that matches the changed source:
 
@@ -1289,17 +1284,12 @@ HTTP 451 on a new backtest; it did not satisfy this functional gate.
 For current NOFX incidents, verify the private Traefik route and NOFX login.
 Reconcile application desired state through GitOps.
 
-## Langfuse web placement and capacity gate
+## Langfuse retirement
 
-Render the [identity chart](../../clusters/homelab/apps/langfuse/identity-chart/Chart.yaml)
-with the pinned Harbor dependency and parent values. For a preference change,
-require the rendered diff to affect only the intended web or worker node affinity.
-Verify the Langfuse backup can still schedule on Acer. Check the
-[batch memory budget](../architecture/cluster-topology.md#workload-scheduling)
-and node pressure before sync. Verify a Ready replacement, a single Ready
-web Service endpoint and HTTP 200 from `https://langfuse.stinkyboi.com/api/public/ready`.
-If the control plane comes under pressure, revert the preference through Git
-and confirm recovery before enrolling more workloads.
+Render the storage chart and Kustomize overlay. Compare the nine claims
+with the live bindings. Keep the namespace, recovery secrets, strict mTLS
+and default deny. Check that no workloads, CronJobs or routes remain and
+verify LiteLLM readiness without a tracing credential.
 
 ## Harbor OCI rollout
 

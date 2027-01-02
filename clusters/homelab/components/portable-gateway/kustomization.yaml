@@ -21,7 +21,7 @@ patches:
   - target:
       group: gateway.envoyproxy.io
       kind: EnvoyProxy
-      name: "adguard-admin|adventurelog|affine|deluge|dawarich|freqtrade|home-assistant|element|matrix|immich|langfuse|litellm|maintainerr|openclaw|openwiki|pinchflat|pocket-id|prowlarr|seerr|shelfmark|sonarr|syncstorage"
+      name: "adguard-admin|adventurelog|affine|deluge|dawarich|freqtrade|home-assistant|element|matrix|immich|litellm|maintainerr|openclaw|openwiki|pinchflat|pocket-id|prowlarr|seerr|shelfmark|sonarr|syncstorage"
     patch: |-
       - op: replace
         path: /spec/provider/kubernetes/envoyDeployment/container/resources/requests/cpu
@@ -29,7 +29,7 @@ patches:
   - target:
       group: gateway.envoyproxy.io
       kind: EnvoyProxy
-      name: "adguard-admin|adventurelog|affine|dawarich|deluge|immich|langfuse|litellm|pocket-id|radarr|shelfmark|sonarr|syncstorage"
+      name: "adguard-admin|adventurelog|affine|dawarich|deluge|immich|litellm|pocket-id|radarr|shelfmark|sonarr|syncstorage"
     patch: |-
       - op: replace
         path: /spec/provider/kubernetes/envoyDeployment/container/resources/requests/memory

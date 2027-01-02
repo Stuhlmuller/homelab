@@ -68,10 +68,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/variables.tf
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
+generated: { by: "codex", at: "2027-01-02T01:23:11.669Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T01:14:04.841Z
+    at: 2027-01-02T01:23:11.669Z
 ---
 
 # Tailnet And App Ingress
@@ -316,7 +316,7 @@ on the encrypted tunnel. Istio requires mTLS and authorizes the same
 principals on ports 8080, 5678 and 4000 respectively. The only separate
 ingress grant is the rewritten kubelet probe on each application port.
 Policy Bot resolves through CoreDNS and uses HTTPS to GitHub and its API.
-LiteLLM uses CoreDNS, its own PostgreSQL service, Langfuse web and HTTPS
+LiteLLM uses CoreDNS, its own PostgreSQL service and HTTPS
 to [OpenRouter](../../clusters/homelab/apps/litellm/values.yaml) and the
 [AWS Bedrock runtime in Oregon](https://docs.aws.amazon.com/general/latest/gr/bedrock.html).
 Route OpenRouter through the

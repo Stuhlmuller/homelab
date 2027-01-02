@@ -10,12 +10,10 @@ sources:
     resource: repo://clusters/homelab/apps/deluge/prepare-restore-rehearsal.py
   - id: openwiki-source-da0580e7105031c273de370a
     resource: repo://clusters/homelab/apps/deluge/restore-verification.yaml
-  - id: openwiki-source-57ae8a9600db5322502dd569
-    resource: repo://clusters/homelab/apps/langfuse/backup/backup.yaml
-  - id: openwiki-source-7d61bf12236892372d9894ad
-    resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml
   - id: openwiki-source-3a62d87075f123b82d7e0038
     resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl
+  - id: openwiki-source-c58680b6e23205b700c46529
+    resource: repo://clusters/homelab/apps/langfuse/kustomization.yaml
   - id: openwiki-source-feac966bf1d297e05136adfd
     resource: repo://clusters/homelab/apps/litellm/database/backup/backup.yaml
   - id: openwiki-source-3ff51e1c2bb45c27b8edeed5
@@ -46,10 +44,10 @@ sources:
     resource: repo://clusters/homelab/platform/storage/cordium-image-updater.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2027-01-01T01:26:10.275Z" }
+generated: { by: "codex", at: "2027-01-02T01:23:11.669Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T01:26:10.275Z
+    at: 2027-01-02T01:23:11.669Z
 ---
 
 # Storage And State
@@ -691,55 +689,13 @@ fence and verifies versioned database, blob and config captures before migration
 The reader component stays outside the active application by default.
 All four AFFiNE PVCs are retained.
 
-Langfuse runs chart `2.1.1` in its own `langfuse` namespace for traces, token
-usage, and prompt logs. The overlay directly runs single-replica PostgreSQL
-(`20Gi`), Valkey (`8Gi`), and ClickHouse (`100Gi`) on retained Acer SSD
-volumes. PostgreSQL uses `langfuse-postgres-debian13-local`. Keep the old
-`langfuse-postgres-local` volume offline after cutover.
-A dedicated S3 bucket shared by
-raw events, uploaded media and batch exports expires all objects after 30 days
-(noncurrent versions after 7 days), including media links and export downloads.
-The [daily database backup](../guides/storage-nfs.md#langfuse-daily-backups)
-restores each store in isolation before publishing one checksummed QNAP set.
-It excludes S3 objects and secrets.
+Langfuse is retired. Keep all nine claims bound, including both local
+PostgreSQL copies, the original NFS volumes and the verified backup archive.
+The [storage overlay](../../clusters/homelab/apps/langfuse/kustomization.yaml)
+has no CronJob. Existing S3 lifecycle rules still apply. See
+[retained backups](../guides/storage-nfs.md#langfuse-daily-backups).
 
-The [identity chart](../../clusters/homelab/apps/langfuse/identity-chart/Chart.yaml)
-uses the same Harbor chart as a dependency. Its account helper keeps web on
-`langfuse` and assigns only the worker to `langfuse-worker`. The outer key
-in [values.yaml](../../clusters/homelab/apps/langfuse/values.yaml) selects the
-subchart. The inner keys are upstream values. Both clients and the
-[three datastore accounts](../../clusters/homelab/apps/langfuse/datastore-accounts.yaml)
-disable API token mounts. [Cilium](../../clusters/homelab/apps/langfuse/cilium-networkpolicy.yaml)
-checks the client component and account together. Istio requires strict
-mTLS and checks each client principal and datastore port. Only web serves
-ingestion and UI traffic.
-
-Change the Langfuse worker identity in this order.
-
-1. Save both Argo applications' sync settings and revisions. Hold automatic
-   sync and retries for Langfuse and platform DNS before merge. The previous
-   direct chart cannot read the new nested values. Check for pending
-   operations and verify the namespace default deny. Stop if another
-   rollout is active.
-2. Compare the protected plan for the Langfuse registration. Require only
-   the source change, preserving the hold. Build the dependency from Harbor,
-   verify the package hash and compare the seven chart objects. Only the
-   worker Pod account may differ. Check the four original PVC bindings.
-3. Selectively sync the CoreDNS grant, verify DNS, then the worker account
-   and worker egress. Stop the old worker cleanly and verify exit before
-   narrowing the old egress rule. Sync datastore ingress and authorization
-   policies individually. Keep the namespace deny and web access throughout.
-   Start one worker under the new identity. Do not prune or restart stores.
-4. Check worker health, queue processing, web readiness, ingestion, DNS,
-   S3 access and allowed and denied Cilium verdicts. Verify unchanged web
-   and datastore Pod identities and all claims. Restore automatic sync only
-   when the reviewed resources match and no operation is pending.
-
-For rollback, hold both applications and stop only the new worker. Restore
-the original client grants and the previous registration with matching
-values from the same known-good revision before starting the old worker.
-Verify both clients, then remove only unused new grants through a reviewed
-revert. Never point the direct chart at nested values.
+The following checkpoint history predates retirement.
 
 The [one-shot PostgreSQL checkpoint](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/langfuse/README.md#one-shot-postgresql-checkpoint)
 has a protected CI capture-and-restore path. When CI cluster access is down,

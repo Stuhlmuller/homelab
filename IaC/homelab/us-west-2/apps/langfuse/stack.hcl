@@ -4,7 +4,7 @@ locals {
 
 inputs = {
   defaults = local.shared.argocd_defaults
-  dependencies = ["../../argocd-image-updater/argocd",
+  dependencies = [
     "../../../shared/aws-ssm-parameters",
     "../../external-secrets/argocd",
     "../../cert-manager/argocd",
@@ -12,41 +12,6 @@ inputs = {
     "../../platform-storage/argocd",
     "../blob-storage"
   ]
-  # Only the first Helm source receives parameters. Keep the datastore
-  # Deployments in the wrapper, including the ClickHouse quarantine init.
-  image_update = {
-    images = [{
-      alias            = "langfuse"
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/langfuse/langfuse:4.105.0"
-      source_paths     = ["clusters/homelab/apps/langfuse/values.yaml"]
-      use_proxy_reader = true
-      helm             = { name = "langfuse.langfuse.web.image.repository", tag = "langfuse.langfuse.web.image.tag" }
-      }, {
-      alias            = "langfuse-worker"
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/langfuse/langfuse-worker:4.105.0"
-      source_paths     = ["clusters/homelab/apps/langfuse/values.yaml"]
-      use_proxy_reader = true
-      helm             = { name = "langfuse.langfuse.worker.image.repository", tag = "langfuse.langfuse.worker.image.tag" }
-      }, {
-      alias            = "postgres"
-      image_name       = "harbor.stinkyboi.com/proxy-dhi/pgvector:pg17-debian13"
-      use_proxy_reader = true
-      source_paths     = ["clusters/homelab/apps/langfuse/values.yaml"]
-      helm             = { spec = "datastoreImages.postgres" }
-      }, {
-      alias            = "valkey"
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey:8.0"
-      source_paths     = ["clusters/homelab/apps/langfuse/values.yaml"]
-      use_proxy_reader = true
-      helm             = { spec = "datastoreImages.valkey" }
-      }, {
-      alias            = "clickhouse"
-      image_name       = "harbor.stinkyboi.com/proxy-dockerhub/clickhouse/clickhouse-server:26.4"
-      source_paths     = ["clusters/homelab/apps/langfuse/values.yaml"]
-      use_proxy_reader = true
-      helm             = { spec = "datastoreImages.clickhouse" }
-    }]
-  }
   spec = {
     sources = [
       {
@@ -67,7 +32,7 @@ inputs = {
     info = [
       {
         name  = "retention"
-        value = "single-replica pilot; raw event bodies expire from S3 after 30 days"
+        value = "Retired. Retain recovery volumes and keys. Raw S3 events expire after 30 days."
       }
     ]
   }

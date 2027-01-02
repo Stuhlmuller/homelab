@@ -106,11 +106,6 @@ spec:
             io.cilium.k8s.policy.serviceaccount: prowlarr
             k8s:app.kubernetes.io/name: prowlarr
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: langfuse
-            io.cilium.k8s.policy.serviceaccount: langfuse
-            k8s:app.kubernetes.io/component: web
-            k8s:app.kubernetes.io/name: langfuse
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: nofx
             io.cilium.k8s.policy.serviceaccount: nofx
             k8s:app.kubernetes.io/component: backend
