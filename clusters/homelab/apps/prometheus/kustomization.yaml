@@ -7,7 +7,6 @@ resources:
   - local-tsdb-storage.yaml
   - job-prometheusrules.yaml
   - telemetry-prometheusrules.yaml
-  - harbor-scan-health-prometheusrules.yaml
   - memory-prometheusrules.yaml
   - talos-filesystem-prometheusrules.yaml
   - cilium-egress.yaml

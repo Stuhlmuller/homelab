@@ -10,6 +10,7 @@ components:
   - ../../components/backup-updater-reader
   - ../../components/exclusive-batch
 resources:
+  - prometheusrules.yaml
   - httproute.yaml
   - grafana-oidc.yaml
   - backup.yaml

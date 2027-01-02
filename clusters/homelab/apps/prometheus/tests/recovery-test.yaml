@@ -1,5 +1,6 @@
 rule_files: [recovery.yaml, seerr.yaml]
 evaluation_interval: 5m
+group_eval_order: [seerr.backup, homelab.jobs]
 tests:
   - interval: 5m
     input_series:
