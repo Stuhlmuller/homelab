@@ -28,16 +28,19 @@ spec:
     - port: hubble-metrics
       interval: 30s
       relabelings:
-        - targetLabel: job
+        - action: replace
+          targetLabel: job
           replacement: hubble-egress
-        - sourceLabels: [__meta_kubernetes_pod_node_name]
+        - action: replace
+          sourceLabels: [__meta_kubernetes_pod_node_name]
           targetLabel: node
       metricRelabelings:
         - sourceLabels: [__name__, traffic_direction, verdict, port]
           regex: 'hubble_drop_total;egress;;|hubble_flows_to_world_total;egress;DROPPED;[0-9]+'
           action: keep
         # Without any-drop, flows-to-world only includes policy denials.
-        - sourceLabels: [__name__]
+        - action: replace
+          sourceLabels: [__name__]
           regex: hubble_flows_to_world_total
           targetLabel: reason
           replacement: POLICY_DENIED
