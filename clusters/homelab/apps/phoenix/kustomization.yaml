@@ -12,6 +12,7 @@ components:
 resources:
   - namespace.yaml
   - oidc.yaml
+  - litellm.yaml
   - workload.yaml
   - httproute.yaml
   - gateway

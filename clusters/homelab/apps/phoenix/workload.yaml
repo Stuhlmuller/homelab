@@ -60,12 +60,13 @@ spec:
             - {name: PHOENIX_OAUTH2_POCKETID_ROLE_ATTRIBUTE_PATH, value: "client_groups[?@ == 'infrastructure-admins'] | [0]"}
             - {name: PHOENIX_OAUTH2_POCKETID_ROLE_MAPPING, value: "infrastructure-admins:ADMIN"}
             - {name: PHOENIX_OAUTH2_POCKETID_ROLE_ATTRIBUTE_STRICT, value: "true"}
+            - {name: OPENROUTER_BASE_URL, value: "http://litellm.ai.svc.cluster.local:4000/v1"}
           command: [python, -c]
           args:
             - |
               import os
               from pathlib import Path
-              for name in ("PHOENIX_SECRET", "PHOENIX_OAUTH2_POCKETID_CLIENT_SECRET"):
+              for name in ("PHOENIX_SECRET", "PHOENIX_OAUTH2_POCKETID_CLIENT_SECRET", "OPENROUTER_API_KEY"):
                   value = (Path("/run/phoenix") / name).read_text().strip()
                   if not value:
                       raise SystemExit(f"Missing {name}")
@@ -99,6 +100,9 @@ spec:
               - secret:
                   name: phoenix-oidc
                   items: [{key: password, path: PHOENIX_OAUTH2_POCKETID_CLIENT_SECRET}]
+              - secret:
+                  name: phoenix-litellm
+                  items: [{key: token, path: OPENROUTER_API_KEY}]
         - name: data
           persistentVolumeClaim: {claimName: phoenix-local}
         - name: tmp
