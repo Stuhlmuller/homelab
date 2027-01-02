@@ -25,6 +25,7 @@ spec:
               - cluster.local/ns/ai/sa/agentbox-inference
               - cluster.local/ns/ai/sa/openclaw
               - cluster.local/ns/nofx/sa/nofx
+              - cluster.local/ns/phoenix/sa/phoenix
               - cluster.local/ns/automation/sa/n8n
       to:
         - operation:
