@@ -15,8 +15,6 @@ inputs = {
     "../../tailscale/argocd",
   ]
   image_update = {
-    # Resume after the off-QNAP database and attachment backup is verified.
-    paused = true
     images = [{
       alias            = "dawarich"
       image_name       = "harbor.stinkyboi.com/proxy-dockerhub/freikin/dawarich:stable-semver-1.26.4"
