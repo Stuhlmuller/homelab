@@ -4,14 +4,14 @@ title: "Harbor OCI"
 description: "Harbor ownership, immutable image publication, scanning, recovery and acceptance boundaries."
 tags: [harbor, images, registry, security]
 sources:
-  - id: openwiki-source-10e1a087a4804756f418a5ae
-    resource: repo://clusters/homelab/apps/grafana/values.yaml
   - id: openwiki-source-8a2377ac2fdb82f6c06118c7
     resource: repo://clusters/homelab/apps/harbor/chart-mirror.yaml
   - id: openwiki-source-74e567bdbfbffb71b0609632
     resource: repo://clusters/homelab/apps/harbor/exporter-mtls.yaml
   - id: openwiki-source-64bca48d4f10b0676e24742b
     resource: repo://clusters/homelab/apps/harbor/externalsecret.yaml
+  - id: openwiki-source-27a87452a1be64c8fc26ce23
+    resource: repo://clusters/homelab/apps/harbor/harbor-scan-health-prometheusrules.yaml
   - id: openwiki-source-9749edd762a130f624e47007
     resource: repo://clusters/homelab/apps/harbor/kustomization.yaml
   - id: openwiki-source-f0c31030eecc89c23d45bff8
@@ -34,8 +34,6 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/networkpolicy.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
-  - id: openwiki-source-4ac7a4207410bbbd7b978266
-    resource: repo://clusters/homelab/apps/prometheus/harbor-scan-health-prometheusrules.yaml
   - id: openwiki-source-52536621afbfff1f8abeed59
     resource: repo://clusters/homelab/apps/renovate/config.js
   - id: openwiki-source-c728e68797517895d00bd9f9
@@ -60,10 +58,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
   - id: openwiki-source-a306e9bba17f678eb5981d6c
     resource: repo://projects/harbor-vulnerability-exporter/vulnerability-exporter.py
-generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
+generated: { by: "codex", at: "2027-01-02T05:38:46.370Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T01:14:04.841Z
+    at: 2027-01-02T05:38:46.370Z
 ---
 
 # Harbor Private OCI Registry
@@ -754,14 +752,14 @@ counts scannable platform manifests without a successful report, including
 pending and failed scans. [Pull-through cache runbook](../guides/harbor-image-mirroring.md#pull-through-cache-projects)
 
 The security dashboard retains registry-wide `harbor_vulnerability_critical_total`
-and unscanned counts for all nine projects. The [Grafana rule](../../clusters/homelab/apps/grafana/values.yaml)
-fires after five minutes and reports the number of running digests with
-unresolved critical findings per namespace. A query error or complete data
-loss preserves the previous alert state. Check the independent
-[scan health warnings](#scan-observability) during gaps.
+and unscanned counts for all nine projects. Harbor's
+[PrometheusRule](../../clusters/homelab/apps/harbor/harbor-scan-health-prometheusrules.yaml)
+fires `HarborRunningImageCriticalFindings` after five minutes and reports the
+number of running digests with unresolved critical findings per namespace.
+A complete loss of container status metrics retains open findings. Check the
+independent [scan health warnings](#scan-observability) during gaps.
 
-The [Prometheus rules](../../clusters/homelab/apps/prometheus/harbor-scan-health-prometheusrules.yaml)
-match running regular and init containers by image ID. The collector publishes
+The recording rules match running regular and init containers by image ID. The collector publishes
 successful Linux amd64 scans, including zeros, under the manifest and parent
 index digests. Revisit that mapping before adding other node architectures.
 During midnight scan-all, pending reports disappear. Prometheus takes the
@@ -966,8 +964,8 @@ Check the two scrape targets and registry health after each transition.
 
 ### Scan observability
 
-The Prometheus `harbor-scan-health` rule group covers monitoring gaps without
-duplicating Grafana's critical-CVE alert or affecting image pulls. It warns when
+The Harbor application owns the `harbor-scan-health` PrometheusRule in the
+`harbor` namespace. It warns when
 the collector is missing or its last successful inventory is older than the
 11-minute cache, after a minute of persistent absence/staleness, when expected
 critical/unscanned series are absent while the collector is fresh, or when
@@ -991,14 +989,14 @@ current reports. Run the regression cases from the repository root.
 
 ```sh
 work=$(mktemp -d)
-cd clusters/homelab/apps/prometheus
+cd clusters/homelab/apps/harbor
 yq '.spec' harbor-scan-health-prometheusrules.yaml > "$work/harbor-scan-health.yaml"
 cp tests/harbor-scan-health-test.yaml "$work/"
 promtool test rules "$work/harbor-scan-health-test.yaml"
 ```
 
-To roll back, restore the previous Grafana query before removing the
-recording rules. Keep the separate collector and coverage warnings enabled.
+To roll back, restore and verify the Grafana rule before removing the
+Prometheus critical alert. Preserve the recording rules that both use. Keep the separate collector and coverage warnings enabled.
 
 Grafana's `Security Overview` dashboard uses the same aggregate metric to show
 critical-CVE totals and trend by project, affected-project count, collector

@@ -19,6 +19,16 @@ tests:
       - series: 'harbor_vulnerability_collector_last_successful_timestamp_seconds'
         values: '1+60x250'
     promql_expr_test:
+      - expr: ALERTS{alertname="HarborRunningImageCriticalFindings",alertstate="firing"}
+        eval_time: 4m
+        exp_samples: []
+      - expr: count by (namespace, severity, app) (ALERTS{alertname="HarborRunningImageCriticalFindings",alertstate="firing"})
+        eval_time: 5m
+        exp_samples:
+          - {labels: '{namespace="app",severity="critical",app="harbor"}', value: 1}
+      - expr: ALERTS{alertname="HarborRunningImageCriticalFindings"}
+        eval_time: 246m
+        exp_samples: []
       - expr: sum by (namespace) (namespace_digest:harbor_critical_unresolved:bool)
         eval_time: 30m
         exp_samples:
@@ -41,7 +51,7 @@ tests:
       - series: 'kube_pod_init_container_info{namespace="job",uid="a",container="init",image_id="sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}'
         values: '1x250'
       - series: 'kube_pod_init_container_status_running{namespace="job",uid="a",container="init"}'
-        values: '1x20 0x225 1x3'
+        values: '1x9 stale _x6 1x3 0x225 1x3'
       - series: 'harbor_image_critical_vulnerabilities{digest="sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}'
         values: '3 stale'
     promql_expr_test:
@@ -49,6 +59,10 @@ tests:
         eval_time: 15m
         exp_samples:
           - {labels: '{namespace="job"}', value: 1}
+      - expr: count(ALERTS{alertname="HarborRunningImageCriticalFindings",alertstate="firing"})
+        eval_time: 16m
+        exp_samples:
+          - {labels: '{}', value: 1}
       - expr: count(ALERTS{alertname="HarborScanCollectorStale",alertstate="firing"})
         eval_time: 15m
         exp_samples:

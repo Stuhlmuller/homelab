@@ -26,6 +26,7 @@ resources:
   - backup-updater-reader.yaml
   - cilium-networkpolicy.yaml
   - scan-backfill-policy.yaml
+  - harbor-scan-health-prometheusrules.yaml
   - signer-policy.yaml
   - exporter-mtls.yaml
   - nginx-access.yaml
