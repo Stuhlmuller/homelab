@@ -76,6 +76,20 @@ spec:
               )
               or increase({job="hubble-egress",traffic_direction="egress",reason!=""}[5m])
             ) > 0
+        # Use exact deltas for filtered Hubble events. increase() extrapolates
+        # differently when a series first appears with a positive count.
+        - record: node_protocol:expected_drops:increase5m
+          expr: |
+            sum by (node, protocol) (
+              (
+                hubble_flows_processed_total{job="hubble-egress",verdict="DROPPED",protocol!="TCP"}
+                or hubble_flows_processed_total{job="hubble-egress",type="Drop",protocol="TCP",source_ip="100.120.70.120"}
+              )
+              - (
+                hubble_flows_processed_total{job="hubble-egress",verdict="DROPPED"} offset 5m
+                or hubble_flows_processed_total{job="hubble-egress",verdict="DROPPED"} * 0
+              )
+            ) > 0
         # Prefer port-bearing world flows over their duplicate drop events.
         - record: node_flow:hubble_egress_notifications:increase5m
           expr: |
@@ -100,17 +114,25 @@ spec:
                 or node_flow:hubble_egress_drops:increase5m{node="zimaboard-2",destination_ip="10.245.3.92",port=""}
               )
             )
-        # Compare exact packet deltas. increase() extrapolates differently
-        # when the first Harbor sample is already positive.
-        - record: node:harbor_fin_drops:increase5m
-          expr: |
-            sum by (node) (
-              hubble_flows_processed_total{job="hubble-egress",type="Drop",protocol="TCP",source_ip="100.120.70.120"}
-              - (
-                hubble_flows_processed_total{job="hubble-egress",type="Drop",protocol="TCP",source_ip="100.120.70.120"} offset 5m
-                or hubble_flows_processed_total{job="hubble-egress",type="Drop",protocol="TCP",source_ip="100.120.70.120"} * 0
+            unless node_flow:hubble_egress_drops:increase5m{
+              reason="POLICY_DENIED",source="home-assistant/home-assistant",
+              protocol="UDP",destination_ip="255.255.255.255",port="1900"
+            }
+            unless (
+              node_flow:hubble_egress_drops:increase5m{
+                reason="POLICY_DENIED",source=~"tailscale/ts-tailnet-dns(-secondary)?-[a-z0-9]+",
+                protocol="ICMPv4",destination_ip=~"10[.]97[.]225[.]203|10[.]100[.]240[.]149"
+              }
+              and on (node) (
+                sum by (node) (
+                  hubble_drop_total{job="hubble-egress",protocol="ICMPv4",reason="POLICY_DENIED",source=~"tailscale/ts-tailnet-dns(-secondary)?-[a-z0-9]+"}
+                  - (
+                    hubble_drop_total{job="hubble-egress",protocol="ICMPv4",reason="POLICY_DENIED",source=~"tailscale/ts-tailnet-dns(-secondary)?-[a-z0-9]+"} offset 5m
+                    or hubble_drop_total{job="hubble-egress",protocol="ICMPv4",reason="POLICY_DENIED",source=~"tailscale/ts-tailnet-dns(-secondary)?-[a-z0-9]+"} * 0
+                  )
+                ) == on (node) node_protocol:expected_drops:increase5m{protocol="ICMPv4"}
               )
-            ) > 0
+            )
         - alert: CiliumEgressDropped
           expr: |
             node_reason:cilium_egress_drops:increase5m > 0
@@ -126,7 +148,14 @@ spec:
               (
                 cilium_drop_count_total{job="cilium-egress",direction="EGRESS",reason="Invalid source ip"}
                 - cilium_drop_count_total{job="cilium-egress",direction="EGRESS",reason="Invalid source ip"} offset 5m
-              ) == on (node) group_left node:harbor_fin_drops:increase5m
+              ) == on (node) group_left node_protocol:expected_drops:increase5m{protocol="TCP"}
+              and on (node) (up{job="hubble-egress"} == 1)
+            )
+            unless on (node, reason) (
+              (
+                cilium_drop_count_total{job="cilium-egress",direction="EGRESS",reason="Unsupported L3 protocol"}
+                - cilium_drop_count_total{job="cilium-egress",direction="EGRESS",reason="Unsupported L3 protocol"} offset 5m
+              ) == on (node) group_left sum by (node) (node_protocol:expected_drops:increase5m{protocol=~"ICMPv6|UDP"})
               and on (node) (up{job="hubble-egress"} == 1)
             )
           labels:
