@@ -15,8 +15,6 @@ inputs = {
     "../../tailscale/argocd",
   ]
   image_update = {
-    # Resume after the off-QNAP backup and restore have been verified.
-    paused = true
     images = [{
       alias            = "adventurelog"
       image_name       = "harbor.stinkyboi.com/proxy-ghcr/seanmorley15/adventurelog:stable-semver-v0.14.0"
