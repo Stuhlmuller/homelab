@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a6210152d4569f387ca2dd56d3acc5a1c04e2585c6e358a9a37d4a24a345aa98",
+  "pageVersion": "sha256:da9d40685a7cebfb985e16f679b39f5dc1a4f66e42d23e5c71f872edabe5a34a",
   "claims": [
     {
       "id": "claim_e34b7110aa27441f8c4013ef038b2c2a",
@@ -183,8 +183,12 @@
       "statement": "Uptime Kuma permits DNS to CoreDNS and HBONE to the selected monitor service accounts.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/uptime-kuma/networkpolicy.yaml#L68-L120",
-          "version": "repo-lines-v1:sha256:ec2e00c0cf78d6f7786bd701fefdcb7b8521d9da99069e98e9afd5a66f005523:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MDk3M2E2NzRjMTk0MDYzYjFjNzE4OTE0YjFmMTY2ODBiYWM3NjNlMjAwYmMwMWNlNmZkYTZhOGExMWU3NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1NjNlM2U1YzViZWY3MzllYjI3NWJhMDdkZTU0ODgzNTc4ODEwMjA3YTA4NjBlOGJiYjI5ZWM5Y2QyZWQ5MjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyY2E3ZDA3MGI2NWE3MzUzODI0OGVmOTU1MzZmMDU1NzRhMGIwOGQ4YjBlYjExNDZmZDM3NWFjYWE4NDEwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhOWYwMzg3ZmNlZjQxNTg1NWFhMDAxYzdkMzg3YzhmOGE4ZDM0ZjVjMTQ4YjBjOTdlODdiNjlhNDg1YmI0NGQifQ"
+          "resource": "repo://clusters/homelab/apps/uptime-kuma/networkpolicy.yaml#L68-L77",
+          "version": "repo-lines-v1:sha256:10ca102dfa3fb15fff79d14a4c5c36633b30d64225bfb7f9a626479b3bef8f7d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MDk3M2E2NzRjMTk0MDYzYjFjNzE4OTE0YjFmMTY2ODBiYWM3NjNlMjAwYmMwMWNlNmZkYTZhOGExMWU3NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkNTU2NTg4ODNhYzczMWVhMWNlYzEzYmY4MzkyNzVlMmE4MmJmOTU0ZWMyNzAwNTI5ZThjNDVmNjg2YWE0YTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyY2E3ZDA3MGI2NWE3MzUzODI0OGVmOTU1MzZmMDU1NzRhMGIwOGQ4YjBlYjExNDZmZDM3NWFjYWE4NDEwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjOTJiYzkwNmI5MWUwODgzZGNhZTU2MjFhNWNmZTdjNWJiMmJjNzFkYjU4MmVkZDQzNGZiZmJiZDg1MjJkNjgifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/uptime-kuma/networkpolicy.yaml#L86-L128",
+          "version": "repo-lines-v1:sha256:b7535fe0547be16fa784ebfb7578f91367bcef998aece7cac153926e2ccc772d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3MjMyYzM4ZDU3M2U4YTY0ZjcxYjI0NjQwZTkxMjQ1NzZkNTkxNjUzN2NjYWJlZGMxMGMzZTAwNTg1OTgzY2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1NjNlM2U1YzViZWY3MzllYjI3NWJhMDdkZTU0ODgzNTc4ODEwMjA3YTA4NjBlOGJiYjI5ZWM5Y2QyZWQ5MjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgyZDE3ZWUyOGZhMjE2NTA1N2E0M2Q2YTMxYjllYTc1ODQ4ZDE4ZjcwNDE0NmRmN2NjMDgyNmVjYWExYzJjMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhOWYwMzg3ZmNlZjQxNTg1NWFhMDAxYzdkMzg3YzhmOGE4ZDM0ZjVjMTQ4YjBjOTdlODdiNjlhNDg1YmI0NGQifQ"
         }
       ]
     },
@@ -201,10 +205,20 @@
           "version": "repo-lines-v1:sha256:f6c8ee716e07494a843dabd1a3600ff9a7c14290119db5fe6df4068a774de704:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY2NDg5ZGJjOGUxYWM0MTBlODAwZTVmMTc0ZTU5M2IwOWFlYTNjOWM1OTA3ZjAxMzdkZjdjODIwYWU0NmFhYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ4ZTA0MDM1MWI0MWY4MjVmZDEyODdlYjczM2JhYzYzY2Q3ZDI1NGFhMWUxNmRhODY0MDBlNzIzZDViYmMzOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjVhNjkwZTFmMzA0YmE5MGEzYTI4NGQzOTk3ODYxOWJjZmRiMGQwYjAwNGUyY2EwYWRjN2E3YjRmOTcyMjgxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_2109bed36d224db398ec4f2e7cd588f8",
+      "statement": "Uptime Kuma uses Cilium DNS tracking to allow TCP 443 to discord.com.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/uptime-kuma/networkpolicy.yaml#L78-L85",
+          "version": "repo-lines-v1:sha256:cc7d8ac636243f2f9080b444400d4c7fbd2dfba8f96f4a437a57e3c72e6edcc1:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmJjYzQyYTg0YmQ0OGIwMjFlYzQ3YjE4NmRkYjM4YjA5NTIyMjM0MDNmMzhhNmNjYjc5YmRhNDZhYThiZjNhYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTkwYmJhMTdiNjY4NTkwNGJlNGMxZGY1NjkxMDU1YTg1OTEwNTI1OTJkOWJmNWY1ZDYwOTFhMmJjNjk5OWQ2OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmUyMmFkMWY3MzAyODA3ZmM0ODAxMDRhY2FiNjRmYzBiZmQyZTBjNjA4NmY2Y2JjNzZhOTJiZjI2ZWM5YmYwYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmI2OGIyYTE0MTMzZmU3MTJkNWI5YjhhMmJiZjExNmVlZjM0NWJmNjkxOWFjZGYyMjJkMWI2MTM4NDgzNDhmNSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-02T01:23:11.669Z"
+    "at": "2027-01-02T06:38:18.697Z"
   }
 }

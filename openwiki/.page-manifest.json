@@ -65,11 +65,11 @@
       "completedRunId": "5479be5d-aff7-4a22-bb2e-20fee795115c"
     },
     "/openwiki/guides/argocd-image-updater.md": {
+      "gitHead": "728736fc806bd49e4c777383739565c0ba11c5c6",
+      "sourceFingerprint": "sha256:74b6615ff4dd913c2e5b7f5bd5799558bed9fabde71e4c5cf058f4018b6d965c",
       "pageVersion": "sha256:407958af983027682e45514ff16c2c9120f9d71be2cec7c6edf42cb0cea577f6",
       "completedBy": "codex",
-      "completedRunId": "47667200-38fc-4828-8c23-a29e7e11b2a5",
-      "gitHead": "728736fc806bd49e4c777383739565c0ba11c5c6",
-      "sourceFingerprint": "sha256:74b6615ff4dd913c2e5b7f5bd5799558bed9fabde71e4c5cf058f4018b6d965c"
+      "completedRunId": "47667200-38fc-4828-8c23-a29e7e11b2a5"
     },
     "/openwiki/guides/argocd-node-pressure-2026-10-10.md": {
       "gitHead": "532131a15257feaaee7816973cd96b540091df00",
@@ -107,11 +107,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/harbor-image-mirroring.md": {
+      "gitHead": "728736fc806bd49e4c777383739565c0ba11c5c6",
+      "sourceFingerprint": "sha256:74b6615ff4dd913c2e5b7f5bd5799558bed9fabde71e4c5cf058f4018b6d965c",
       "pageVersion": "sha256:a9bc47a5a5b6cdc9e8fa8eab62414e3768cac010935c708b3e02378759610d0b",
       "completedBy": "codex",
-      "completedRunId": "47667200-38fc-4828-8c23-a29e7e11b2a5",
-      "gitHead": "728736fc806bd49e4c777383739565c0ba11c5c6",
-      "sourceFingerprint": "sha256:74b6615ff4dd913c2e5b7f5bd5799558bed9fabde71e4c5cf058f4018b6d965c"
+      "completedRunId": "47667200-38fc-4828-8c23-a29e7e11b2a5"
     },
     "/openwiki/guides/harbor-tailscale-production.md": {
       "gitHead": "929ee74b48593dbb7da2f7e52f7cb46cafff7cf2",
@@ -296,11 +296,11 @@
       "completedRunId": "7ddfa4b8-5bf6-4266-bb50-dfd3d08f37b0"
     },
     "/openwiki/operations/validation-gates.md": {
-      "gitHead": "d0ad04fbd6d06230554266874ff9b778ccb572f5",
-      "sourceFingerprint": "sha256:648a7af63b2bed6aba1210079b0633e72980836f27cd91b9ea16ccac5aefadb1",
-      "pageVersion": "sha256:a6210152d4569f387ca2dd56d3acc5a1c04e2585c6e358a9a37d4a24a345aa98",
+      "pageVersion": "sha256:da9d40685a7cebfb985e16f679b39f5dc1a4f66e42d23e5c71f872edabe5a34a",
       "completedBy": "codex",
-      "completedRunId": "c625121b-ed7c-4142-9b42-f8d60b7ad50a"
+      "completedRunId": "bc73e4af-0147-428e-a9e9-504758e2ad00",
+      "gitHead": "1872e8b464a92b4784f46296681194dc7029b615",
+      "sourceFingerprint": "sha256:a973434f5a9745e0a5c53038fbb730c47e16fccbc7a2acd57b6da8ae9e0ffffd"
     },
     "/openwiki/operations/wiki-maintenance.md": {
       "gitHead": "2933fd1773b22cc79275237e83291ee83b587ffa",
