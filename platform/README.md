@@ -1,10 +1,10 @@
 # Platform updates
 
-The daily local Codex task checks stable [Talos releases](https://github.com/siderolabs/talos/releases)
-and [Kubernetes releases](https://kubernetes.io/releases/) for patches, minors
-and majors. There is no release-age delay or dashboard approval. Keep one
-writer for [versions.yaml](versions.yaml). Leave the Linux timer disabled
-while launchd owns installation.
+The local Python installer automatically applies qualified targets from
+[versions.yaml](versions.yaml) on merged main. It does not discover releases
+or run an AI task. Leave the Linux timer disabled while launchd owns installation.
+There is no release-age delay. Check stable [Talos releases](https://github.com/siderolabs/talos/releases)
+and [Kubernetes releases](https://kubernetes.io/releases/) before promotion.
 
 1. Compare the live inventory and merged targets. Stop on an unresolved
    attempt or unexpected drift. Verify the upstream upgrade path, release
@@ -23,7 +23,7 @@ while launchd owns installation.
    Verify all nodes and the API before preparing another step.
 
 The Python patch operator only handles Talos 1.11 and Kubernetes 1.34 with
-the stock installer. For other lines the local task follows the supervised
+the stock installer. For other lines follow the supervised
 maintenance guide, including the correct per-node schematic, installer
 verification and version-matched clients. Never pass a migration to the patch
 operator. Argo CD Image Updater retains ownership of workload images.
@@ -53,14 +53,16 @@ offline during its reboot.
 
 ## Mac installation
 
-The local Codex task qualifies releases and delivers the targets. The user
-LaunchAgent `org.homelab.platform-updates` runs the trusted checkout with
+The user LaunchAgent `org.homelab.platform-updates` runs the trusted checkout with
 `python3 -I platform/update.py --apply STATE` at local midnight. Keep the
 Mac awake, logged in and connected to the LAN. Use the private directory
 `~/.local/share/homelab/platform-updates` for the checkout, logs and mode
 `0700` state directory. Set absolute KUBECONFIG, TALOSCONFIG and PATH in the
 private plist. Stage verified clients under `STATE/clients/vX.Y.Z/talosctl`
 for both current and target versions. Keep the trust tools on PATH.
+Talos installation pulls the exact signed digest through the Harbor mirror.
+Kubernetes uses upstream names. Verify access and node cache digests before
+promotion. A temporary registry policy must be removed after maintenance.
 
 The operator starts steps only from 07:00 through 08:59 UTC, covering
 midnight Pacific in both seasons. Each invocation handles one component.
@@ -104,7 +106,7 @@ and the private directory for completion records.
 
 ## Stop and recover
 
-Pause the local Codex task and unload the Mac agent with
+Unload the Mac agent with
 `launchctl bootout "gui/$(id -u)/org.homelab.platform-updates"` after any
 in-flight command completes. For the optional
 Linux timer, use the procedure below.
