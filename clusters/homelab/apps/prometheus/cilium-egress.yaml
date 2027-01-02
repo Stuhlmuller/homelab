@@ -54,13 +54,14 @@ spec:
   groups:
     - name: homelab.cilium
       rules:
+        # BPF counters survive agent replacement. Match new reasons by node, not pod.
         # A new reason can first appear with a positive count and stay flat.
         - record: node_reason:cilium_egress_drops:increase5m
           expr: |
             sum by (node, reason) (
               (
                 (cilium_drop_count_total{job="cilium-egress",direction="EGRESS"}
-                  unless cilium_drop_count_total{job="cilium-egress",direction="EGRESS"} offset 5m)
+                  unless on (node, reason) cilium_drop_count_total{job="cilium-egress",direction="EGRESS"} offset 5m)
                 and on (node) (up{job="cilium-egress"} offset 5m == 1)
               )
               or increase(cilium_drop_count_total{job="cilium-egress",direction="EGRESS"}[5m])
@@ -75,8 +76,41 @@ spec:
               )
               or increase({job="hubble-egress",traffic_direction="egress",reason!=""}[5m])
             ) > 0
+        # Prefer port-bearing world flows over their duplicate drop events.
+        - record: node_flow:hubble_egress_notifications:increase5m
+          expr: |
+            (
+              node_flow:hubble_egress_drops:increase5m{port!=""}
+              or ignoring(port) node_flow:hubble_egress_drops:increase5m
+            )
+            unless (
+              node_flow:hubble_egress_drops:increase5m{
+                reason="POLICY_DENIED",protocol="UDP",source=~"tailscale/(ts-.+|homelab-ci-api)",
+                source!~"tailscale/ts-homelab-(exit-node|plex)-.+"
+              }
+              and (
+                # Direct peer endpoints, including observed NAT mappings.
+                node_flow:hubble_egress_drops:increase5m{port=~"30784|32824|34095|39953|41641|42229|60197|65197"}
+                or node_flow:hubble_egress_drops:increase5m{port="41651",destination_ip=~"208[.]111[.](34[.]11|35[.]209)"}
+                or node_flow:hubble_egress_drops:increase5m{destination_ip="239.255.255.250",port="1900"}
+                # Hubble omits ports for local gateway PCP/NAT-PMP and SSDP.
+                or node_flow:hubble_egress_drops:increase5m{node="acer",destination_ip="10.245.0.59",port=""}
+                or node_flow:hubble_egress_drops:increase5m{node="zimaboard-0",destination_ip="10.245.1.101",port=""}
+                or node_flow:hubble_egress_drops:increase5m{node="zimaboard-1",destination_ip="10.245.2.117",port=""}
+                or node_flow:hubble_egress_drops:increase5m{node="zimaboard-2",destination_ip="10.245.3.92",port=""}
+              )
+            )
         - alert: CiliumEgressDropped
-          expr: node_reason:cilium_egress_drops:increase5m > 0
+          expr: |
+            node_reason:cilium_egress_drops:increase5m > 0
+            unless on (node, reason) (
+              label_replace(
+                node_flow:hubble_egress_drops:increase5m{reason="POLICY_DENIED"}
+                and on (node) (up{job="hubble-egress"} == 1)
+                unless on (node) node_flow:hubble_egress_notifications:increase5m{reason="POLICY_DENIED"},
+                "reason", "Policy denied", "reason", "POLICY_DENIED"
+              )
+            )
           labels:
             severity: warning
           annotations:
@@ -84,7 +118,7 @@ spec:
             egress_details: |-
               {{- $reason := $labels.reason | toUpper | reReplaceAll " " "_" -}}
               {{- $match := printf "node=%q,reason=%q" $labels.node $reason -}}
-              {{- range query (printf "topk(3, node_flow:hubble_egress_drops:increase5m{%s,port!=\"\"} or ignoring(port) node_flow:hubble_egress_drops:increase5m{%s})" $match $match) }}
+              {{- range query (printf "topk(3, node_flow:hubble_egress_notifications:increase5m{%s})" $match) }}
               {{ or .Labels.source "Unknown workload" }} → {{ or .Labels.destination "DNS unavailable" | reReplaceAll "[^A-Za-z0-9.,_ -]" "?" | printf "%.160s" }} ({{ or .Labels.destination_ip "IP unavailable" }}) · {{ or .Labels.protocol "unknown" }}/{{ or .Labels.port "n/a" }}
               {{- else }} No matching flow details.{{ end }}
             description: >-
