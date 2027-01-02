@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9acab97f59c536c19667544d083c31230705b24295df9db56e5ccecd5e3e63a4",
+  "pageVersion": "sha256:c294e0a9e6cb48f81cfabc9d16087d9ed924d8f43f60409be9f215fb0d1aa931",
   "claims": [
     {
       "id": "claim_fecdb6105d2b4a25a5c4a0085973b1f2",
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/homepage/access.json",
-          "version": "repo-file-v1:sha256:2aab6d7672386efacfd0966b4e8f38eb262f2fbdf7621326fd6ba32b6c1ba872"
+          "version": "repo-file-v1:sha256:3ec4772feb48e3a2ea74864601632c5f471bb7c36cfabfd437c048d7f92845ff"
         },
         {
           "resource": "repo://clusters/homelab/apps/openwiki/kustomization.yaml",
@@ -39,6 +39,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-02T01:23:11.669Z"
+    "at": "2027-01-02T04:20:58.378Z"
   }
 }

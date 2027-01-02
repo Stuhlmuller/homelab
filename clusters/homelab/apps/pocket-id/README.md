@@ -4,7 +4,7 @@ Reuse the existing groups and set their display names as follows. Keep the machi
 
 | Display name | Machine name | Client access |
 | --- | --- | --- |
-| Admin | `infrastructure-admins` | Argo CD, Harbor, Grafana, AdGuard Home, Uptime Kuma, AdventureLog, Rackula |
+| Admin | `infrastructure-admins` | Argo CD, Harbor, Grafana, AdGuard Home, Uptime Kuma, AdventureLog, Rackula, Phoenix |
 | Media Admin | `media-admins` | Radarr, Sonarr, Deluge, Prowlarr, Maintainerr, Seerr, Shelfmark |
 | User | `homelab-users` | Seerr, Shelfmark, Immich, Home Assistant, AFFiNE, openGym and Dawarich |
 

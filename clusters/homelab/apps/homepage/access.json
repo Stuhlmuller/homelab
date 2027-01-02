@@ -21,6 +21,7 @@
   "matrix": ["infrastructure-admins"],
   "element": ["infrastructure-admins"],
   "rackula": ["infrastructure-admins"],
+  "phoenix": ["infrastructure-admins"],
   "radarr": ["media-admins"],
   "seerr": ["media-admins", "homelab-users"],
   "shelfmark": ["media-admins", "homelab-users"],

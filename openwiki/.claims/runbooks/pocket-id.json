@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:88c8cb70cd1a31a21b05a76f15289c567914097ad07636250b1e2df224458b92",
+  "pageVersion": "sha256:284da988719e18690dfab40565859e51f6ea22099ce58f48a2b4a89b38d03175",
   "claims": [
     {
       "id": "claim_eebb6e260d1b42ba921ae81721b86b1e",
@@ -56,7 +56,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/homepage/access.json",
-          "version": "repo-file-v1:sha256:2aab6d7672386efacfd0966b4e8f38eb262f2fbdf7621326fd6ba32b6c1ba872"
+          "version": "repo-file-v1:sha256:3ec4772feb48e3a2ea74864601632c5f471bb7c36cfabfd437c048d7f92845ff"
         },
         {
           "resource": "repo://clusters/homelab/apps/homepage/catalog.cjs",
@@ -69,15 +69,15 @@
       "statement": "Successful registrations and --sync-launcher synchronize all clients using ingress hosts and logo discovery.",
       "evidence": [
         {
-          "resource": "repo://scripts/pocket-id-clients.py#L253-L258",
+          "resource": "repo://scripts/pocket-id-clients.py#L254-L259",
           "version": "repo-lines-v1:sha256:ab0020e124ac2d90b8b7ae8a0ab403ac0d845a1d2103d7e0ae89b057ee0a3eca:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjNjNmZjM2YzMWYzZTM3MjFkNDgyZTg4ZTUwYWUzNzRiYTg5NWUxMTdjYzk1NWFkZDA0Y2M1Mjg4MDRmYjhmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmY3MzkzNDc4MmYxYjExZTE2NmM3OTA5OWRkOTQyZjhlMThlNDc2MmJkYTk4ZDkzNzIxYTY0OTNmMDMyZTA2OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTM4NTVlZjBkYWIzMTVlNTQ5MTBjMjdhMWJjMDdmMmJlYzdiNmY5YWJjYTI4MjAyMThkN2M3YjhhZTNjZjAwZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2E0MjRjMGQzZDk5MWIzYmIwYjliZjA2MjkxMDliOTJmYjFhMGFiOWI5MjQyZmQxMDZjYzRmZjUzMWNjMzA0ZCJ9"
         },
         {
-          "resource": "repo://scripts/pocket-id-clients.py#L48-L67",
+          "resource": "repo://scripts/pocket-id-clients.py#L49-L68",
           "version": "repo-lines-v1:sha256:6b89ce3ba4d38daac5f4acc191a9bd7c22b62a5745e7c894ea5c48b15b26dc77:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZWMxNWZiNWRlOWIzN2I5YzE2MmZlY2RmNjk4NzRhZTlmNWQ5NWE3ZmZjNDhiMzBhNWYyNGQ3YzgxYWM5NGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4MDVmOGY4NGNjYzllMmMyOGVkYTY0MDAzZWEzZmM0N2JlY2FlNGNmYWRkODU5ZDZlN2QwMTA4MmMwYWQ3ZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3YmVlNjY1MjcxNmZjZDU4YThkMmM4YzViNTk3OGZkMmI3OGJhZGVjMWQzM2QxMDkyMzQ4ODFjZjJhMTAxZjAifQ"
         },
         {
-          "resource": "repo://scripts/pocket-id-clients.py#L82-L123",
+          "resource": "repo://scripts/pocket-id-clients.py#L83-L124",
           "version": "repo-lines-v1:sha256:4311f951ec22e569667c48e336262c3d479dacb1d3c81f84109332a645f77afc:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5ZThkMmViZDk2MWM4ZmRjZWRhNWM3ZWRkNzk4OTRjN2Q0M2U2ODdkZTNiNmJhZTMyMWExN2Y4MWUwY2Q1N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3YWM0OGI5MTcyMzlhNmFjZjE4NTBiNWExYmE2Y2YxZDUwZDc3ZGM0N2YwYWI2ZTBmZWZhYmMwNzRjODViNGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0ZTg1MDVmMjE3MjY4Mjk0ZGZkNTE4ZTU5YTM1NTMxMTZiNmM0MDRmMmFlYjBhYzk1ZjliMGVhMzAzYTVkMWMifQ"
         }
       ]
@@ -87,11 +87,11 @@
       "statement": "Registration requires owner-only admin groups and explicitly approved additional User members.",
       "evidence": [
         {
-          "resource": "repo://scripts/pocket-id-clients.py#L163-L177",
+          "resource": "repo://scripts/pocket-id-clients.py#L164-L178",
           "version": "repo-lines-v1:sha256:5234bcec2d14d84aabcc1eb80199b6518b9de46a74698de9993032c400b0bc5f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkMjEzNWUwYzFjNGVkZjBmNGJiYmUwOWU0ZTk0OWMyMWY0ZDQ0Y2E1ZTUzZGE1ODQxNWYwY2M2OGZjMWY3MzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllZTU2YWViOGI2MTU2MjIzN2ZhODU2MjNmM2Q0NDRhNzQxZmM3NTg0MjdiM2Q1OTRiNGM5MmMxZWFmNDJjYjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxNjhiY2NmZGQyMjkyNTNjYWQxYjZmNjAyYjMxMDg5MzE0NGVhOWMyNjNlNTIwNzBhZTA5NDQzNTJhZGY4MTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmZGNlNzUzYzVjMzI1OGU0Mjc0ODY5YjJhNmUxMDRiM2NkOTg2NTkxNzI2OTNlMTQ0N2M2ZDVkNDIzZjM5NzkifQ"
         },
         {
-          "resource": "repo://scripts/pocket-id-clients.py#L261-L271",
+          "resource": "repo://scripts/pocket-id-clients.py#L262-L272",
           "version": "repo-lines-v1:sha256:81a554c1112b249315c95c6848172e8f896228886e0b04a29f4cb37c6b74b12c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0ZDQ2YmU2NjM1MGIyMGY2YzIxMDdjZmQxODBiMTY1OGI0YzI0MDEwNmQ3MThhOTg3NDQwMjYzMDIzNzZjMWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkMjQ2MjUyYzBkZmJkNjFmMzZhNGI1MGU0OTY1OTYzZTk0MTIwZTk4YjZiN2ZlZWEyZWVjNTE1MzU0MmQ5M2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ0NjEwZmUzYmNjYThhM2Y5MWQxZGY3MTM4Njc5MTQxMzk4MzhlZGI0NWM2NTU4ZjM5N2JkYjI3ZWU3NjE4NDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwZWZjYzY4OGRmN2Y4YjFlY2VhNWY1NzQ1YmVlMDFhYzRmODQ0ZGU1YTAzMmQ1NWNlZjlkMjNmN2U2YzM0MjUifQ"
         }
       ]
@@ -101,7 +101,7 @@
       "statement": "Matrix uses Synapse for OIDC callbacks and the Element route for launcher discovery.",
       "evidence": [
         {
-          "resource": "repo://scripts/pocket-id-clients.py#L102-L118",
+          "resource": "repo://scripts/pocket-id-clients.py#L103-L119",
           "version": "repo-lines-v1:sha256:72370ccc438b834d1565fe1d12fe0254e579f8ba5843f4277b2d95928350b0b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MWE0Zjc1YjhjZjdhYjQzODVkNTEzOGJkZjU5MWQwNzkxODYyMDU2YjU4MmQ1MzM5OTg2Y2Q0NzVjOWU0ZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1YzcwNWYzMDA5Y2QwZGIxNjcxNGRjMzc0ODNjMjU4YTM5ZjlmMDg2ZjhiODQ0N2UwYjFlMDQ3ODQ2OWZjZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiNTJjZTY3MGEwYjU4ZDBkZDU5Njk3ZGFhYWE4ZGFkZTI4YmQ0ODc5YjNhY2I1N2NlNjExZDM4ZTM0ZTYzN2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQwNWI2NDBhMmI0OTNhYmY5YTViNWZhYjRmNzQ1OWQwMzZmZjdiYmYwMTk1YjA5YmNlNDFiNjJhYTA4NjdjNTMifQ"
         },
         {
@@ -116,7 +116,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/homepage/access.json",
-          "version": "repo-file-v1:sha256:2aab6d7672386efacfd0966b4e8f38eb262f2fbdf7621326fd6ba32b6c1ba872"
+          "version": "repo-file-v1:sha256:3ec4772feb48e3a2ea74864601632c5f471bb7c36cfabfd437c048d7f92845ff"
         },
         {
           "resource": "repo://clusters/homelab/apps/openwiki/kustomization.yaml",
@@ -124,13 +124,13 @@
         },
         {
           "resource": "repo://scripts/pocket-id-clients.py",
-          "version": "repo-file-v1:sha256:da94c7d5027207fb1ccf09d82600e27721aa2e8626bdec94ae9b49e982c5f8f1"
+          "version": "repo-file-v1:sha256:b44b010552faf3c2ff7f0feacb0365893b19ee5fd45a25088ff6a7b766551442"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-02T01:23:11.669Z"
+    "at": "2027-01-02T04:20:58.378Z"
   }
 }

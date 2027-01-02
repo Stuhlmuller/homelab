@@ -1,0 +1,28 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+components:
+  - ../../components/ambient-gateway
+  - ../../components/publish-gateway
+  - ../../components/portable-gateway
+  - ../../components/mesh-default-deny-from-namespace
+  - ../../components/compass
+  - ../../components/tailscale-relay-egress
+  - ../../components/harbor-readers/dockerhub
+resources:
+  - namespace.yaml
+  - oidc.yaml
+  - workload.yaml
+  - httproute.yaml
+  - gateway
+  - networkpolicy.yaml
+  - storage.yaml
+patches:
+  - target:
+      group: external-secrets.io
+      kind: ExternalSecret
+      name: harbor-proxy-dockerhub-pull
+    patch: |-
+      - op: add
+        path: /metadata/namespace
+        value: phoenix
