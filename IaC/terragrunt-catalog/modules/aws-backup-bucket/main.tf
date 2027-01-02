@@ -87,15 +87,21 @@ resource "aws_s3_bucket_policy" "backup" {
       Principal = "*"
       Action    = var.recovery_role_arn == null ? ["s3:PutObject", "s3:ReplicateObject"] : ["s3:ReplicateObject"]
       Resource  = "${local.bucket_arn}/*"
-      }], var.recovery_role_arn == null ? [] : [{
-      Sid         = "DenyOtherUploads"
-      Effect      = "Deny"
-      Principal   = "*"
-      Action      = "s3:PutObject"
-      NotResource = [for app in ["affine", "immich-valkey"] : "${local.bucket_arn}/applications/${app}/*.gpg"]
-      }], [for key, value in {
+      }], [for statement in [{
+        Sid         = "DenyOtherUploads"
+        Effect      = "Deny"
+        Principal   = "*"
+        Action      = "s3:PutObject"
+        NotResource = [for app in ["affine", "immich-valkey"] : "${local.bucket_arn}/applications/${app}/*.gpg"]
+        }, {
+        Sid       = "DenyUnconditionalWrites"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:PutObject"
+        Resource  = "${local.bucket_arn}/*"
+        Condition = { Null = { "s3:if-none-match" = "true" } }
+      }] : statement if var.recovery_role_arn != null], [for key, value in {
       "aws:PrincipalArn"                               = var.recovery_role_arn
-      "s3:if-none-match"                               = "*"
       "s3:x-amz-server-side-encryption"                = "aws:kms"
       "s3:x-amz-server-side-encryption-aws-kms-key-id" = local.kms_alias
       } : {
