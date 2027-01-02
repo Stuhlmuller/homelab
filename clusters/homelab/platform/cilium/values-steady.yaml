@@ -79,6 +79,22 @@ hubble:
               - &labels
                 name: labelsContext
                 values: [source_namespace, source_pod, destination_ip, traffic_direction]
+          # Late FIN/ACKs can lose their peer route. Hubble infers direction
+          # from the packet IP, which is the proxy's tailnet IP here.
+          - name: flow
+            includeFilters:
+              - verdict: [DROPPED]
+                drop_reason_desc: [INVALID_SOURCE_IP]
+                source_label: ["k8s:tailscale.com/parent-resource=harbor-tailnet"]
+                source_ip: ["100.120.70.120"]
+                destination_ip: ["100.64.0.0/10"]
+                source_port: ["443"]
+                tcp_flags: [{FIN: true, ACK: true}]
+            excludeFilters:
+              - tcp_flags: [{SYN: true}, {RST: true}, {PSH: true}, {URG: true}, {ECE: true}, {CWR: true}, {NS: true}]
+            contextOptions:
+              - name: labelsContext
+                values: [source_ip]
           # Only the world metric exposes destination ports for policy drops.
           - name: flows-to-world
             includeFilters: *egressDrops
