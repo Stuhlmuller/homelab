@@ -90,19 +90,22 @@ hubble:
                 destination_ip: ["100.64.0.0/10"]
                 source_port: ["443"]
                 tcp_flags: [{FIN: true, ACK: true}]
-              # The pod source IP cannot identify the endpoint for IPv6 on
-              # this IPv4-only cluster. Distinguish pod drops from LAN ingress.
+              # IPv6 endpoint lookup cannot infer direction on this IPv4-only cluster.
+              # In Cilium 1.20.5 host egress reports at 1661, LAN ingress at 1297.
               - verdict: [DROPPED]
                 drop_reason_desc: [UNSUPPORTED_L3_PROTOCOL]
                 source_ip: ["fe80::/10", "::"]
-                destination_ip: ["ff02::2", "ff02::16"]
+                destination_ip: ["ff02::2", "ff02::16", "ff02::1:ff00:0/104"]
+                protocol: [icmpv6]
                 experimental:
                   cel_expression:
                     - >-
-                      _flow.file.name == "bpf_lxc.c" &&
+                      (_flow.file.name == "bpf_lxc.c" ||
+                      (_flow.file.name == "bpf_host.c" && _flow.file.line == uint(1661))) &&
                       ((_flow.IP.destination == "ff02::2" && _flow.l4.ICMPv6.type == uint(133)) ||
-                      (_flow.IP.destination == "ff02::16" && _flow.l4.ICMPv6.type == uint(143)))
-              # In Cilium 1.20.5 host egress reports at 1661, LAN ingress at 1297.
+                      (_flow.IP.destination == "ff02::16" && _flow.l4.ICMPv6.type == uint(143)) ||
+                      (_flow.IP.source == "::" && _flow.IP.destination.startsWith("ff02::1:ff") &&
+                      _flow.l4.ICMPv6.type == uint(135)))
               - verdict: [DROPPED]
                 drop_reason_desc: [UNSUPPORTED_L3_PROTOCOL]
                 source_ip: ["fe80::/10"]
