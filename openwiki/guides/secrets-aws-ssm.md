@@ -12,14 +12,16 @@ sources:
     resource: repo://clusters/homelab/apps/external-secrets/cluster-secret-store.yaml
   - id: openwiki-source-bd06d6b0499111fbfe3b1e84
     resource: repo://clusters/homelab/apps/litellm/values.yaml
+  - id: openwiki-source-d5a10a017808218071de7577
+    resource: repo://clusters/homelab/apps/openclaw/externalsecret.yaml
   - id: openwiki-source-e77a0cc8d7dc564ccfe892ad
     resource: repo://clusters/homelab/apps/shelfmark/externalsecret.yaml
   - id: openwiki-source-1f0ad12bbff1986d64be6620
     resource: repo://IaC/terragrunt-catalog/units/live/aws-ssm-parameters/terragrunt.hcl
-generated: { by: "codex", at: "2027-01-02T01:27:45.949Z" }
+generated: { by: "codex", at: "2027-01-02T07:11:40.249Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-02T04:20:58.378Z
+    at: 2027-01-02T07:11:40.249Z
 ---
 
 # AWS SSM Secret References
@@ -392,7 +394,7 @@ key also occupies an IAM key slot.
 | media-postgres | `media-postgres-auth`, `media-postgres-arr-env` | `media-postgres-auth`, `media-postgres-arr-env` | `/homelab/media-postgres/app-password` |
 | langfuse | `langfuse-secrets` | `langfuse-secrets` | `/homelab/langfuse/*`, including app keys and S3 runtime credentials |
 | n8n-postgres | `n8n-postgres-auth`, `n8n-postgres-client` | `n8n-postgres-auth`, `n8n-postgres-client` | `/homelab/n8n/postgres-admin-password`, `/homelab/n8n/postgres-app-password` |
-| openclaw | `openclaw-secrets` | `openclaw-secrets` | `/homelab/openclaw/app-secret`, `/homelab/openclaw/litellm-app-token`, `/homelab/openclaw/discord-bot-token`, `/homelab/openclaw/grafana/username`, `/homelab/openclaw/grafana/password` |
+| openclaw | `openclaw-secrets` | `openclaw-secrets` | `/homelab/openclaw/app-secret`, `/homelab/openclaw/gog-keyring-password`, `/homelab/openclaw/litellm-app-token`, `/homelab/openclaw/discord-bot-token`, `/homelab/openclaw/grafana/username`, `/homelab/openclaw/grafana/password`, `/homelab/grafana/openclaw-alert-hook-token` |
 | n8n | `n8n-secrets` | `n8n-secrets` | `/homelab/n8n/encryption-key`, `/homelab/n8n/litellm-token`, plus `n8n-postgres-client` from `n8n-postgres` |
 | policy-bot | `policy-bot-config` | `policy-bot-config` | `/homelab/policy-bot/github-app/integration-id`, `/homelab/policy-bot/github-app/webhook-secret`, `/homelab/policy-bot/github-app/private-key`, `/homelab/policy-bot/oauth/client-id`, `/homelab/policy-bot/oauth/client-secret`, `/homelab/policy-bot/sessions-key` |
 | bulldozer | `bulldozer-config` | `bulldozer-config` | `/homelab/bulldozer/github-app/integration-id`, `/homelab/bulldozer/github-app/webhook-secret`, `/homelab/bulldozer/github-app/private-key` |
@@ -442,6 +444,7 @@ Terragrunt-generated internal values:
 - `/homelab/n8n/postgres-admin-password`
 - `/homelab/n8n/postgres-app-password`
 - `/homelab/openclaw/app-secret`
+- `/homelab/openclaw/gog-keyring-password` (Google CLI file keyring)
 - `/homelab/openclaw/litellm-token` (retired master-key alias)
 - `/homelab/openclaw/litellm-app-token` (active distinct app key)
 - `/homelab/policy-bot/github-app/webhook-secret`
