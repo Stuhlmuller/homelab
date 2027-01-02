@@ -97,6 +97,8 @@ spec:
         - ports:
             - {port: "15008", protocol: TCP}
     - toFQDNs:
+        - matchName: api.github.com
+        - matchName: raw.githubusercontent.com
         - matchName: api.subvault.tv
         - matchName: www.feliratok.eu
         - matchName: feliratok.eu
