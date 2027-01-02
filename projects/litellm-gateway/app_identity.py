@@ -15,7 +15,7 @@ class AppAttribution(CustomLogger):
         if is_admin:
             app = "operator"
         # Native virtual keys are bound to their own free chat identities.
-        elif app == "agentbox":
+        elif app in ("agentbox", "phoenix-evaluator"):
             if (user_api_key_dict.user_id != app or call_type != "acompletion"
                     or data.get("model") != FREE_MODEL):
                 raise HTTPException(403, "Free chat requires a matching app identity")
