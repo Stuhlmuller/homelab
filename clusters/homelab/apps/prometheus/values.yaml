@@ -135,7 +135,7 @@ prometheus:
       matchExpressions:
         - key: kubernetes.io/metadata.name
           operator: In
-          values: [monitoring, harbor]
+          values: [monitoring, harbor, media, argocd]
     storageSpec:
       volumeClaimTemplate:
         metadata:

@@ -29,22 +29,3 @@ spec:
               Reduce workload demand or add capacity. This non-HA policy does
               not reserve memory for node failure.
             runbook_url: https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/prometheus/README.md#memory-capacity-policy
-        - alert: DelugeAppMemoryNearLimit
-          expr: |
-            max by (namespace, pod, container) (
-              container_memory_working_set_bytes{namespace="media",pod=~"deluge-.+",container="app"}
-            )
-            / on (namespace, pod, container)
-            max by (namespace, pod, container) (
-              kube_pod_container_resource_limits{
-                namespace="media",pod=~"deluge-.+",container="app",resource="memory",unit="byte"
-              } > 0
-            )
-            > 0.8
-          for: 5m
-          labels:
-            severity: warning
-          annotations:
-            summary: Deluge app memory is above 80% of its container limit.
-            description: Compare the app working set, RSS and file cache with its limit and check available memory on the Deluge worker.
-            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/validation-gates.md#deluge-daemon-health

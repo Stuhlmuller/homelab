@@ -11,6 +11,9 @@ components:
   - ../../components/portable-gateway
   - ../../components/compass
 resources:
+  - deluge-servicemonitor.yaml
+  - prometheusrules.yaml
+  - deluge-vpn-servicemonitor.yaml
   - httproute.yaml
   - backup-cronjob.yaml
   - restore-verification.yaml

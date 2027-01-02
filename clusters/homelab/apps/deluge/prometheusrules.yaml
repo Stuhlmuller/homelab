@@ -1,0 +1,72 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: deluge
+  namespace: media
+  labels:
+    app.kubernetes.io/name: deluge
+    homelab.stuhlmuller.dev/cluster: homelab
+spec:
+  groups:
+    - name: homelab.deluge-vpn
+      interval: 15s
+      rules:
+        - alert: DelugeVpnPathDown
+          expr: |
+            sum(deluge_vpn_path_healthy{namespace="media",service="deluge-metrics"}) == 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Deluge is operating with one AirVPN path.
+            description: Check both Deluge gateway deployments and per-path VPN health.
+        - alert: DelugeVpnUnavailable
+          expr: |
+            (sum(deluge_vpn_path_healthy{namespace="media",service="deluge-metrics"}) == 0)
+            or
+            (
+              (count(kube_service_info{namespace="media",service="deluge-metrics"}) > 0)
+              unless
+              (count(deluge_vpn_path_healthy{namespace="media",service="deluge-metrics"}) > 0)
+            )
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: Deluge has no observable healthy AirVPN path.
+            description: Check the Deluge VPN health controller and both gateways. Public traffic should fail closed.
+    - name: homelab.deluge
+      rules:
+        - alert: DelugeDaemonOrVpnUnhealthy
+          expr: |
+            absent(deluge_daemon_rpc_healthy{namespace="media",service="deluge"})
+            or absent(deluge_vpn_healthy{namespace="media",service="deluge"})
+            or deluge_daemon_rpc_healthy{namespace="media",service="deluge"} == 0
+            or deluge_vpn_healthy{namespace="media",service="deluge"} == 0
+          for: 5m
+          labels:
+            severity: critical
+            app: deluge
+          annotations:
+            summary: Deluge's VPN or daemon health probe is failing or missing.
+            description: Check the daemon-metrics scrape, Gluetun health, authenticated daemon RPC, Deluge app and port-config logs, and session.state recovery.
+            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/validation-gates.md#deluge-daemon-health
+        - alert: DelugeAppMemoryNearLimit
+          expr: |
+            max by (namespace, pod, container) (
+              container_memory_working_set_bytes{namespace="media",pod=~"deluge-.+",container="app"}
+            )
+            / on (namespace, pod, container)
+            max by (namespace, pod, container) (
+              kube_pod_container_resource_limits{
+                namespace="media",pod=~"deluge-.+",container="app",resource="memory",unit="byte"
+              } > 0
+            )
+            > 0.8
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Deluge app memory is above 80% of its container limit.
+            description: Compare the app working set, RSS and file cache with its limit and check available memory on the Deluge worker.
+            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/validation-gates.md#deluge-daemon-health
