@@ -27,6 +27,7 @@ inputs = {
   expected_account_id       = local.destination.account_id
   aws_region                = local.destination.region
   tier_application_archives = true
+  recovery_role_arn         = "arn:aws:iam::716182248480:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_SubAccountAdmin_9c48ebd106f58046"
   tags = merge(include.root.locals.default_tags, {
     Name    = "homelab-application-backups"
     Purpose = "application-offsite-backup"

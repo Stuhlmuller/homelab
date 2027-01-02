@@ -74,7 +74,7 @@ resource "aws_s3_bucket_policy" "backup" {
   bucket = aws_s3_bucket.backup.id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
+    Statement = concat([{
       Sid       = "DenyInsecureTransport"
       Effect    = "Deny"
       Principal = "*"
@@ -85,9 +85,26 @@ resource "aws_s3_bucket_policy" "backup" {
       Sid       = "DenyBackupUploads"
       Effect    = "Deny"
       Principal = "*"
-      Action    = ["s3:PutObject", "s3:ReplicateObject"]
+      Action    = var.recovery_role_arn == null ? ["s3:PutObject", "s3:ReplicateObject"] : ["s3:ReplicateObject"]
       Resource  = "${local.bucket_arn}/*"
-    }]
+      }], var.recovery_role_arn == null ? [] : [{
+      Sid         = "DenyOtherUploads"
+      Effect      = "Deny"
+      Principal   = "*"
+      Action      = "s3:PutObject"
+      NotResource = [for app in ["affine", "immich-valkey"] : "${local.bucket_arn}/applications/${app}/*.gpg"]
+      }], [for key, value in {
+      "aws:PrincipalArn"                               = var.recovery_role_arn
+      "s3:if-none-match"                               = "*"
+      "s3:x-amz-server-side-encryption"                = "aws:kms"
+      "s3:x-amz-server-side-encryption-aws-kms-key-id" = local.kms_alias
+      } : {
+      Effect    = "Deny"
+      Principal = "*"
+      Action    = "s3:PutObject"
+      Resource  = "${local.bucket_arn}/*"
+      Condition = { StringNotEquals = { (key) = value } }
+    } if var.recovery_role_arn != null])
   })
   depends_on = [aws_s3_bucket_public_access_block.backup]
 }
