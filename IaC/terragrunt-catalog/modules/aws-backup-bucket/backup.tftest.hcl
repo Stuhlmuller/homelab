@@ -149,9 +149,9 @@ run "scoped_recovery_uploads" {
         "arn:aws:s3:::test-application-backups-123456789012-us-east-1/applications/affine/*.gpg",
         "arn:aws:s3:::test-application-backups-123456789012-us-east-1/applications/immich-valkey/*.gpg"
       ] &&
-      merge([for s in slice(jsondecode(aws_s3_bucket_policy.backup.policy).Statement, 3, 7) : s.Condition.StringNotEquals]...) == {
+      jsondecode(aws_s3_bucket_policy.backup.policy).Statement[3].Condition.Null["s3:if-none-match"] == "true" &&
+      merge([for s in slice(jsondecode(aws_s3_bucket_policy.backup.policy).Statement, 4, 7) : s.Condition.StringNotEquals]...) == {
         "aws:PrincipalArn"                               = var.recovery_role_arn
-        "s3:if-none-match"                               = "*"
         "s3:x-amz-server-side-encryption"                = "aws:kms"
         "s3:x-amz-server-side-encryption-aws-kms-key-id" = local.kms_alias
       }
