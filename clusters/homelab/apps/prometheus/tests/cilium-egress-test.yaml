@@ -29,3 +29,43 @@ tests:
       - eval_time: 12m
         alertname: CiliumEgressDropped
         exp_alerts: []
+  - interval: 30s
+    input_series:
+      - series: 'up{job="cilium-egress",node="zimaboard-2"}'
+        values: '1x24'
+      - series: 'up{job="hubble-egress",node="zimaboard-2"}'
+        values: '1x21 0x2'
+      - series: 'cilium_drop_count_total{job="cilium-egress",direction="EGRESS",node="zimaboard-2",reason="Invalid source ip",pod="old"}'
+        values: '147x10 stale'
+      - series: 'cilium_drop_count_total{job="cilium-egress",direction="EGRESS",node="zimaboard-2",reason="Invalid source ip",pod="new"}'
+        values: '_x11 147x13'
+      - series: 'cilium_drop_count_total{job="cilium-egress",direction="EGRESS",node="zimaboard-2",reason="Policy denied"}'
+        values: '0x10 1+1x13'
+      - series: 'hubble_drop_total{job="hubble-egress",node="zimaboard-2",traffic_direction="egress",reason="POLICY_DENIED",source="tailscale/ts-syncstorage-tailnet-abcde",destination_ip="192.0.2.1",protocol="UDP"}'
+        values: '0x10 10+10x13'
+      - series: 'hubble_flows_to_world_total{job="hubble-egress",node="zimaboard-2",traffic_direction="egress",reason="POLICY_DENIED",source="tailscale/ts-syncstorage-tailnet-abcde",destination_ip="192.0.2.1",protocol="UDP",port="41641"}'
+        values: '0x10 10+10x13'
+      - series: 'hubble_drop_total{job="hubble-egress",node="zimaboard-2",traffic_direction="egress",reason="POLICY_DENIED",source="tailscale/ts-n8n-webhook-abcde",destination_ip="10.245.3.92",protocol="UDP"}'
+        values: '0x10 10+10x13'
+      - series: 'hubble_flows_to_world_total{job="hubble-egress",node="zimaboard-2",traffic_direction="egress",reason="POLICY_DENIED",source="tailscale/ts-n8n-webhook-abcde",destination_ip="239.255.255.250",protocol="UDP",port="1900"}'
+        values: '0x10 10+10x13'
+      - series: 'hubble_flows_to_world_total{job="hubble-egress",node="zimaboard-2",traffic_direction="egress",reason="POLICY_DENIED",source="tailscale/ts-syncstorage-tailnet-abcde",destination_ip="192.0.2.1",protocol="UDP",port="3478"}'
+        values: '0x12 1x11'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: CiliumEgressDropped
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: CiliumEgressDropped
+        exp_alerts:
+          - exp_labels: {node: zimaboard-2, reason: Policy denied, severity: warning}
+            exp_annotations:
+              summary: Cilium dropped outbound packets on zimaboard-2
+              description: 'Reason: Policy denied. Check the Cilium egress dashboard and inspect drop events on zimaboard-2 with cilium-dbg monitor --type drop.'
+              egress_details: "\ntailscale/ts-syncstorage-tailnet-abcde → DNS unavailable (192.0.2.1) · UDP/3478"
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="CiliumEgressDropped",alertstate="firing",reason="Policy denied"})'
+        eval_time: 12m
+        exp_samples:
+          - labels: '{}'
+            value: 1
