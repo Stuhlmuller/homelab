@@ -9,7 +9,7 @@ inputs = {
     images = [
       {
         alias        = "waypoint"
-        image_name   = "harbor.stinkyboi.com/mirror/docker.io/istio/proxyv2:1.27.3-distroless"
+        image_name   = "harbor.stinkyboi.com/mirror/docker.io/istio/proxyv2:stable-semver-1.27.3-distroless"
         source_paths = ["clusters/homelab/platform/istio-egress/waypoint.yaml"]
         kustomize    = { name = "harbor.stinkyboi.com/mirror/docker.io/istio/proxyv2" }
       }

@@ -281,6 +281,52 @@ class ReleaseTests(unittest.TestCase):
             self.repo, self.channel, p.channels(self.repo)[self.channel], {}
         )
 
+    def test_multus_mirror_requires_exact_approved_thick_digest(self):
+        self.repo = "k8snetworkplumbingwg/multus-cni"
+        upstream = "ghcr.io/" + self.repo
+        self.channel = "stable-semver-v4.3.0-thick"
+        self.image.update(imageName=upstream + ":" + self.channel,
+                          manifestTargets={"kustomize": {"name": upstream}})
+        self.app["spec"]["sources"] = [{"kustomize": {}}]
+        self.summary[:] = [upstream + ":v4.3.0-thick@" + digest(b"v4.3.0-thick")]
+        self.tags = ["v4.3.0-thick", "v4.3.2-thick", "v5.0.0", "v6.0.0-rc.1-thick"]
+        expected = digest(b"v4.3.2-thick")
+        policy = {"spec": {"variables": [{"name": "multus", "expression": repr(self.summary[0])}]}}
+        get = registry_client(self, "/v2/" + self.repo + "/")
+        with (
+            patch.object(p, "bootstrap_headers", return_value={}),
+            patch.object(p, "kubernetes", side_effect=lambda path:
+                         policy if path.endswith("/harbor-system-images") else
+                         self.app if path.endswith("/example") else self.registration),
+        ):
+            self.assertEqual(json.loads(get("tags/list"))["tags"], [])
+            history = p.history_path("/v2/mirror/" + self.image["imageName"].replace(":", "/manifests/"))
+            self.assertEqual(json.loads(history.read_text())[0][1], expected)
+            self.clock.return_value += p.WAIT
+            self.assertEqual(json.loads(get("tags/list"))["tags"], [])
+            policy["spec"]["variables"][0]["expression"] = repr(self.image["imageName"] + "@" + expected)
+            self.assertEqual(json.loads(get("tags/list"))["tags"], [self.channel])
+
+    def test_istio_distroless_waits_for_chart_and_checks_full_image(self):
+        self.repo = "mirror/docker.io/istio/pilot"
+        self.name = p.HARBOR + "/" + self.repo
+        self.channel = "stable-semver-1.27.3-distroless"
+        self.image.update(imageName=self.name + ":" + self.channel,
+                          manifestTargets={"helm": {"spec": "pilot.image"}})
+        self.tags = ["1.27.3-distroless", "1.32.2-distroless", "1.33.0", "1.34.0-rc.1-distroless"]
+        self.summary[:] = [self.name + ":1.27.3-distroless@" + digest(b"1.27.3-distroless")]
+        source = self.app["spec"]["sources"][0]
+        source["targetRevision"] = "1.27.3"
+        source["helm"]["parameters"] = [{"name": "pilot.image", "value": self.summary[0]}]
+        self.assertIsNone(self.resolve())
+        self.clock.return_value += p.WAIT
+        self.assertIsNone(self.resolve())
+        source["targetRevision"] = "1.32.2"
+        self.assertEqual(self.resolve(), digest(b"1.32.2-distroless"))
+        source["helm"]["parameters"][0]["value"] = "foreign/" + self.summary[0]
+        with self.assertRaises(ValueError):
+            self.resolve()
+
     def test_release_order_major_and_delay(self):
         self.assertIsNone(self.resolve())
         self.clock.return_value += p.WAIT - 1

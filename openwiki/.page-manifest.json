@@ -65,11 +65,11 @@
       "completedRunId": "5479be5d-aff7-4a22-bb2e-20fee795115c"
     },
     "/openwiki/guides/argocd-image-updater.md": {
-      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
-      "sourceFingerprint": "sha256:58e1fb67f74e9e2cd636236c0a5c01c70d46ab48362518b9d773b06f6da7a669",
-      "pageVersion": "sha256:aabba5c001d7149b1caea64b1d272acc360fe1929aad157073767f4802c5cdf6",
+      "pageVersion": "sha256:407958af983027682e45514ff16c2c9120f9d71be2cec7c6edf42cb0cea577f6",
       "completedBy": "codex",
-      "completedRunId": "ed836856-2bc5-44b8-bc9a-e1e3e7774d3d"
+      "completedRunId": "47667200-38fc-4828-8c23-a29e7e11b2a5",
+      "gitHead": "728736fc806bd49e4c777383739565c0ba11c5c6",
+      "sourceFingerprint": "sha256:74b6615ff4dd913c2e5b7f5bd5799558bed9fabde71e4c5cf058f4018b6d965c"
     },
     "/openwiki/guides/argocd-node-pressure-2026-10-10.md": {
       "gitHead": "532131a15257feaaee7816973cd96b540091df00",
@@ -107,11 +107,11 @@
       "completedRunId": "ee0d6bab-44d5-4c16-aad7-478d46a42714"
     },
     "/openwiki/guides/harbor-image-mirroring.md": {
-      "gitHead": "210519cc0ef85e0f40add24a512c2ad779d13842",
-      "sourceFingerprint": "sha256:352d0a0fd03c37747fb30a384dbb8d267b34f33418b1cd191a06a33c0f168ac4",
-      "pageVersion": "sha256:d15a29ea5e587afe226e4d65aa4bc8cd55e66a4033211e1e080d53f5a55a94c9",
+      "pageVersion": "sha256:a9bc47a5a5b6cdc9e8fa8eab62414e3768cac010935c708b3e02378759610d0b",
       "completedBy": "codex",
-      "completedRunId": "d8040578-751d-43f5-9a5b-e01d4b79a163"
+      "completedRunId": "47667200-38fc-4828-8c23-a29e7e11b2a5",
+      "gitHead": "728736fc806bd49e4c777383739565c0ba11c5c6",
+      "sourceFingerprint": "sha256:74b6615ff4dd913c2e5b7f5bd5799558bed9fabde71e4c5cf058f4018b6d965c"
     },
     "/openwiki/guides/harbor-tailscale-production.md": {
       "gitHead": "929ee74b48593dbb7da2f7e52f7cb46cafff7cf2",
@@ -282,11 +282,11 @@
       "completedRunId": "ed836856-2bc5-44b8-bc9a-e1e3e7774d3d"
     },
     "/openwiki/operations/openclaw-personal-assistant.md": {
+      "gitHead": "20551c64c04cebfa5022a677cf3a7c2fa2b47c10",
+      "sourceFingerprint": "sha256:5586c18269e5607a2c18b00976d8c5d4567bb32f4d24403080ed41e3bcf81d39",
       "pageVersion": "sha256:c41e48e71febd359998c7d1ab3f3f98019da38b55e95d1008cc58b0686aade59",
       "completedBy": "codex",
-      "completedRunId": "a1a81cb9-6215-41b8-a304-9663316bd603",
-      "gitHead": "20551c64c04cebfa5022a677cf3a7c2fa2b47c10",
-      "sourceFingerprint": "sha256:5586c18269e5607a2c18b00976d8c5d4567bb32f4d24403080ed41e3bcf81d39"
+      "completedRunId": "a1a81cb9-6215-41b8-a304-9663316bd603"
     },
     "/openwiki/operations/openclaw-runtime-state.md": {
       "gitHead": "23227e92bf864fa8e4744aa0b23f5802de05d498",

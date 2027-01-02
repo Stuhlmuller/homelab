@@ -42,10 +42,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/platform-envoy-gateway/stack.hcl
   - id: openwiki-source-7baa45c0aaed0e07ebc5a7ed
     resource: repo://IaC/homelab/us-west-2/apps/platform-multus/stack.hcl
-generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
+generated: { by: "codex", at: "2027-01-02T06:11:34.140Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T01:14:04.841Z
+    at: 2027-01-02T06:11:34.140Z
 ---
 
 # Kubernetes images in Harbor
@@ -802,7 +802,8 @@ The Multus Application uses the [upstream base](../../clusters/homelab/platform/
 The [DaemonSet](../../clusters/homelab/platform/multus/multus.yaml) uses
 `OnDelete` so a new image selection leaves existing Pods running.
 [Argo CD Image Updater](../../IaC/homelab/us-west-2/apps/platform-multus/stack.hcl)
-owns the Multus and LAN DHCP plugin selectors. The plugin uses the Docker
+tracks [stable thick Multus releases](argocd-image-updater.md#stable-releases-without-a-publisher-channel)
+and owns the LAN DHCP plugin selector. The plugin uses the Docker
 Hub proxy. The installer and daemon keep their upstream GHCR pull names
 so the pod network can start independently of Harbor.
 

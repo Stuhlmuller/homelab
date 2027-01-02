@@ -49,3 +49,26 @@ spec:
   ports:
     - name: http-metrics
       port: 9091
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: image-promotion-bootstrap-reader
+rules:
+  - apiGroups: ["admissionregistration.k8s.io"]
+    resources: ["validatingadmissionpolicies"]
+    resourceNames: ["harbor-system-images"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: image-promotion-bootstrap-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: image-promotion-bootstrap-reader
+subjects:
+  - kind: ServiceAccount
+    name: argocd-image-updater
+    namespace: argocd

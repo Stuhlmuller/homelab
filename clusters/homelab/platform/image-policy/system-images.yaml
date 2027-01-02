@@ -46,6 +46,12 @@ spec:
     - name: multus
       expression: >-
         'ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.0-thick@sha256:2b9671447f3ea4e7e56730843dbf59445b9307246f393b61386b896d56ae51c9'
+    - name: istioCni
+      expression: >-
+        'docker.io/istio/install-cni:1.27.3-distroless@sha256:cfe35258547be35aed2f3c94b56949d5460c0dd3810b94a16d3310c7e9337e62'
+    - name: ztunnel
+      expression: >-
+        'docker.io/istio/ztunnel:1.27.3-distroless@sha256:3837029816e78cb6fc88d928dc5c6c58522ab9346772a1409b7f7da00d9de4ce'
   validations:
     - expression: >-
         !has(object.spec.volumes) || object.spec.volumes.all(v,
@@ -59,9 +65,9 @@ spec:
             ((object.spec.serviceAccountName == 'multus' && c.name == 'kube-multus' &&
               c.image == variables.multus) ||
              (object.spec.serviceAccountName == 'istio-cni' && c.name == 'install-cni' &&
-              c.image == 'docker.io/istio/install-cni:1.27.3-distroless@sha256:cfe35258547be35aed2f3c94b56949d5460c0dd3810b94a16d3310c7e9337e62') ||
+              c.image == variables.istioCni) ||
              (object.spec.serviceAccountName == 'ztunnel' && c.name == 'istio-proxy' &&
-              c.image == 'docker.io/istio/ztunnel:1.27.3-distroless@sha256:3837029816e78cb6fc88d928dc5c6c58522ab9346772a1409b7f7da00d9de4ce'))) ||
+              c.image == variables.ztunnel))) ||
           (variables.mirror &&
             c.name in ['kube-apiserver', 'kube-controller-manager', 'kube-scheduler'] &&
             object.metadata.name == c.name + '-' + object.spec.nodeName &&

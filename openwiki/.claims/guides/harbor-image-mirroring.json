@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d15a29ea5e587afe226e4d65aa4bc8cd55e66a4033211e1e080d53f5a55a94c9",
+  "pageVersion": "sha256:a9bc47a5a5b6cdc9e8fa8eab62414e3768cac010935c708b3e02378759610d0b",
   "claims": [
     {
       "id": "claim_81442342ddfc49fa9db2d62dca214bb7",
       "statement": "The image catalog includes Maintainerr.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/platform/image-policy/images.json#L408-L410",
+          "resource": "repo://clusters/homelab/platform/image-policy/images.json#L411-L413",
           "version": "repo-lines-v1:sha256:d8c1436cbad0bccdecb8f66998a84001429ad43d3f9234c2a7ff023a8c7d4c1d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjljYTg5MWJmZjdhYzFmN2NlYWFlNDBlZjA1MTA2NmJlOWVmZTQ3YjRlNDI4MWU4NmMzMTliZTJjNTVlYmNlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYwY2RiOTcyYTdiZmI3ZWQyNDZmOWZmNjcyMzg1ZTU1ZjQ5NjhmYzExMDQzZGM1YjY4NGQ1MWRmYTMxZGJjYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjgzZmI4MTE1YWI2YmY1MzQxYjg1YzkwZjZiN2VkZWVmYzBjZWQ5OTdmM2I1YjMxMzY3MDQ2NzRiZWZkZGNhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGEzYTE2Nzg0Yjc4MTIyNjg5YTMwMzBlNjA2MTVhYzIyMGJkNTA4Y2UwNTUxYTIwYzU1N2ViZTg2N2IyNDZmZiJ9"
         }
       ]
@@ -166,11 +166,11 @@
     },
     {
       "id": "claim_7ef9ec6a86644954b23e8014a19dbfa0",
-      "statement": "The Multus base uses OnDelete. Image Updater tracks the upstream Multus repository and Docker Hub proxy LAN DHCP plugin.",
+      "statement": "The Multus base uses OnDelete. Image Updater tracks stable thick Multus releases under the upstream name and Docker Hub proxy LAN DHCP plugin.",
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/apps/platform-multus/stack.hcl#L8-L20",
-          "version": "repo-lines-v1:sha256:8f06edae8aa15f3be6318f06fbb0e44d3e16f397ce2d25784e4cacde2048e322:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjRmZmUxM2E2NDg2MGYwMDFiMTZiNTljODc0MDBlYzE1YjliMjU3MGI2Y2JhNGU3NGE4ZThlYWZlNDQ5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzYjEyNDI5YzA0NWRiMjA4NDRlYmEyOTA5OGVkYTg4NzhiMGU4ZTdhYTc1ZGJkYThhMWU0MDUzZDA3ZmUxZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0NGE3OGFmMTY4MGFiNTY0YmJjOGQ1ZWY3NTQ2OWJjYzViMzRjMTNkMzFmMjJhNmZjNjAwYmYxNTRmYmVlM2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI5NmIxMmFjYWZmZjEwOTRhYTA5Yjk3YmNlMGI1OTVhNmJhMzg2YjFlMTg2NjA5MTNmMjUxNjE0ZGQ4ZmZlYjcifQ"
+          "version": "repo-lines-v1:sha256:0ac619958386fb0f8ee5110c413a62ad6088d0353479ed62e1e79d49b2f5df9e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjRmZmUxM2E2NDg2MGYwMDFiMTZiNTljODc0MDBlYzE1YjliMjU3MGI2Y2JhNGU3NGE4ZThlYWZlNDQ5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzYjEyNDI5YzA0NWRiMjA4NDRlYmEyOTA5OGVkYTg4NzhiMGU4ZTdhYTc1ZGJkYThhMWU0MDUzZDA3ZmUxZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0NGE3OGFmMTY4MGFiNTY0YmJjOGQ1ZWY3NTQ2OWJjYzViMzRjMTNkMzFmMjJhNmZjNjAwYmYxNTRmYmVlM2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI5NmIxMmFjYWZmZjEwOTRhYTA5Yjk3YmNlMGI1OTVhNmJhMzg2YjFlMTg2NjA5MTNmMjUxNjE0ZGQ4ZmZlYjcifQ"
         },
         {
           "resource": "repo://clusters/homelab/platform/multus/multus.yaml#L162-L164",
@@ -209,6 +209,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-01T01:14:04.841Z"
+    "at": "2027-01-02T06:11:34.140Z"
   }
 }

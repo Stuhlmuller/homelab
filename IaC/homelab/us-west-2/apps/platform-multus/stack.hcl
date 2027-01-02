@@ -8,7 +8,7 @@ inputs = {
   image_update = {
     images = [{
       alias        = "multus"
-      image_name   = "ghcr.io/k8snetworkplumbingwg/multus-cni:v4.3.0-thick"
+      image_name   = "ghcr.io/k8snetworkplumbingwg/multus-cni:stable-semver-v4.3.0-thick"
       source_paths = ["clusters/homelab/platform/multus/multus.yaml"]
       kustomize    = { name = "ghcr.io/k8snetworkplumbingwg/multus-cni" }
       }, {

@@ -158,7 +158,7 @@ def single_image(pod, name, prefix):
 
 def current_images(repository, targets):
     """Check live Pods and overrides, including zero-replica Kustomize apps."""
-    prefix = HARBOR + "/" + repository + ":"
+    prefix = BOOTSTRAP.get(repository, HARBOR + "/" + repository) + ":"
     for name, image, force in targets:
         if not re.fullmatch(r"[a-z0-9][-a-z0-9]*", name):
             raise ValueError("expected an exact Application")
@@ -194,10 +194,16 @@ def current_images(repository, targets):
                 deployment = kubernetes(f"/apis/apps/v1/namespaces/agentbox-storage/deployments/{name}")
                 pod = deployment["spec"]["template"]["spec"]
                 active.append(single_image(pod, "local-path-provisioner", prefix))
-            key = renderer["helm"]["tag"]
+            helm = renderer["helm"]
+            key = helm.get("spec") or helm["tag"]
             for param in source["helm"].get("parameters", []):
                 if param["name"] == key:
-                    yield param["value"]
+                    value = param["value"]
+                    if helm.get("spec"):
+                        if not value.startswith(prefix):
+                            raise ValueError("unexpected Helm image repository")
+                        value = value.removeprefix(prefix)
+                    yield value
         if not active and not (force and "kustomize" in renderer and not summary):
             raise ValueError("missing installed release")
         yield from active
@@ -276,23 +282,27 @@ def dhi_candidate(repository, tag, targets, headers):
 
 def stable_digest(repository, channel, targets, headers):
     """Resolve the highest stable tag through Harbor before starting its wait."""
-    floor = channel.removeprefix(RELEASE)
+    storage = "mirror/" + BOOTSTRAP[repository] if repository in BOOTSTRAP else repository
+    suffix = NETWORK_VARIANTS.get(storage, "")
+    floor = channel.removeprefix(RELEASE).removesuffix(suffix)
     minimum = version(floor)
-    base = "/v2/" + repository + "/manifests/"
-    status, fields, data = fetch(HARBOR, "/v2/" + repository + "/tags/list", headers)
+    base = "/v2/" + storage + "/manifests/"
+    status, fields, data = fetch(HARBOR, "/v2/" + storage + "/tags/list", headers)
     if status != 200:
         raise HarborError(status, fields, data)
     if fields.get("Link"):
         raise ValueError("incomplete tag list")
     tags = json.loads(data)["tags"]
     candidates = [
-        tag
+        release
         for tag in tags
-        if VERSION.fullmatch(tag) and tag.startswith("v") == floor.startswith("v")
+        if tag.endswith(suffix)
+        and VERSION.fullmatch(release := tag.removesuffix(suffix))
+        and release.startswith("v") == floor.startswith("v")
     ]
     latest = max(candidates, key=version)
     installed = set()
-    digest = manifest_digest(base, latest, headers)
+    digest = manifest_digest(base, latest + suffix, headers)
     for ref in set(current_images(repository, targets)):
         tag, sep, pinned = ref.partition("@")
         if not sep or not re.fullmatch(DIGEST, pinned):
@@ -300,9 +310,12 @@ def stable_digest(repository, channel, targets, headers):
         if tag == channel:
             installed.add(pinned)
         else:
-            minimum = max(minimum, version(tag))
+            if not tag.endswith(suffix):
+                raise ValueError("installed variant mismatch")
+            release = tag.removesuffix(suffix)
+            minimum = max(minimum, version(release))
             if tag.startswith("v") != floor.startswith("v") or pinned != (
-                digest if tag == latest else manifest_digest(base, tag, headers)
+                digest if release == latest else manifest_digest(base, tag, headers)
             ):
                 raise ValueError("installed release mismatch")
     if version(latest) < minimum:
@@ -310,6 +323,24 @@ def stable_digest(repository, channel, targets, headers):
     candidate = select_digest(
         base + channel, time.time(), digest, latest, installed, minimum
     )
+    if suffix:
+        # Never promote an older queued digest against a newer chart or policy.
+        if candidate != digest:
+            return None
+        if suffix == "-distroless":
+            for name, image, _ in targets:
+                if "helm" in image["manifestTargets"]:
+                    app = kubernetes("/apis/argoproj.io/v1alpha1/namespaces/argocd/applications/" + name)
+                    if app["spec"]["sources"][0]["targetRevision"] != latest:
+                        return None
+        if repository in BOOTSTRAP:
+            policy = kubernetes(
+                "/apis/admissionregistration.k8s.io/v1/validatingadmissionpolicies/harbor-system-images"
+            )
+            pins = {v["name"]: v["expression"] for v in policy["spec"]["variables"]}
+            expected = BOOTSTRAP[repository] + ":" + channel + "@" + candidate
+            if pins.get(BOOTSTRAP_PINS[repository]) != repr(expected):
+                return None
     return require_recovery(repository, channel, candidate, targets)
 
 
@@ -771,6 +802,18 @@ BOOTSTRAP = {
     "istio/install-cni": "docker.io/istio/install-cni",
     "istio/ztunnel": "docker.io/istio/ztunnel",
     "k8snetworkplumbingwg/multus-cni": "ghcr.io/k8snetworkplumbingwg/multus-cni",
+}
+
+
+NETWORK_VARIANTS = {
+    "mirror/ghcr.io/k8snetworkplumbingwg/multus-cni": "-thick",
+    **{f"mirror/docker.io/istio/{image}": "-distroless"
+       for image in ("install-cni", "ztunnel", "pilot", "proxyv2")},
+}
+BOOTSTRAP_PINS = {
+    "istio/install-cni": "istioCni",
+    "istio/ztunnel": "ztunnel",
+    "k8snetworkplumbingwg/multus-cni": "multus",
 }
 
 
