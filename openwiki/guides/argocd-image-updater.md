@@ -54,10 +54,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/uptime-kuma/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2027-01-02T06:11:34.140Z" }
+generated: { by: "codex", at: "2027-01-02T07:03:13.657Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-02T06:11:34.140Z
+    at: 2027-01-02T07:03:13.657Z
 ---
 
 # Argo CD Image Updater
@@ -127,8 +127,7 @@ the live Helm image parameter.
 
 ## Stable application channels
 
-Immich remains paused on its Harbor proxy pins. Home Assistant
-and Traefik retain their bootstrap digests until the first runtime override.
+Home Assistant and Traefik retain their bootstrap digests until the first runtime override.
 Follow publisher releases across majors. Hold automatic
 sync before switching sources. Verify each resolved digest before resuming.
 
@@ -143,19 +142,19 @@ sync before switching sources. Verify each resolved digest before resuming.
   publishes `latest` for three-part release tags. Update only the `lake`
   sidecar across majors. Verify the collector and MySQL after the Recreate
   rollout. Their image pins remain independent.
-- AFFiNE pins `proxy-ghcr/toeverything/affine:0.27.5` while updates are
-  paused. PostgreSQL and Redis have separate Kustomize targets in the same
-  [registration](../../IaC/homelab/us-west-2/apps/affine/stack.hcl).
-  Verify the Harbor digest
-  and restore PostgreSQL, blobs and configuration from the same checkpoint
-  before enabling updates.
+- [AFFiNE](../../IaC/homelab/us-west-2/apps/affine/stack.hcl) tracks DHI
+  pgvector. Keep the shared server and migration image at
+  `proxy-ghcr/toeverything/affine:0.27.5` until a fresh
+  [paired checkpoint](affine-checkpoint.md) covers the fenced revision.
+  Keep Redis paused until queued work can move safely.
 - [Immich](https://github.com/immich-app/immich/blob/main/.github/workflows/docker.yml)
   promotes the newest non-prerelease to `release`. The server, PostgreSQL
   and Valkey use separate Kustomize targets. The server and PostgreSQL
   require a successful scheduled
   `immich/immich-postgres-backup` within 30 hours. The dump check covers
-  neither Valkey nor the media files. Keep updates paused until
-  [library and database recovery](../runbooks/immich.md) is verified.
+  neither Valkey nor the media files. Verify
+  [library and database recovery](../runbooks/immich.md) before enabling
+  those targets. Only Valkey remains paused pending live queue transfer.
 - [Home Assistant](https://github.com/home-assistant/core/blob/dev/.github/workflows/builder.yml)
   excludes beta and development builds from `stable`. The first override
   waits for [seven-day promotion](#seven-day-promotion). The chart’s
