@@ -86,6 +86,7 @@ spec:
             - {name: data, mountPath: /data}
             - {name: tmp, mountPath: /tmp}
             - {name: credentials, mountPath: /run/phoenix, readOnly: true}
+      enableServiceLinks: false
       volumes:
         - name: credentials
           projected:
