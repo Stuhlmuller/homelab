@@ -65,6 +65,14 @@ class Tests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 u.render(self.current, out)
 
+    def test_installer_mirror(self):
+        digest = "sha256:f4f6b6f6e515c9fbbd68e0effc78e549827a5d316df8a3476206c44f009ae4a5"
+        source = u.INSTALLER + "@" + digest
+        with patch.object(u, "run", return_value=digest) as run:
+            self.assertEqual(u.installer("v1.11.6"), "harbor.stinkyboi.com/mirror/" + source)
+            self.assertEqual(run.call_args.args[-1], source)
+            self.assertEqual(u.installer("v1.11.6", offline=True), source)
+
     def test_pin_mismatch(self):
         with patch.object(u, "run", return_value="sha256:" + "0" * 64):
             with self.assertRaisesRegex(ValueError, "offline pin"):
