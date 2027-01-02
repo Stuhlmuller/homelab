@@ -1,0 +1,36 @@
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  namespace: phoenix
+  name: phoenix-litellm
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  length: 48
+  digits: 10
+  symbols: 0
+  allowRepeat: true
+  noUpper: false
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  namespace: phoenix
+  name: phoenix-litellm
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: phoenix-litellm
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    template:
+      data:
+        token: "sk-{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: phoenix-litellm
