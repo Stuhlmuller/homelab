@@ -103,30 +103,20 @@ spec:
               max by (namespace, cronjob) (
                 kube_cronjob_spec_suspend{job="kube-state-metrics"}
               ) == 0
-        - alert: SeerrBackupOverdue
-          expr: |
-            homelab_cronjob:recovery_age_seconds{namespace="media",cronjob="seerr-backup"} > 27 * 60 * 60
-          labels:
-            severity: warning
-          annotations:
-            summary: Seerr has no recent successful backup.
-            description: >-
-              The active media/seerr-backup CronJob has gone more than 27 hours
-              without a successful run. Check its schedule, Jobs and backup volume.
-            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/runbooks/seerr.md#state-and-recovery
         - alert: DailyRecoveryJobOverdue
           expr: |
-            homelab_cronjob:recovery_age_seconds > 30 * 60 * 60
-            unless on (namespace, cronjob)
-              homelab_cronjob:recovery_age_seconds{
-                namespace="media",
-                cronjob=~"seerr-backup|(deluge|radarr|sonarr)-config-backup|media-postgres-backup"
-              }
+            homelab_cronjob:recovery_age_seconds
+            > on (namespace, cronjob) (
+              homelab_cronjob:recovery_max_age_seconds
+              or on (namespace, cronjob) (0 * homelab_cronjob:recovery_age_seconds + 30 * 60 * 60)
+            )
           labels:
             severity: warning
           annotations:
+            discord_firing: '{{ if match ".*-backup$" $labels.cronjob }}Backup overdue{{ else }}Restore verification overdue{{ end }}'
+            discord_resolved: '{{ if match ".*-backup$" $labels.cronjob }}Backup recovered{{ else }}Restore verification recovered{{ end }}'
             summary: Daily backup or restore verification overdue.
             description: >-
-              {{ $labels.namespace }}/{{ $labels.cronjob }} has gone more than 30 hours
+              {{ $labels.namespace }}/{{ $labels.cronjob }} has gone {{ $value | humanizeDuration }}
               without a successful run. Check scheduling, Job logs and storage before upgrading.
             runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/storage-nfs.md#daily-recovery-checks

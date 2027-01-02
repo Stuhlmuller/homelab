@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:794ec92b0f3a101ee3ef4ada8356be43d587910019539fc5df3435440e22a3f4",
+  "pageVersion": "sha256:a6e2ccff104de8a73b4c3250af1879c75c290b9e7df16d9a45d0b00c3fcae4ec",
   "claims": [
     {
       "id": "claim_c2dc46dbbe1843ca9afa5cfe77449424",
@@ -155,10 +155,24 @@
           "version": "repo-lines-v1:sha256:d51999178525b2210bc267a141df4d2985375c058f230516d4074c56ad64d123:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhYTg5MGJiZjM0MzUyNTg0YTIwODI5ZmE1MTg3YTdmNzFhMWFlNWM2MzA0MzI0YWVlY2UyY2M1MDQ5NDY0NmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViYmQ2MDgxMDQyNmQ0ZDdkMDNlOGE0ZGE2MDFhMjhiNzhhYWMzOGJiOTYwODYzZDM1ZTZmYTJmOTNjZjljYjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkNGU5M2QwZWQ3MTQ0ZTRhNWU3ZGY2Njg4NWZiZGQ0ZTQzOTljMWNhMzdiZjg0YzE5MGM1YzZmYzQ4Mzc4ODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhN2Y2YTkyMWE2YmUwNmE1N2Q5NmU4OWQ2ZTE1NzVlMzc5MDk1MzgwMzE0NDIwZjE4NTYyNjZmODAyYzE5ZDkifQ"
         }
       ]
+    },
+    {
+      "id": "claim_bd68d8910ca942b1bc219f3d02fb7fca",
+      "statement": "The shared recovery alert defaults to 30 hours and uses the Seerr-owned 27-hour limit for media/seerr-backup.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/prometheus/job-prometheusrules.yaml#L106-L112",
+          "version": "repo-lines-v1:sha256:571c8ad477c118f6847500388ee63f2b3087ca2fa5b3c032b6a1f5fb6d4c5da3:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWEzYzdlY2EyMmYwYjA4YzNkMDMyNThlYmYzNmMxZTRlY2JjYWZhMzhlMTY5MmViYTM5MzhiOGNlOGNkMzAzMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUwMzJlOTY0ZDA5MzIzNTFlNWQxODUyNjkyODFiMTcxYTNhMDliMDhiMjg2ZTY2MWVhNDcwMzIzYzgyZWI0ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTgyZjhkZWU4Y2RjOGZhYWNiZjMzOGYxM2QyYzViZDAwOTIwYmEwNTM5ODA4YTlkYzlmZWFhOWM5MDk0OTM3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmRkNzk4MzA3YmEyNWQyNmQzZDAzMzgyMzdiNmFjNjFkOGNjNGExZGIyZWYxODRhN2Y3NTYyNDJkYTliMjE4YyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/seerr/backup-monitor.yaml#L10-L14",
+          "version": "repo-lines-v1:sha256:030e44221df21a9c1e378538f21bc18ed5764064b229dd8b94f9ef2d3e108a6b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjcxN2U5MTI4OTFlN2NmYTY5ZmQ4YzM0ODUyODllNWFhYzYwZDZjMmE2MmU3Y2NjN2M0ODM2NzlkNmExMjhlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGNlN2Y4Y2Y0NTY1NmY1YTZmYWYwMmQ1MTJjNGIzZGE2Yzk4ZDY2NTdlOGI0NGQxY2U3NDU5OTliNDAwOTJkZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjdkNTNiMWJhNGNkNjU0Yzk3ZGYzMjVmNDIyYjdlZTUxZGUyNmQ5ZDc3MGQzZWFhM2JhNjRhNWNiMmNjOWRmNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-02T04:20:58.378Z"
+    "at": "2027-01-02T05:42:44.513Z"
   }
 }

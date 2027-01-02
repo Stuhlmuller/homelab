@@ -3,6 +3,13 @@ type: runbook
 title: "Argo CD Reconciliation Stall: 2026-10-10"
 description: "Argo CD Reconciliation Stall: 2026-10-10 for the homelab."
 tags: [homelab, guides]
+verified:
+  - by: openwiki/0.7.0
+    at: 2027-01-02T05:42:44.513Z
+sources:
+  - id: openwiki-source-10608fcad4ed83b74da61ce3
+    resource: repo://clusters/homelab/argocd/self-management/argocd-prometheusrules.yaml
+generated: { by: "codex", at: "2027-01-02T05:42:44.513Z" }
 ---
 
 # Argo CD Reconciliation Stall: 2026-10-10
@@ -66,7 +73,7 @@ must use reviewed repository desired state:
    which already declares two controller replicas. Propose any resource or
    scheduling changes there, validate the plan, and deliver through the
    [declared bootstrap path](argocd-bootstrap.md).
-3. Review [Argo CD alert coverage](../../clusters/homelab/apps/prometheus/argocd-prometheusrules.yaml)
+3. Review [Argo CD alert coverage](../../clusters/homelab/argocd/self-management/argocd-prometheusrules.yaml)
    for stale reconciliation and node-pressure visibility. Add and validate any
    missing signals through a reviewed PR; retain revision and live-readiness
    checks even when reported Application health is green.

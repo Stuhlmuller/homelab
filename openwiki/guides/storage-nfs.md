@@ -36,6 +36,8 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/runtime-backup.yaml
   - id: openwiki-source-b26876230e53fd853d7bcbea
     resource: repo://clusters/homelab/apps/openclaw/values.yaml
+  - id: openwiki-source-65960680fcfe19c7890857e0
+    resource: repo://clusters/homelab/apps/prometheus/job-prometheusrules.yaml
   - id: openwiki-source-92474bde813160a39df91250
     resource: repo://clusters/homelab/apps/prowlarr/values.yaml
   - id: openwiki-source-0995338f93134994fc26121e
@@ -44,6 +46,8 @@ sources:
     resource: repo://clusters/homelab/apps/public-tunnel/templates/resources.yaml
   - id: openwiki-source-388fb95e4f3a9c19fdab4173
     resource: repo://clusters/homelab/apps/radarr/media-storage.yaml
+  - id: openwiki-source-8f11554fce30517c8b16736b
+    resource: repo://clusters/homelab/apps/seerr/backup-monitor.yaml
   - id: openwiki-source-3b0a58333ed8fdbb630f45c5
     resource: repo://clusters/homelab/apps/shelfmark/deployment.yaml
   - id: openwiki-source-6d41066c2bd1605a335981ac
@@ -54,10 +58,10 @@ sources:
     resource: repo://clusters/homelab/platform/image-policy/backup-ownership.yaml
   - id: openwiki-source-b8e8b7405b7234a1ce62dc56
     resource: repo://clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml
-generated: { by: "codex", at: "2027-01-02T01:23:11.669Z" }
+generated: { by: "codex", at: "2027-01-02T05:42:44.513Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-02T01:23:11.669Z
+    at: 2027-01-02T05:42:44.513Z
 ---
 
 # NFS Storage
@@ -1112,10 +1116,11 @@ before moving or expanding data.
 The [Prometheus rules](../../clusters/homelab/apps/prometheus/job-prometheusrules.yaml)
 track active daily CronJobs ending in `-backup` or `-restore-verification`.
 `DailyRecoveryJobOverdue` warns after 30 hours since the last successful run,
-or since creation if none succeeded. Seerr keeps its 27-hour warning.
-Grafana owns the 30-hour checks for Deluge, Radarr and Sonarr configuration
-backups and media PostgreSQL dumps. Review these thresholds before adding
-a less frequent schedule. Prometheus skips suspended schedules and cannot
+or since creation if none succeeded. An app can supply a different deadline
+in seconds for its namespace and CronJob through a recording rule, as in
+[Seerr's 27-hour limit](../../clusters/homelab/apps/seerr/backup-monitor.yaml).
+Review the deadline before adding a less frequent schedule.
+Prometheus skips suspended schedules and cannot
 detect a deleted CronJob from these metrics alone.
 
 Before upgrading, compare the expected schedule with the live CronJob,
@@ -1131,6 +1136,7 @@ Run from the repository root with Go yq and promtool.
 rules=clusters/homelab/apps/prometheus
 work=$(mktemp -d)
 yq '.spec' "$rules/job-prometheusrules.yaml" > "$work/recovery.yaml"
+yq '.spec' "$rules/../seerr/backup-monitor.yaml" > "$work/seerr.yaml"
 cp "$rules/tests/recovery-test.yaml" "$work/"
 promtool test rules "$work/recovery-test.yaml"
 ```

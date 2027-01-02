@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:938b8726d53ab4cd3b9bb06538e6a87174f757b1f653c551160b19acf862604d",
+  "pageVersion": "sha256:aabba5c001d7149b1caea64b1d272acc360fe1929aad157073767f4802c5cdf6",
   "claims": [
     {
       "id": "claim_7ca3093989c54392a59aa3da83066a09",
@@ -379,11 +379,11 @@
       "statement": "The skipped promotion rule requires progress over 1800 seconds old for 10 minutes and loss of all series alerts after 15 minutes.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/prometheus/argocd-prometheusrules.yaml#L78-L81",
-          "version": "repo-lines-v1:sha256:65e87fd620203008b1e3c3b0bf175ddee7811b5cc04dfc597924c2c733be35cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWMyZTAwN2RlMzBlNjczMmZjNTIyOTE3N2RjNGQ0ZmI3NzM3NjNiODI2ZDlhODQ3ZmNiYjdjNTIwZmE2ZThiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Y0ZGNhZGFhODFmZjQ5NjZiY2QzOTQxNmY3MWEyZjMxZWYxM2UyYTE3YzdlNTgwOTc5ZmJmZDUwZTcxMzE3ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTIyMWE5OWRkYWJiZjBkYTFiNjNmNTg2YmI5MGI4MDY0MWE0Y2Y4ZmRhMWUyMGE5ZjhkMTI4NjJmZjI4NjYxZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTQ4OGZiM2NhZjRlZGI2OWRjYTQ0ZjUyZWNlYzRiMmVlZWZmNjRhMjJhZDg1MzE1ZWY5MmMyMTMzYzhjMDZkMiJ9"
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion-prometheusrules.yaml#L15-L18",
+          "version": "repo-lines-v1:sha256:65e87fd620203008b1e3c3b0bf175ddee7811b5cc04dfc597924c2c733be35cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWMyZTAwN2RlMzBlNjczMmZjNTIyOTE3N2RjNGQ0ZmI3NzM3NjNiODI2ZDlhODQ3ZmNiYjdjNTIwZmE2ZThiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Y0ZGNhZGFhODFmZjQ5NjZiY2QzOTQxNmY3MWEyZjMxZWYxM2UyYTE3YzdlNTgwOTc5ZmJmZDUwZTcxMzE3ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTAwZmY1Y2QyMjJlNGFhZjAxYTBlZWVlY2NjMzJjODI0Zjg2NmZmNDAyMmMwYTEwMjJlODljMWEwNmFmZGU2NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTQ4OGZiM2NhZjRlZGI2OWRjYTQ0ZjUyZWNlYzRiMmVlZWZmNjRhMjJhZDg1MzE1ZWY5MmMyMTMzYzhjMDZkMiJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/prometheus/argocd-prometheusrules.yaml#L89-L91",
+          "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion-prometheusrules.yaml#L26-L28",
           "version": "repo-lines-v1:sha256:bbd66d700d4405c6a971818a15094da1b1f5d1d87d6e5b7e57d448f46943695d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RhZjVmZDkxZjQzYjMyNmE0NWM0ZmQwOGEyYmEyYmU2OTlhYjUzOTJjN2IwNWViZDczNGNmNjNlNWQxZDdlOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZhODFiNmMyMDQ2ZWFhMGI5OGQ2YTQ3MTVjNzliZjk1NjI5MDE5MDY4Nzc1YmJjMGM0N2EzNjliNWVmNzJhOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjFlY2MyNzZkMjM4MGZmOGFlOWZlMGNlNWZkOGE2NmQyMTRkZDNjZjc2ZTFkZDRhNzJiMGMyNGI2MzNiMmFhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTQ4OGZiM2NhZjRlZGI2OWRjYTQ0ZjUyZWNlYzRiMmVlZWZmNjRhMjJhZDg1MzE1ZWY5MmMyMTMzYzhjMDZkMiJ9"
         }
       ]
@@ -447,6 +447,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-01T01:14:04.841Z"
+    "at": "2027-01-02T05:42:44.513Z"
   }
 }

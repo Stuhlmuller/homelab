@@ -3,13 +3,15 @@ type: operation
 title: "Monitoring Resource Requests"
 description: "Prometheus and Grafana memory reservations, observed scheduling headroom, and the September memory-overcommit alert incident."
 tags: ["operations", "monitoring", "capacity"]
-verified:
-  - by: openwiki/0.7.0
-    at: 2026-12-26T23:39:53.955Z
 sources:
+  - id: openwiki-source-10e1a087a4804756f418a5ae
+    resource: repo://clusters/homelab/apps/grafana/values.yaml
   - id: openwiki-source-a50a1014fc5e62b8cf13da17
     resource: repo://clusters/homelab/apps/prometheus/memory-prometheusrules.yaml
-generated: { by: "codex", at: "2026-12-26T23:39:53.955Z" }
+generated: { by: "codex", at: "2027-01-02T05:42:44.513Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2027-01-02T05:42:44.513Z
 ---
 
 # Monitoring Resource Requests
@@ -184,7 +186,10 @@ values while retaining other app checks; shell/YAML/whitespace checks passed.
 
 ### PostgreSQL readiness alert
 
-Start with the alert's `namespace` and `pod` labels. Inspect the Pod's state,
+The alert compares desired replicas for StatefulSets with a `postgres`
+name segment against owned pods whose `postgres` container passed readiness
+in the last two minutes. Scaled-down or retired sets drop out of inventory.
+Start with the alert's `namespace` and `statefulset` labels. Inspect each pod's state,
 node placement, events, and PostgreSQL logs. In Prometheus, query
 `up{job="kubelet",metrics_path="/metrics/probes"}` and check the target for that
 node. If that scrape is down or absent, investigate the kubelet scrape path
@@ -207,11 +212,11 @@ to check the controller metrics Service, its endpoints, and the ServiceMonitor.
 ```sh
 kubectl -n argocd get svc argocd-application-controller-metrics
 kubectl -n argocd get endpointslice -l kubernetes.io/service-name=argocd-application-controller-metrics
-kubectl -n monitoring get servicemonitor argocd-application-controller
+kubectl -n argocd get servicemonitor argocd-application-controller
 ```
 
 If the target is absent, compare the Service labels and port with the
-[ServiceMonitor selector](../../clusters/homelab/apps/prometheus/argocd-servicemonitors.yaml).
+[ServiceMonitor selector](../../clusters/homelab/argocd/self-management/argocd-servicemonitors.yaml).
 If the target is down, inspect its scrape error and controller endpoints. If
 the target is up, check whether the controller's `/metrics` still exports
 `argocd_app_info` and whether Prometheus is dropping that metric. Verify that
@@ -219,7 +224,7 @@ the series returns before relying on the application health and sync alerts.
 
 ### Scrape target and hardware node alerts
 
-Grafana counts registered Prometheus scrape targets reporting `up=0`. A
+Grafana groups targets reporting `up=0` by namespace, service, job, pod and instance. A
 positive count must persist for ten minutes. The node readiness rule reports a
 positive value for each expected node whose observed `Ready=true` condition
 has value `0`, with a five-minute hold.

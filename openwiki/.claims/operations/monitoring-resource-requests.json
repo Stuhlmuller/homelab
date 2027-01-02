@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e0a3dde52ca393fb70762700ff7433225c86802016ee66f075848588798d3b4b",
+  "pageVersion": "sha256:c8b21ee40c6862c7a7b4ea5dca56a8e862d5d0e70f7ac1245aee4e18edfd7e24",
   "claims": [
     {
       "id": "claim_f6450d829a10493aaecf93813d8bdc0e",
@@ -11,10 +11,20 @@
           "version": "repo-lines-v1:sha256:fe7fefcf86e714007183975fd23a2ff9d0f6df1b4af50b01baf30a86a9a3f7a2:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWJmZDk1YzQyYmMxZWNmYzhkNTViMWE4MjNlYjEyOTMyY2YyNTViYzA4NmFkMWEyNzg0ZmZhNTYxZTY5Mzg2MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Y0ZGNhZGFhODFmZjQ5NjZiY2QzOTQxNmY3MWEyZjMxZWYxM2UyYTE3YzdlNTgwOTc5ZmJmZDUwZTcxMzE3ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzJjN2E2NzE1NzM5MzIwZDQzMDYwNDExMGFjMTM5MmFkNzIwYWFlZGM0MzBiOTZjY2I5YjYzMGJlNWVkMWJlYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmRkNzk4MzA3YmEyNWQyNmQzZDAzMzgyMzdiNmFjNjFkOGNjNGExZGIyZWYxODRhN2Y3NTYyNDJkYTliMjE4YyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_095a23ea03c143fc82bb4d3b3181df33",
+      "statement": "PostgreSQL readiness compares desired StatefulSet replicas with owned pods passing readiness within two minutes.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/grafana/values.yaml#L657-L671",
+          "version": "repo-lines-v1:sha256:dc4b97f775d7253978b94ea76da981de8627fb62cd17e653f506fdddf850a03d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxNjYzNzA4OGZkNjZmNjRhZmVlODQ3OTRjZTFiNzE0ZDY5YTI1YWFmYWUxMWRmMTEwMmU5ODA5YmM2M2IwMGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwNjI0MTkxNDhlNGRjZDRiNGZhMjcwMjQ2NTk5ZGJjYzAxYjQxYWQzOTZiNjE0ZWM3ZWI1MTVhMzliNmMwNGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ2Y2I5ZTRlY2EzZDU4MTI2MjkxOTU0NjFjODIxNGYzMDhiZTA2YjEyYTkxNDgxMWMwMDUzNTBhZDc0OWQwZTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmMjM4ZDhhYTk4MWMwNDEyYjJiNWFkOGMxZDdhODkxODQ0Y2Y1NDkzN2RhZWQxY2M4NzA3MDUzNGUwYmY2NjkifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T23:39:53.955Z"
+    "at": "2027-01-02T05:42:44.513Z"
   }
 }

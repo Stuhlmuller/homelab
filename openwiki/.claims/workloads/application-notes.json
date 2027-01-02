@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2bde07b650f51a3e83469f16cbe02837ca8dfe529a215d83b766c4e693e05495",
+  "pageVersion": "sha256:a00ed10acf4c54193cabc1ef4993b55720b37e3d59bc595c48933b226ad83ba7",
   "claims": [
     {
       "id": "claim_81d091bfd2d74d578b85cb519e8ce854",
@@ -119,10 +119,32 @@
           "version": "repo-lines-v1:sha256:d9433cbff13d4f1d0dea2f3e6fbe149abc1f95be74e511b2f5533e924d1642c1:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDgwNGE4YjRhMjkxMDk1OTgxNTk1OGIzZmZiMTk0ZjRkNzJhNThlMjBlMGRhZmQ0MTNjNjc2ODM0YzkzMzc4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODVkNGU1OWIyMmFjMzYzMmJjZjE1ZGJmOWNkOWVjZmQxZmUyMWVlZDkyOTYwYjIxNzQwNTk4NTNmM2Q4ZDUzYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzE5YWQ5ZjJkZDcwYWE1N2EwMjg1Mjg3OTllMTg2N2MzMTFlYWY5NDZiNGQ3OWZjOTFmZTQ0OGY5MTdhM2E5NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2NiZmY2NzUwMjE5ODZlMTkxMmQ4MWNlMGE2ZTkwMTc5Y2JhYzg1NDA3ZmYzYzY4YjVhMmQ3YTZkOGU1OTk1ZiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_c56a87855a014c2c82e07c5dacc5357c",
+      "statement": "Istio owns the ztunnel, Envoy and istiod PodMonitors.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/istio/istio-podmonitors.yaml#L1-L5",
+          "version": "repo-lines-v1:sha256:268c8f40c96ab9e9cc25f7a3e146d2494507fe942a9b321c56835e7a862bceee:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTE1ZmRjN2ZkYWIzOTkxNDU3ZTI0ZmM4ZDkwYzQyNWNjODRiZDE0Y2E4YTI5MTA4YjhhMWRlODQ5NjM4MDg1MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDFkNDEzYmIwOGE2NzE0ZDZiYWM4Y2U3OWIxMjk0MDNhOTA5ZDIzYzllMDllOGE2MmRhYzM2NjIxNzA2MjRmZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTBiMzNkM2QxNmVkNGVkNzFmZDEwYTc3ZGU0MDU1Y2NhYmYzZWMyYzQ5MmJhMjBjNWI4NDI1ZTVjMWE0YzdmMyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/istio/istio-podmonitors.yaml#L20-L24",
+          "version": "repo-lines-v1:sha256:620e8c89631e07288a49e475ba3819773eb27ca560409456c81fd8aadc1402c0:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTE1ZmRjN2ZkYWIzOTkxNDU3ZTI0ZmM4ZDkwYzQyNWNjODRiZDE0Y2E4YTI5MTA4YjhhMWRlODQ5NjM4MDg1MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDFkNDEzYmIwOGE2NzE0ZDZiYWM4Y2U3OWIxMjk0MDNhOTA5ZDIzYzllMDllOGE2MmRhYzM2NjIxNzA2MjRmZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjEzYWUzNGM4M2UxNmU5YzU4NDI0ZTdlOWQ5ZjI5ZGE2YzNmZWM4YzkwMTY1NjU4MjRmYzg2MTFiZmE1MjNkZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTBiMzNkM2QxNmVkNGVkNzFmZDEwYTc3ZGU0MDU1Y2NhYmYzZWMyYzQ5MmJhMjBjNWI4NDI1ZTVjMWE0YzdmMyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/istio/istio-podmonitors.yaml#L39-L43",
+          "version": "repo-lines-v1:sha256:16b274bfa0e4ba4fa17721c1f7c54847211cf2e43c4756f6af1289444fefe604:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTE1ZmRjN2ZkYWIzOTkxNDU3ZTI0ZmM4ZDkwYzQyNWNjODRiZDE0Y2E4YTI5MTA4YjhhMWRlODQ5NjM4MDg1MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDFkNDEzYmIwOGE2NzE0ZDZiYWM4Y2U3OWIxMjk0MDNhOTA5ZDIzYzllMDllOGE2MmRhYzM2NjIxNzA2MjRmZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTY3ODc0YzBmZWJkYjZiZDVjMTljMzQ5NWQxZTAzNzIxOGI4NWFiN2RlNGFlMmI4Y2Y0YzFjNjEzMjcyMzk3MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTBiMzNkM2QxNmVkNGVkNzFmZDEwYTc3ZGU0MDU1Y2NhYmYzZWMyYzQ5MmJhMjBjNWI4NDI1ZTVjMWE0YzdmMyJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/istio/kustomization.yaml#L3-L4",
+          "version": "repo-lines-v1:sha256:621e3ca9baeccc4a890992a0e6ff09ee57fbf05116562ba8bf6e1d596c89050b:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY2NDg5ZGJjOGUxYWM0MTBlODAwZTVmMTc0ZTU5M2IwOWFlYTNjOWM1OTA3ZjAxMzdkZjdjODIwYWU0NmFhYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRmNTAzMjA4MzFhODJkZDU1NTEzYmVjN2Y5NzM3YzFjMzBjNzg1MDhkZDg4ZjYxMTIzODkwNTA2ZGFhZjYyNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjVhNjkwZTFmMzA0YmE5MGEzYTI4NGQzOTk3ODYxOWJjZmRiMGQwYjAwNGUyY2EwYWRjN2E3YjRmOTcyMjgxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmEwZDAwZjc4ODg1MzRlYTUxNTY5NDEwMmQ5MzBhMmZhMTM5Yjg2ODczODYwZDA5YzQyMzNhOWFhNjUyMDg0ZSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-02T05:09:00.257Z"
+    "at": "2027-01-02T05:42:44.513Z"
   }
 }

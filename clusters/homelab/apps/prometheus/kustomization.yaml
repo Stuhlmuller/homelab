@@ -5,13 +5,11 @@ components:
 resources:
   - harbor-dhi-pull.yaml
   - local-tsdb-storage.yaml
-  - argocd-prometheusrules.yaml
   - job-prometheusrules.yaml
+  - telemetry-prometheusrules.yaml
   - harbor-scan-health-prometheusrules.yaml
   - memory-prometheusrules.yaml
   - talos-filesystem-prometheusrules.yaml
-  - argocd-servicemonitors.yaml
-  - istio-podmonitors.yaml
   - cilium-egress.yaml
   - externalsecret.yaml
   - operator-policy.yaml

@@ -12,12 +12,12 @@ sources:
     resource: repo://clusters/homelab/apps/agentbox-foundation/provisioner-reader.yaml
   - id: openwiki-source-60c2678a23538f32bd873cab
     resource: repo://clusters/homelab/apps/argocd-image-updater/agentbox-provisioner.yaml
+  - id: openwiki-source-1a419dae0f0224a33c1ca706
+    resource: repo://clusters/homelab/apps/argocd-image-updater/promotion-prometheusrules.yaml
   - id: openwiki-source-b365e20c986837a0fe855cc6
     resource: repo://clusters/homelab/apps/argocd-image-updater/promotion.py
   - id: openwiki-source-586287701f5fb195660044ae
     resource: repo://clusters/homelab/apps/bazarr/values.yaml
-  - id: openwiki-source-69334fc3baea9e13c7cdaf21
-    resource: repo://clusters/homelab/apps/prometheus/argocd-prometheusrules.yaml
   - id: openwiki-source-4e11a629721f65afcf8b2ee6
     resource: repo://clusters/homelab/apps/prowlarr/backup-cronjob.yaml
   - id: openwiki-source-19f143b9621f8f0455857166
@@ -57,7 +57,7 @@ sources:
 generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T01:14:04.841Z
+    at: 2027-01-02T05:42:44.513Z
 ---
 
 # Argo CD Image Updater

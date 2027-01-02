@@ -1,0 +1,68 @@
+# Extract the three Grafana queries as recording rules named after their UIDs with hyphens replaced by underscores.
+rule_files: [inventory.yaml, telemetry.yaml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'kube_statefulset_replicas{namespace="new",statefulset="shop-postgres"}'
+        values: '1 1 1 1 2 0 stale'
+      - series: 'kube_pod_owner{namespace="new",pod="shop-postgres-0",owner_kind="StatefulSet",owner_is_controller="true",owner_name="shop-postgres"}'
+        values: '1x6'
+      - series: 'prober_probe_total{namespace="new",pod="shop-postgres-0",container="postgres",probe_type="Readiness",result="successful"}'
+        values: '_ 1 1 2 3 4 5'
+      - series: 'kubelet_volume_stats_capacity_bytes{namespace="new",persistentvolumeclaim="data"}'
+        values: '100 100 stale'
+      - series: 'kubelet_volume_stats_available_bytes{namespace="new",persistentvolumeclaim="data"}'
+        values: '10 10 stale'
+      - series: 'kube_pod_spec_volumes_persistentvolumeclaims_info{namespace="new",pod="shop",persistentvolumeclaim="data"}'
+        values: '1x18 stale'
+      - series: 'kube_pod_status_phase{namespace="new",pod="shop",phase="Running"}'
+        values: '1x20'
+      - series: 'up{namespace="new",service="shop",instance="one"}'
+        values: '0 1'
+    promql_expr_test:
+      - expr: homelab_postgres_unavailable
+        eval_time: 0m
+        exp_samples:
+          - labels: 'homelab_postgres_unavailable{namespace="new",statefulset="shop-postgres"}'
+            value: 1
+      - expr: homelab_postgres_unavailable
+        eval_time: 2m
+        exp_samples:
+          - labels: 'homelab_postgres_unavailable{namespace="new",statefulset="shop-postgres"}'
+            value: 1
+      - expr: homelab_postgres_unavailable
+        eval_time: 3m
+        exp_samples: []
+      - expr: homelab_postgres_unavailable
+        eval_time: 4m
+        exp_samples:
+          - labels: 'homelab_postgres_unavailable{namespace="new",statefulset="shop-postgres"}'
+            value: 2
+      - expr: homelab_postgres_unavailable
+        eval_time: 5m
+        exp_samples: []
+      - expr: homelab_postgres_unavailable
+        eval_time: 6m
+        exp_samples: []
+      - expr: homelab_pvc_space_low
+        eval_time: 1m
+        exp_samples:
+          - labels: 'homelab_pvc_space_low{namespace="new",persistentvolumeclaim="data"}'
+            value: 90
+      - expr: 'ALERTS{alertname="MountedPVCMetricsMissing",alertstate="firing"}'
+        eval_time: 17m
+        exp_samples:
+          - labels: 'ALERTS{alertname="MountedPVCMetricsMissing",alertstate="firing",namespace="new",persistentvolumeclaim="data",severity="critical"}'
+            value: 1
+      - expr: 'ALERTS{alertname="MountedPVCMetricsMissing"}'
+        eval_time: 19m
+        exp_samples: []
+      - expr: homelab_target_down
+        eval_time: 0m
+        exp_samples:
+          - labels: 'homelab_target_down{namespace="new",service="shop",instance="one"}'
+            value: 1
+      - expr: homelab_target_down
+        eval_time: 1m
+        exp_samples: []
