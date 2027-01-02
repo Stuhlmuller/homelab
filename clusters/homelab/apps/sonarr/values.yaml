@@ -257,7 +257,7 @@ controllers:
             cpu: 50m
             memory: 192Mi
           limits:
-            cpu: 250m
+            cpu: 500m
             memory: 512Mi
 service:
   app:
