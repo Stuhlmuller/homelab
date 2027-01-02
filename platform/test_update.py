@@ -16,7 +16,9 @@ class Tests(unittest.TestCase):
     def test_guard(self):
         with patch.object(u, "datetime") as clock, patch.object(u, "run", return_value="main refs/heads/main"):
             now = clock.now.return_value
-            now.weekday.return_value = 6
+            now.weekday.return_value = 2
+            now.hour = 7
+            u.guard("main")
             now.hour = 8
             u.guard("main")
             with self.assertRaisesRegex(ValueError, "main advanced"):
@@ -31,6 +33,16 @@ class Tests(unittest.TestCase):
         with patch.object(u, "talos"), patch.object(u, "run", side_effect=["ok", u.json.dumps(alerts)]):
             with self.assertRaisesRegex(ValueError, "critical alert"):
                 u.healthy()
+
+    def test_harbor_remediation(self):
+        labels = {"alertname": "HarborRunningImageCriticalFindings", "severity": "critical", "app": "harbor"}
+        alerts = {"status": "success", "data": {"alerts": [{"state": "firing", "labels": labels}]}}
+        scans = {"status": "success", "data": {"result": [
+            {"metric": {"digest": "one", "namespace": "media"}}]}}
+        with patch.object(u, "run", side_effect=[u.json.dumps(r) for r in (alerts, scans, alerts, scans)]):
+            self.assertEqual(u.check_alerts(None), {("media", "one")})
+            with self.assertRaisesRegex(ValueError, "new critical"):
+                u.check_alerts(set())
 
     def test_health_check_never_applies(self):
         with patch.object(u.sys, "argv", ["update.py", "--check"]), patch.object(
@@ -105,17 +117,19 @@ class Tests(unittest.TestCase):
         def talos(node, action, *args, **kwargs):
             if action == "image":
                 return f"{ref} {digest}"
+            if action == "upgrade-k8s":
+                self.assertEqual(args[:4], ("--from", "1.34.11", "--to", "1.34.12"))
             actions.append((node, action, "--dry-run" in args))
             if fail == "preview" and "--dry-run" in args:
                 raise subprocess.CalledProcessError(1, "upgrade-k8s")
             return ""
 
-        def wait(expected, api, reboot=None):
+        def wait(expected, api, baseline, reboot=None):
             if fail == "recovery":
                 raise TimeoutError()
             self.nodes.update({n: (v, n) for n, v in expected.items()})
 
-        with patch.multiple(u, guard=lambda _: None, healthy=lambda: None,
+        with patch.multiple(u, guard=lambda _: None, healthy=lambda baseline=None: set(),
                             observe=lambda: (self.nodes, self.api), installer=lambda _: ref,
                             run=run, talos=talos, wait_ready=wait), patch.dict(
                                 u.os.environ, TALOSCONFIG="/private"):
