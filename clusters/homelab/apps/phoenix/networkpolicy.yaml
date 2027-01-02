@@ -1,0 +1,123 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: phoenix
+  namespace: phoenix
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: phoenix
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: phoenix
+  namespace: phoenix
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: phoenix
+      io.cilium.k8s.policy.serviceaccount: phoenix
+  enableDefaultDeny: {ingress: true, egress: true}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: phoenix
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: phoenix
+            io.cilium.k8s.policy.serviceaccount: envoy-phoenix-phoenix-1ede91a7
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+    - fromCIDR: [169.254.7.127/32]
+      toPorts:
+        - ports:
+            - {port: "6006", protocol: TCP}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            gateway.envoyproxy.io/owning-gateway-name: pocket-id
+            io.cilium.k8s.policy.serviceaccount: envoy-pocket-id-pocket-id-5d82c5fb
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+            io.cilium.k8s.policy.serviceaccount: coredns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: UDP}
+            - {port: "53", protocol: TCP}
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: phoenix
+  namespace: phoenix
+spec:
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: phoenix
+  namespace: phoenix
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: phoenix
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/envoy-gateway-system/sa/envoy-phoenix-phoenix-1ede91a7]
+      to:
+        - operation:
+            ports: ["6006"]
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: phoenix-envoy-controller
+  namespace: envoy-gateway-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: gateway-helm
+      app.kubernetes.io/instance: envoy-gateway
+      control-plane: envoy-gateway
+      io.cilium.k8s.policy.serviceaccount: envoy-gateway
+  enableDefaultDeny: {ingress: false, egress: false}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            gateway.envoyproxy.io/owning-gateway-name: phoenix
+            gateway.envoyproxy.io/owning-gateway-namespace: phoenix
+            io.cilium.k8s.policy.serviceaccount: envoy-phoenix-phoenix-1ede91a7
+      toPorts:
+        - ports: [{port: "15008", protocol: TCP}]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: phoenix-envoy-controller
+  namespace: envoy-gateway-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gateway-helm
+      app.kubernetes.io/instance: envoy-gateway
+      control-plane: envoy-gateway
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/envoy-gateway-system/sa/envoy-phoenix-phoenix-1ede91a7]
+      to:
+        - operation:
+            ports: ["18000"]

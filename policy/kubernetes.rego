@@ -392,6 +392,7 @@ tailnet_gateways := {
 	"matrix": {"namespace": "matrix", "hostname": "matrix.stinkyboi.com"},
 	"element": {"namespace": "element", "hostname": "element.stinkyboi.com"},
 	"rackula": {"namespace": "rackula", "hostname": "rackula.stinkyboi.com"},
+	"phoenix": {"namespace": "phoenix", "hostname": "phoenix.stinkyboi.com"},
 	"opengym": {"namespace": "opengym", "hostname": "gym.stinkyboi.com"},
 }
 
@@ -510,7 +511,7 @@ tailnet_envoy_pod(name) := object.union(portable_tailnet_pod(name), {"affinity":
 } else := portable_tailnet_pod(name)
 
 portable_tailnet_pod(name) := pod if {
-	name in {"adguard-admin", "adventurelog", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "litellm", "maintainerr", "n8n", "openwiki", "openclaw", "matrix", "element", "opengym", "rackula", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "syncstorage", "uptime-kuma"}
+	name in {"adguard-admin", "adventurelog", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "litellm", "maintainerr", "n8n", "openwiki", "openclaw", "matrix", "element", "opengym", "rackula", "phoenix", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "syncstorage", "uptime-kuma"}
 	pod := {
 		"labels": {
 			"istio.io/dataplane-mode": "ambient",
@@ -546,6 +547,7 @@ external_secret_allowed_prefixes := {
 	"matrix": set(),
 	"element": set(),
 	"rackula": set(),
+	"phoenix": set(),
 	"opengym": set(),
 	"crossplane-system": {"harbor-proxy-ghcr-pull"},
 	"home-assistant": {"harbor-proxy-ghcr-pull"},
@@ -597,6 +599,9 @@ deny contains msg if {
 		},
 		"rackula": {
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
+		},
+		"phoenix": {
+			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 		},
 		"opengym": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1a5f3f7959fa93e3996baca6dd5a0e6d052893c2bd3eea59b14d5a0ca689b610",
+  "pageVersion": "sha256:cd55dbf30015c2ad03de0467baad48995eeb6c95e0907b1a537cb2b313393157",
   "claims": [
     {
       "id": "claim_1bb0059e50364c2aa2e502983cadaca8",
@@ -64,7 +64,7 @@
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/homepage/access.json",
-          "version": "repo-file-v1:sha256:2aab6d7672386efacfd0966b4e8f38eb262f2fbdf7621326fd6ba32b6c1ba872"
+          "version": "repo-file-v1:sha256:3ec4772feb48e3a2ea74864601632c5f471bb7c36cfabfd437c048d7f92845ff"
         },
         {
           "resource": "repo://clusters/homelab/apps/openwiki/kustomization.yaml",
@@ -72,17 +72,17 @@
         },
         {
           "resource": "repo://clusters/homelab/platform/tailnet-dns/values.yaml",
-          "version": "repo-file-v1:sha256:d3cffa27a92d266c5244d2744ceb208aa1b7c5475044bc89145ba6156e3a17c9"
+          "version": "repo-file-v1:sha256:e789b6411bce3b116455f3a835653e7586abd4d70d727940a728e7f570da9f0a"
         },
         {
           "resource": "repo://scripts/pocket-id-clients.py",
-          "version": "repo-file-v1:sha256:da94c7d5027207fb1ccf09d82600e27721aa2e8626bdec94ae9b49e982c5f8f1"
+          "version": "repo-file-v1:sha256:b44b010552faf3c2ff7f0feacb0365893b19ee5fd45a25088ff6a7b766551442"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-02T01:23:11.669Z"
+    "at": "2027-01-02T04:20:58.378Z"
   }
 }

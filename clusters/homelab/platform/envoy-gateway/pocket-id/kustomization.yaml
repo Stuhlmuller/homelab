@@ -93,6 +93,10 @@ patches:
                 io.cilium.k8s.policy.serviceaccount: rackula
                 app.kubernetes.io/name: rackula
             - matchLabels:
+                k8s:io.kubernetes.pod.namespace: phoenix
+                io.cilium.k8s.policy.serviceaccount: phoenix
+                app.kubernetes.io/name: phoenix
+            - matchLabels:
                 k8s:io.kubernetes.pod.namespace: immich
                 io.cilium.k8s.policy.serviceaccount: immich
                 app.kubernetes.io/name: immich
@@ -131,6 +135,7 @@ patches:
                   - cluster.local/ns/opengym/sa/opengym
                   - cluster.local/ns/matrix/sa/matrix
                   - cluster.local/ns/rackula/sa/rackula
+                  - cluster.local/ns/phoenix/sa/phoenix
                   - cluster.local/ns/immich/sa/immich
                   - cluster.local/ns/affine/sa/affine
           to:

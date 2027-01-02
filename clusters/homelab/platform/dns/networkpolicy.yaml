@@ -144,6 +144,11 @@ spec:
             k8s:gateway.envoyproxy.io/owning-gateway-namespace: rackula
             io.cilium.k8s.policy.serviceaccount: envoy-rackula-rackula-ce27667a
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            k8s:gateway.envoyproxy.io/owning-gateway-name: phoenix
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: phoenix
+            io.cilium.k8s.policy.serviceaccount: envoy-phoenix-phoenix-1ede91a7
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: external-secrets
             io.cilium.k8s.policy.serviceaccount: external-secrets
         - matchLabels:
@@ -257,6 +262,10 @@ spec:
             k8s:io.kubernetes.pod.namespace: rackula
             io.cilium.k8s.policy.serviceaccount: rackula
             app.kubernetes.io/name: rackula
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: phoenix
+            io.cilium.k8s.policy.serviceaccount: phoenix
+            app.kubernetes.io/name: phoenix
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: public-tunnel
             io.cilium.k8s.policy.serviceaccount: cloudflared

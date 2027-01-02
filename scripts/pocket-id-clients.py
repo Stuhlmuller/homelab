@@ -23,6 +23,7 @@ NATIVE_CLIENTS = {
     "shelfmark": ["https://shelfmark.stinkyboi.com/api/auth/oidc/callback"],
     "harbor": ["https://harbor.stinkyboi.com/c/oidc/callback"],
     "matrix": ["https://matrix.stinkyboi.com/_synapse/client/oidc/callback"],
+    "phoenix": ["https://phoenix.stinkyboi.com/oauth2/pocketid/tokens"],
     "rackula": ["https://rackula.stinkyboi.com/auth/callback"],
     "opengym": ["https://gym.stinkyboi.com/api/oidc/callback"],
     "home-assistant": ["https://home.stinkyboi.com/auth/oidc/callback"],

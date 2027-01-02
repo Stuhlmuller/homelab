@@ -20,10 +20,12 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/assistant/config.json
   - id: openwiki-source-c57b21a36000ab1c2d16e210
     resource: repo://clusters/homelab/apps/openclaw/assistant/install_sections.py
-generated: { by: "codex", at: "2027-01-02T01:23:11.669Z" }
+  - id: openwiki-source-ab97b4b1f42c6983d44c53f0
+    resource: repo://clusters/homelab/apps/phoenix/workload.yaml
+generated: { by: "codex", at: "2027-01-02T04:20:58.378Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-02T01:23:11.669Z
+    at: 2027-01-02T04:23:32.282Z
 ---
 
 # AI observability
@@ -43,6 +45,32 @@ native database.
 
 The gateway rejects request-supplied callback, tracing and credential overrides
 before LiteLLM parses them. See the [gateway contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md).
+
+## Phoenix for Codex
+
+[Phoenix](https://phoenix.stinkyboi.com) is private. Register the native
+client with `scripts/pocket-id-clients.py --app phoenix` during the
+[Pocket ID registration window](../runbooks/pocket-id.md#client-registration).
+Only infrastructure admins should sign in. Password login is disabled.
+Use a dedicated Phoenix API key for OTLP HTTPS at `/v1/traces`. Keep
+credentials on the client. Leave prompt, response and tool content off.
+Verify a new desktop turn in Phoenix separately from testing ingestion.
+
+The [single writer](../../clusters/homelab/apps/phoenix/workload.yaml)
+uses SQLite on [Acer](../../clusters/homelab/apps/phoenix/storage.yaml).
+Default trace retention is 30 days. The declared 5 GiB is not a quota.
+Before a new installation, prepare the empty XFS directory
+`/var/lib/kubelet/phoenix` on Acer and confirm UID 65532 can write via
+the mounted claim. Never initialize an existing database.
+
+For a manual backup, use SQLite's online backup API on the mounted
+`/data/phoenix.db`, verify `PRAGMA integrity_check` returns `ok`, and
+copy the snapshot to encrypted off-node storage. Preserve session and
+OIDC secrets separately. To restore, suspend reconciliation, stop the
+writer and preserve the current data directory, including WAL files.
+Restore the verified snapshot into an empty directory with the same
+ownership. Resume reconciliation and check readiness, login and a known
+trace. There is no scheduled backup.
 
 ## Bedrock chat
 

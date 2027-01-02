@@ -1,0 +1,113 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: phoenix
+  namespace: phoenix
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: phoenix
+  namespace: phoenix
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: phoenix}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: phoenix
+        istio.io/dataplane-mode: ambient
+    spec:
+      serviceAccountName: phoenix
+      automountServiceAccountToken: false
+      imagePullSecrets: [{name: harbor-proxy-dockerhub-pull}]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: phoenix
+          image: harbor.stinkyboi.com/proxy-dockerhub/arizephoenix/phoenix:latest@sha256:f6dd7d4583448f26dd253f7a8612b1fe463149998940895620c91ed4b218d9a5
+          imagePullPolicy: Always
+          ports: [{name: http, containerPort: 6006}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 150m, memory: 1Gi}
+            limits: {cpu: "1", memory: 2Gi}
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: PHOENIX_WORKING_DIR, value: /data}
+            - {name: PHOENIX_SQL_DATABASE_URL, value: "sqlite:////data/phoenix.db"}
+            - {name: PHOENIX_DEFAULT_RETENTION_POLICY_DAYS, value: "30"}
+            - {name: PHOENIX_TELEMETRY_ENABLED, value: "false"}
+            - {name: PHOENIX_ROOT_URL, value: "https://phoenix.stinkyboi.com"}
+            - {name: PHOENIX_ENABLE_AUTH, value: "true"}
+            - {name: PHOENIX_DISABLE_BASIC_AUTH, value: "true"}
+            - {name: PHOENIX_ENABLE_OAUTH2_AUTHORIZATION_SERVER, value: "false"}
+            - {name: PHOENIX_OAUTH2_POCKETID_DISPLAY_NAME, value: "Pocket ID"}
+            - {name: PHOENIX_OAUTH2_POCKETID_CLIENT_ID, value: homelab-phoenix}
+            - {name: PHOENIX_OAUTH2_POCKETID_OIDC_CONFIG_URL, value: "https://id.stinkyboi.com/.well-known/openid-configuration"}
+            - {name: PHOENIX_OAUTH2_POCKETID_USE_PKCE, value: "true"}
+            - {name: PHOENIX_OAUTH2_POCKETID_ROLE_ATTRIBUTE_PATH, value: "groups[?@ == 'infrastructure-admins'] | [0]"}
+            - {name: PHOENIX_OAUTH2_POCKETID_ROLE_MAPPING, value: "infrastructure-admins:ADMIN"}
+            - {name: PHOENIX_OAUTH2_POCKETID_ROLE_ATTRIBUTE_STRICT, value: "true"}
+          command: [python, -c]
+          args:
+            - |
+              import os
+              from pathlib import Path
+              for name in ("PHOENIX_SECRET", "PHOENIX_OAUTH2_POCKETID_CLIENT_SECRET"):
+                  value = (Path("/run/phoenix") / name).read_text().strip()
+                  if not value:
+                      raise SystemExit(f"Missing {name}")
+                  os.environ[name] = value
+              os.execvp("python", ["python", "-m", "phoenix.server.main", "serve"])
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            failureThreshold: 60
+            periodSeconds: 5
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 30
+            timeoutSeconds: 5
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+            - {name: credentials, mountPath: /run/phoenix, readOnly: true}
+      volumes:
+        - name: credentials
+          projected:
+            defaultMode: 0440
+            sources:
+              - secret:
+                  name: phoenix-session
+                  items: [{key: password, path: PHOENIX_SECRET}]
+              - secret:
+                  name: phoenix-oidc
+                  items: [{key: password, path: PHOENIX_OAUTH2_POCKETID_CLIENT_SECRET}]
+        - name: data
+          persistentVolumeClaim: {claimName: phoenix-local}
+        - name: tmp
+          emptyDir: {sizeLimit: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: phoenix
+  namespace: phoenix
+spec:
+  selector: {app.kubernetes.io/name: phoenix}
+  ports:
+    - {name: http, port: 6006, targetPort: http}
