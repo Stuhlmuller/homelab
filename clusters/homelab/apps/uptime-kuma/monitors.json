@@ -2922,8 +2922,8 @@
     "meaning": "Authenticated daemon RPC and VPN health both succeed.",
     "limitations": "Fresh exporter signal; does not prove torrent peers or download throughput.",
     "sourceSignals": [
-      {"metric":"deluge_daemon_rpc_healthy","labels":{"namespace":"media","service":"deluge"},"periodSeconds":45,"maxAgeSeconds":90,"cadenceSource":"clusters/homelab/apps/prometheus/deluge-servicemonitor.yaml"},
-      {"metric":"deluge_vpn_healthy","labels":{"namespace":"media","service":"deluge"},"periodSeconds":45,"maxAgeSeconds":90,"cadenceSource":"clusters/homelab/apps/prometheus/deluge-servicemonitor.yaml"}
+      {"metric":"deluge_daemon_rpc_healthy","labels":{"namespace":"media","service":"deluge"},"periodSeconds":45,"maxAgeSeconds":90,"cadenceSource":"clusters/homelab/apps/deluge/deluge-servicemonitor.yaml"},
+      {"metric":"deluge_vpn_healthy","labels":{"namespace":"media","service":"deluge"},"periodSeconds":45,"maxAgeSeconds":90,"cadenceSource":"clusters/homelab/apps/deluge/deluge-servicemonitor.yaml"}
     ]
   },
     {

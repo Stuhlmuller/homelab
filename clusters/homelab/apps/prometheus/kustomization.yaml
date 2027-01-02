@@ -11,9 +11,6 @@ resources:
   - memory-prometheusrules.yaml
   - talos-filesystem-prometheusrules.yaml
   - argocd-servicemonitors.yaml
-  - deluge-servicemonitor.yaml
-  - deluge-vpn-prometheusrules.yaml
-  - deluge-vpn-servicemonitor.yaml
   - istio-podmonitors.yaml
   - cilium-egress.yaml
   - externalsecret.yaml
