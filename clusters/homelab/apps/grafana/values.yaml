@@ -101,7 +101,7 @@ grafana.ini:
     skip_org_role_sync: false
     use_pkce: true
 podAnnotations:
-  homelab.rst.io/alerting-provisioning-version: "26"
+  homelab.rst.io/alerting-provisioning-version: "27"
 plugins:
   - elasticsearch@12.10.0@http://nora.nora.svc.cluster.local:4000/raw/grafana/elasticsearch-12.10.0.zip
   - grafana-advisor-app@1.1.4@http://nora.nora.svc.cluster.local:4000/raw/grafana/grafana-advisor-app-1.1.4.zip
@@ -315,6 +315,10 @@ alerting:
   rules.yaml:
     apiVersion: 1
     deleteRules:
+      - orgId: 1
+        uid: langfuse-backup-failed
+      - orgId: 1
+        uid: langfuse-backup-stale
       - orgId: 1
         uid: homelab-deluge-unavailable
       - orgId: 1
