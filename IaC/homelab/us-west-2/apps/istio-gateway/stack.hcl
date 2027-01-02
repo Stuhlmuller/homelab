@@ -8,7 +8,7 @@ inputs = {
   image_update = {
     images = [{
       alias        = "gateway"
-      image_name   = "harbor.stinkyboi.com/mirror/docker.io/istio/proxyv2:1.27.3-distroless"
+      image_name   = "harbor.stinkyboi.com/mirror/docker.io/istio/proxyv2:stable-semver-1.27.3-distroless"
       source_paths = ["clusters/homelab/apps/istio/gateway.yaml"]
       helm         = { spec = "podAnnotations.sidecar\\.istio\\.io/proxyImage" }
     }]

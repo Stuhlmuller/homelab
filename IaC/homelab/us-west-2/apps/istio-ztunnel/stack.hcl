@@ -8,7 +8,7 @@ inputs = {
   image_update = {
     images = [{
       alias        = "ztunnel"
-      image_name   = "docker.io/istio/ztunnel:1.27.3-distroless"
+      image_name   = "docker.io/istio/ztunnel:stable-semver-1.27.3-distroless"
       source_paths = ["clusters/homelab/apps/istio/ztunnel.yaml"]
       helm         = { spec = "image" }
     }]

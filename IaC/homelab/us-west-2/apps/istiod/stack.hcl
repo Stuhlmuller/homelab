@@ -8,7 +8,7 @@ inputs = {
   image_update = {
     images = [{
       alias        = "istiod"
-      image_name   = "harbor.stinkyboi.com/mirror/docker.io/istio/pilot:1.27.3-distroless"
+      image_name   = "harbor.stinkyboi.com/mirror/docker.io/istio/pilot:stable-semver-1.27.3-distroless"
       source_paths = ["clusters/homelab/apps/istio/istiod.yaml"]
       helm         = { spec = "pilot.image" }
     }]

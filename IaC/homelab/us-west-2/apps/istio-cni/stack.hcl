@@ -8,7 +8,7 @@ inputs = {
   image_update = {
     images = [{
       alias        = "cni"
-      image_name   = "docker.io/istio/install-cni:1.27.3-distroless"
+      image_name   = "docker.io/istio/install-cni:stable-semver-1.27.3-distroless"
       source_paths = ["clusters/homelab/apps/istio/cni.yaml"]
       helm         = { spec = "image" }
     }]

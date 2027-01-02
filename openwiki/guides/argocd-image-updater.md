@@ -54,10 +54,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/uptime-kuma/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
+generated: { by: "codex", at: "2027-01-02T06:11:34.140Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-02T05:42:44.513Z
+    at: 2027-01-02T06:11:34.140Z
 ---
 
 # Argo CD Image Updater
@@ -893,7 +893,7 @@ the selector alone in a workload.
 
 [Native semver and digest strategies](https://argocd-image-updater.readthedocs.io/en/stable/basics/update-strategies/)
 are mutually exclusive. The adapter orders only canonical numeric triples
-matching the selected prefix, excluding previews, builds and variants.
+matching the selected prefix, excluding previews, builds and unrelated variants.
 It verifies the highest release manifest and any numeric installed pin
 through Harbor. A missing installed tag must still resolve directly to
 the installed digest. A partial list, lower maximum, unknown override
@@ -901,12 +901,22 @@ digest or missing live image blocks promotion. An exact Kustomize target
 with explicit force update may have an empty image summary at zero
 replicas. Verify its template pin against the selector floor before activation.
 
+For [network bootstrap images](harbor-image-mirroring.md#multus-and-istio-traffic-bootstrap-images),
+the adapter compares only thick Multus and distroless Istio releases in the
+Harbor mirror. The newest mirrored release must complete the full wait.
+Keep the Istio Helm chart revisions aligned with the selected version.
+Check the exact selector and digest against the named bootstrap variables
+in `harbor-system-images` before rolling out Multus, CNI or ztunnel.
+Preserve the running pins during a reviewed transition so replacement Pods
+can still start. A new upstream release needs mirror publication before
+Image Updater can discover it.
+
 SyncStorage tracks stable server and Restic releases independently. Between
 backups, Argo CD can list the server without listing Restic. The promotion
 service reads the scheduled CronJob and requires a single regular container
 named `backup` with the expected Restic repository before promoting Restic.
 
-Use an exact Application name, a Helm repository and tag mapping or an
+Use an exact Application name, a Helm full image or repository and tag mapping, or an
 exact Kustomize image name. The seven-day wait applies to each newly
 selected release. History retains the release as a third field so live
 and pending override digests remain identifiable. After history loss,
