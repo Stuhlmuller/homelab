@@ -3,15 +3,17 @@ type: runbook
 title: "Operator-owned infrastructure"
 description: "Operator-owned infrastructure for the homelab."
 tags: [homelab, guides]
-generated: { by: "codex", at: "2026-12-26T07:52:08.601Z" }
+generated: { by: "codex", at: "2027-01-02T07:48:04.280Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T17:28:16.235Z
+    at: 2027-01-02T07:48:04.280Z
 sources:
   - id: openwiki-source-001f802d0fb7e135696b08da
     resource: repo://IaC/homelab/us-west-2/operator/terragrunt.stack.hcl
   - id: openwiki-source-da1c62ec7717f978964e0a11
     resource: repo://IaC/terragrunt-catalog/modules/aws-github-actions-role-policy/main.tf
+  - id: openwiki-source-a8c5002b151643dbdeffb174
+    resource: repo://IaC/terragrunt-catalog/modules/openclaw-gcp/main.tf
 ---
 
 # Operator-owned infrastructure
@@ -25,6 +27,23 @@ Run an operator unit only with a reviewed administrator session, after its
 format, validation, and plan checks pass. This separation prevents a compromised
 workflow from widening the permissions of its own AWS role while keeping the
 bootstrap policy reproducible and reviewable.
+
+## OpenClaw Gmail
+
+Generate the operator stack and plan only
+`IaC/homelab/us-west-2/operator/openclaw-gcp` with local Google Application
+Default Credentials and the usual AWS backend access. Review the saved plan
+before applying from current `main`. Expect one protected OpenClaw project
+in the Workspace organization and the Gmail API. Leave billing unlinked.
+Verify the project parent and enabled service, then check for an empty plan.
+
+In Google Auth Platform, configure an internal audience and a dedicated desktop
+client. Keep operator credentials separate from mailbox authorization. Import
+the client through stdin with `gog --client gmail auth credentials set -`
+inside the app container. Limit consent to identity and `gmail.modify`.
+The bundled CLI's default Gmail request includes extra settings scopes.
+Verify the authorized account and list labels privately without sending mail.
+Revoke the Google grant before retiring the client.
 
 ## LiteLLM Bedrock
 

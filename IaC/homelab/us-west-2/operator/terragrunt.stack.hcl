@@ -93,3 +93,9 @@ unit "operator_harbor_core_registry" {
   path                    = "harbor-core-registry"
   no_dot_terragrunt_stack = true
 }
+
+unit "operator_openclaw_gcp" {
+  source                  = "${dirname(find_in_parent_folders("root.hcl"))}/terragrunt-catalog/units/operator/openclaw-gcp"
+  path                    = "openclaw-gcp"
+  no_dot_terragrunt_stack = true
+}

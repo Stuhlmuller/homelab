@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bb023160966e8ec391984ae0041877e74b52990fc5dd93a6b99432b592bc7cb8",
+  "pageVersion": "sha256:888410c08995a2ea9895f38232b55146933599e1e69c8fb4ad132aa26d934dbd",
   "claims": [
     {
       "id": "claim_e2172f4d7f6f4e8ab4668d1cffe2ea41",
@@ -28,13 +28,27 @@
       "evidence": [
         {
           "resource": "repo://IaC/homelab/us-west-2/operator/terragrunt.stack.hcl",
-          "version": "repo-file-v1:sha256:270802d6a94090eb89acd66efd26980ad3c6cc0052b6748a57a9c8d545f703e2"
+          "version": "repo-file-v1:sha256:9f52f2c365a728babb99f186840ca97786a324fa78c2625988e5267c4524d77b"
+        }
+      ]
+    },
+    {
+      "id": "claim_65b7d453f5b34f1289644c5bd2a37db5",
+      "statement": "The OpenClaw Google operator unit manages a protected organization project and enables the Gmail API.",
+      "evidence": [
+        {
+          "resource": "repo://IaC/homelab/us-west-2/operator/terragrunt.stack.hcl#L97-L101",
+          "version": "repo-lines-v1:sha256:be75290a35c49c7460eb2b63966efba5377ad19e5083485cc74247d63abd7879:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjJhNDU4YmJkNjUwMTE2NTJkNGFlYzRlMDRkODA1YWViOTM4NTM3MWQ3YTk0ZWVkY2I3NDFkMTIyNjJhN2M3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2RhYzUzYzc3OTIwOWM1NzI5NmUyMjk3OTY2NzZlYzllYTQwNDdmNTM0ZjhmYzNjYTBjOGU5ZTFkMzNjNmUyNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://IaC/terragrunt-catalog/modules/openclaw-gcp/main.tf#L1-L16",
+          "version": "repo-lines-v1:sha256:eafd8b8a96b34225fb4986988073b2d66b5fd8cff87e1f10a8dc28fa4c3540c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlMWFjNjk5OGNlZmU4NjI5YTViOWVkNmVhOTBlMmRjNzVhZWNmNGUxZWU4MWVlNzZiZTI2MmQ5N2I5MDRiMDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-26T17:28:16.235Z"
+    "at": "2027-01-02T07:48:04.280Z"
   }
 }
