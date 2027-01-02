@@ -66,9 +66,19 @@ hubble:
       config:
         content:
           - name: drop
-            includeFilters: &egressDrops
-              - traffic_direction: [EGRESS]
+            includeFilters:
+              - &egressDrop
+                traffic_direction: [EGRESS]
                 verdict: [DROPPED]
+              # Keep a same-scrape total for all outbound L3 drops, even
+              # when Hubble infers ingress from an unrecognized source IP.
+              - verdict: [DROPPED]
+                drop_reason_desc: [UNSUPPORTED_L3_PROTOCOL]
+                experimental:
+                  cel_expression:
+                    - >-
+                      _flow.file.name == "bpf_lxc.c" ||
+                      (_flow.file.name == "bpf_host.c" && _flow.file.line == uint(1661))
             contextOptions:
               - &source
                 name: sourceContext
@@ -138,7 +148,7 @@ hubble:
                 values: [source_ip]
           # Only the world metric exposes destination ports for policy drops.
           - name: flows-to-world
-            includeFilters: *egressDrops
+            includeFilters: [*egressDrop]
             contextOptions:
               - *source
               - *destination

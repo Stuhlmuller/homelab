@@ -94,7 +94,12 @@ tests:
       - series: 'up{job="hubble-egress",node="worker"}'
         values: '1x16'
       - series: 'cilium_drop_count_total{job="cilium-egress",direction="EGRESS",node="worker",reason="Unsupported L3 protocol"}'
-        values: '100x10 103x2 104x3'
+        # The independent Cilium scrape is one event ahead of Hubble.
+        values: '100x10 104x5'
+      - series: 'hubble_drop_total{job="hubble-egress",node="worker",traffic_direction="egress",reason="UNSUPPORTED_L3_PROTOCOL",protocol="ICMPv6",source="fe80::1"}'
+        values: '_x11 2x2 3x3'
+      - series: 'hubble_drop_total{job="hubble-egress",node="worker",traffic_direction="egress",reason="UNSUPPORTED_L3_PROTOCOL",protocol="UDP",source="fe80::2"}'
+        values: '_x11 1x5'
       - series: 'hubble_flows_processed_total{job="hubble-egress",node="worker",type="Drop",protocol="ICMPv6",verdict="DROPPED",source_ip="fe80::1"}'
         values: '_x11 2x5'
       - series: 'hubble_flows_processed_total{job="hubble-egress",node="worker",type="Drop",protocol="UDP",verdict="DROPPED",source_ip="fe80::2"}'

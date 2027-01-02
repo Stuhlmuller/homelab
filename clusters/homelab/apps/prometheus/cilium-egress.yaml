@@ -35,6 +35,12 @@ spec:
           sourceLabels: [__meta_kubernetes_pod_node_name]
           targetLabel: node
       metricRelabelings:
+        # Hubble admits otherwise misclassified L3 events by BPF egress site.
+        - sourceLabels: [__name__, reason]
+          regex: 'hubble_drop_total;UNSUPPORTED_L3_PROTOCOL'
+          targetLabel: traffic_direction
+          replacement: egress
+          action: replace
         - sourceLabels: [__name__, traffic_direction, verdict, port]
           regex: 'hubble_drop_total;egress;;|hubble_flows_to_world_total;egress;DROPPED;[0-9]+|hubble_flows_processed_total;;DROPPED;'
           action: keep
@@ -90,6 +96,20 @@ spec:
                 or hubble_flows_processed_total{job="hubble-egress",verdict="DROPPED"} * 0
               )
             ) > 0
+        # Cilium and Hubble scrape at different times. Compare the filtered
+        # subset with the full Hubble counts from the same scrape.
+        - record: node_reason:hubble_discovery_candidates:increase5m
+          expr: |
+            sum by (node, reason) (
+              (
+                hubble_drop_total{job="hubble-egress",reason="UNSUPPORTED_L3_PROTOCOL"}
+                or hubble_drop_total{job="hubble-egress",reason="POLICY_DENIED",protocol="ICMPv4",source=~"tailscale/ts-tailnet-dns(-secondary)?-[a-z0-9]+"}
+              )
+              - (
+                hubble_drop_total{job="hubble-egress"} offset 5m
+                or hubble_drop_total{job="hubble-egress"} * 0
+              )
+            ) > 0
         # Prefer port-bearing world flows over their duplicate drop events.
         - record: node_flow:hubble_egress_notifications:increase5m
           expr: |
@@ -124,13 +144,8 @@ spec:
                 protocol="ICMPv4",destination_ip=~"10[.]97[.]225[.]203|10[.]100[.]240[.]149"
               }
               and on (node) (
-                sum by (node) (
-                  hubble_drop_total{job="hubble-egress",protocol="ICMPv4",reason="POLICY_DENIED",source=~"tailscale/ts-tailnet-dns(-secondary)?-[a-z0-9]+"}
-                  - (
-                    hubble_drop_total{job="hubble-egress",protocol="ICMPv4",reason="POLICY_DENIED",source=~"tailscale/ts-tailnet-dns(-secondary)?-[a-z0-9]+"} offset 5m
-                    or hubble_drop_total{job="hubble-egress",protocol="ICMPv4",reason="POLICY_DENIED",source=~"tailscale/ts-tailnet-dns(-secondary)?-[a-z0-9]+"} * 0
-                  )
-                ) == on (node) node_protocol:expected_drops:increase5m{protocol="ICMPv4"}
+                node_reason:hubble_discovery_candidates:increase5m{reason="POLICY_DENIED"}
+                == on (node) node_protocol:expected_drops:increase5m{protocol="ICMPv4"}
               )
             )
         - alert: CiliumEgressDropped
@@ -152,10 +167,11 @@ spec:
               and on (node) (up{job="hubble-egress"} == 1)
             )
             unless on (node, reason) (
-              (
-                cilium_drop_count_total{job="cilium-egress",direction="EGRESS",reason="Unsupported L3 protocol"}
-                - cilium_drop_count_total{job="cilium-egress",direction="EGRESS",reason="Unsupported L3 protocol"} offset 5m
-              ) == on (node) group_left sum by (node) (node_protocol:expected_drops:increase5m{protocol=~"ICMPv6|UDP"})
+              label_replace(
+                node_reason:hubble_discovery_candidates:increase5m{reason="UNSUPPORTED_L3_PROTOCOL"}
+                == on (node) group_left sum by (node) (node_protocol:expected_drops:increase5m{protocol=~"ICMPv6|UDP"}),
+                "reason", "Unsupported L3 protocol", "reason", "UNSUPPORTED_L3_PROTOCOL"
+              )
               and on (node) (up{job="hubble-egress"} == 1)
             )
           labels:
