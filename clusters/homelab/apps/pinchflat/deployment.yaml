@@ -66,7 +66,12 @@ spec:
             - {name: config, mountPath: /config}
         - name: stage-pip
           image: harbor.stinkyboi.com/proxy-dockerhub/library/python:3.14.10-alpine3.23@sha256:b89158e5d2a2d942d0d35130fbcc519237dc4471d9c710acecaa6d70f25b2606
-          command: [cp, -R, /usr/local/lib/python3.14/site-packages/pip, /tmp/]
+          command:
+            - python
+            - -IBc
+            - |
+              import shutil, sysconfig
+              shutil.copytree(sysconfig.get_path("purelib") + "/pip", "/tmp/pip", dirs_exist_ok=True)
           securityContext: &restricted
             readOnlyRootFilesystem: true
             runAsNonRoot: true
