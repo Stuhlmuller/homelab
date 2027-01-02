@@ -131,3 +131,31 @@ run "instant_retrieval_preserves_versions" {
     error_message = "Tier only large cold archives and retain every completed version."
   }
 }
+
+run "scoped_recovery_uploads" {
+  command = plan
+
+  variables {
+    bucket_name       = "test-application-backups-123456789012-us-east-1"
+    recovery_role_arn = "arn:aws:iam::123456789012:role/recovery"
+  }
+
+  assert {
+    condition = (
+      length(jsondecode(aws_s3_bucket_policy.backup.policy).Statement) == 7 &&
+      alltrue([for s in jsondecode(aws_s3_bucket_policy.backup.policy).Statement : s.Effect == "Deny" && s.Principal == "*"]) &&
+      jsondecode(aws_s3_bucket_policy.backup.policy).Statement[1].Action == ["s3:ReplicateObject"] &&
+      jsondecode(aws_s3_bucket_policy.backup.policy).Statement[2].NotResource == [
+        "arn:aws:s3:::test-application-backups-123456789012-us-east-1/applications/affine/*.gpg",
+        "arn:aws:s3:::test-application-backups-123456789012-us-east-1/applications/immich-valkey/*.gpg"
+      ] &&
+      merge([for s in slice(jsondecode(aws_s3_bucket_policy.backup.policy).Statement, 3, 7) : s.Condition.StringNotEquals]...) == {
+        "aws:PrincipalArn"                               = var.recovery_role_arn
+        "s3:if-none-match"                               = "*"
+        "s3:x-amz-server-side-encryption"                = "aws:kms"
+        "s3:x-amz-server-side-encryption-aws-kms-key-id" = local.kms_alias
+      }
+    )
+    error_message = "Only the operator can create encrypted recovery objects in the two approved paths."
+  }
+}

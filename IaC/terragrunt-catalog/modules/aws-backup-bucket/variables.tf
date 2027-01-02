@@ -33,3 +33,9 @@ variable "tier_application_archives" {
   default     = false
   description = "Move large legacy OpenClaw and Prometheus archives to instant retrieval after 30 days."
 }
+
+variable "recovery_role_arn" {
+  type        = string
+  default     = null
+  description = "Operator role for encrypted AFFiNE and Immich Valkey checkpoints. Null keeps all uploads disabled."
+}
