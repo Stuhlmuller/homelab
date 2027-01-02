@@ -9,6 +9,7 @@ inputs = {
     images = [{
       # Resume stable releases after the managed heartbeat passes OpenClaw config validation.
       alias            = "runtime-app"
+      paused           = true
       image_name       = "harbor.stinkyboi.com/proxy-ghcr/openclaw/openclaw:stable-semver-2026.11.4"
       source_paths     = ["clusters/homelab/apps/openclaw/values.yaml"]
       use_proxy_reader = true
