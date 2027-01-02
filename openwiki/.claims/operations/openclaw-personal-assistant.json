@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ac56dcb204e3d4b8993b546c5a5151fc8f444c80e8a0b49dde47ec7ff00de592",
+  "pageVersion": "sha256:c41e48e71febd359998c7d1ab3f3f98019da38b55e95d1008cc58b0686aade59",
   "claims": [
     {
       "id": "claim_0fbeb92fdcbf49c1b760a2ad62165d41",
@@ -146,19 +146,19 @@
     },
     {
       "id": "claim_baf0bff43c984672953cb663918d049d",
-      "statement": "The private Synapse service uses Pocket ID, disables passwords and federation, and retains SQLite and media on zimaboard-1. Element Web uses a separate origin.",
+      "statement": "The private Synapse service uses Pocket ID, disables passwords and federation, and retains SQLite and media on zimaboard-1. Element Web uses a separate origin. Element redirects signed-out visitors to Pocket ID automatically.",
       "evidence": [
         {
           "resource": "repo://clusters/homelab/apps/element/config.json#L2-L8",
-          "version": "repo-lines-v1:sha256:bb3f73701985c7071e17ec77708940e430ad508350741c39f4b16fdf9e3d9cad:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzAwYTViMzU1OGJiZWI4Y2M0MjEwZDhmYmZhNTQ5ZjczZTI2MWE2NTMwZjQxZDFlMTRiMTQ2OWQwYWI2NzJkMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTUyODQ3NDQxMjg1Mzc3ZDNjYjI2NDk0NGRmNjdjYzhmMzIxNjQ0NTUwZWNmZDFmOWViYjg3NTE2NzRlMDMwZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTZmYjA4ZmRhMWFjYjk1N2I2MTE2YmQzNzgxMWExZmU0MWEwMTYxMWMwNjMxZWRiZjc4NmQ2ODg5YTI3YTU1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDFmZDQ1ZGE3MTdiNTU2YTZhMTExMjcxYzY1MjJkMjljYTQxZTY2ZWNjNGFjNzI2YTFhMDVlMDIxOGMyNTkxZSJ9"
+          "version": "repo-lines-v1:sha256:0087dfe96b282b4f185a332d3f74dc993d71748ad303e427e53bb39fd65b0e99:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzAwYTViMzU1OGJiZWI4Y2M0MjEwZDhmYmZhNTQ5ZjczZTI2MWE2NTMwZjQxZDFlMTRiMTQ2OWQwYWI2NzJkMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYxMTAwNGNiMzc3YjkxNGFhMjMyMWZhOTBhMmU4MzZhNjI5MDdmZTI5MzA2ODAyOTdlYjZjYWNjM2RiMGFmNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTZmYjA4ZmRhMWFjYjk1N2I2MTE2YmQzNzgxMWExZmU0MWEwMTYxMWMwNjMxZWRiZjc4NmQ2ODg5YTI3YTU1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2E2Nzc0ZjhlMGYzMDkyMGE1OTU0M2RlYjlmYzFhMjZjOTA1NjA1NDYyMjBjYTNjMTUzOWIyODBlNTAzYjQ4YyJ9"
         },
         {
           "resource": "repo://clusters/homelab/apps/element/httproute.yaml#L10-L16",
           "version": "repo-lines-v1:sha256:8595cb0b8da7d2e02aa19683b7ffa4bfbe6af64925cfe9789957d603bf5040e9:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU5MWU1MWNlNTM4ZWYxMjBlZTIwY2JkZjk0MTU4YmFjZTFjYzExNzkwNmY4NjRmZWQyZDk0ZTM3MTEwY2IyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDgwNTM3MDg0OTM4OGY3NDRhY2I3MWUyZWM3MmZmZDE1YzgzNWNmZjdhYThiODUxMGE3YjY1OTE1Zjg5ZDhhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2M1ODVjNWNhNmVhMmZmZTYwYzVkMjVmYzk2ZGE0YzI2MzE3NDAwM2Q1NWY5MzAzOGI5Zjg4ZDE0ZTA4YWEwYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTBlYTRjM2I0MjE1MmY4YzZkNWM1NjZhMDdiZTk3N2Y2ZTE2NGMzZDI2YzY2OGExMzkxNTA5YTk0YzliNWNkMiJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/matrix/homeserver.yaml",
-          "version": "repo-file-v1:sha256:88e7432e9b46ea6783804fd553bc2ac0f777fc7f9c871c47b613dcf7cbc203c6"
+          "resource": "repo://clusters/homelab/apps/matrix/homeserver.yaml#L13-L32",
+          "version": "repo-lines-v1:sha256:944482b2c26308a0c5d2755ea1ab2fd374bb6ed67122906a26fbbbf5268cc347:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlNjFmZDc5NjZiZjczMGEzMjZmMzZkNjE3MmU5NWQ5YmI1NjNkMmZjYmQ0YzliMWVlNWU1ODQwNWQ5ZDE0YjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1YjZkYjA5ZDZmOTI4MTA5ZWMxOGUwODU1YjNjZTQwMWFiMGFkYzlkMzg5NzhjNjM2NDBmNThiNWJiMDY1YzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1ZDAyZjc1MjE5YmM5OWYwMzViZGY1ZDkyZmE4NzgwNDllNzAzMjZkYjU4ZTlhY2ViZDhkODdjZjc2ZWQ3YTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5YmRkZjE2MDNkYzQ1ODgzNjFhY2U1NTIwYjFkMGI2ZGU2YjJjYjI2MTgwYTU4NTIwZTMxYmNhZGIwNzJmYjcifQ"
         },
         {
           "resource": "repo://clusters/homelab/apps/matrix/local-storage.yaml#L21-L39",
@@ -187,6 +187,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-31T06:42:00.524Z"
+    "at": "2027-01-02T05:54:03.567Z"
   }
 }
