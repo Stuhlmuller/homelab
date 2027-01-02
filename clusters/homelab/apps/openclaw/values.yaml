@@ -469,6 +469,12 @@ controllers:
           OPENCLAW_CONFIG_PATH: /data/openclaw/config/openclaw.json
           OPENCLAW_STATE_DIR: /data/openclaw
           OPENCLAW_WORKSPACE_DIR: /data/openclaw/workspace
+          GOG_KEYRING_BACKEND: file
+          GOG_KEYRING_PASSWORD:
+            valueFrom:
+              secretKeyRef:
+                name: openclaw-secrets
+                key: GOG_KEYRING_PASSWORD
           OPENCLAW_SUPERVISOR_MODE: external
           OPENCLAW_NO_AUTO_UPDATE: "1"
           NPM_CONFIG_REGISTRY: http://nora.nora.svc.cluster.local:4000/npm/
@@ -617,6 +623,8 @@ persistence:
       openclaw:
         app:
           - path: /data
+          - path: /home/node/.config/gogcli
+            subPath: openclaw/gogcli
         bootstrap-config:
           - path: /data
   identity-coordinator:
