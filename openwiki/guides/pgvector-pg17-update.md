@@ -3,14 +3,22 @@ type: runbook
 title: "PostgreSQL 17 pgvector update"
 description: "PostgreSQL 17 pgvector update for the homelab."
 tags: [homelab, guides]
+generated: { by: "codex", at: "2027-01-02T01:27:45.949Z" }
+verified:
+  - by: openwiki/0.7.0
+    at: 2027-01-02T01:27:45.949Z
+sources:
+  - id: openwiki-source-3a62d87075f123b82d7e0038
+    resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl
+  - id: openwiki-source-c58680b6e23205b700c46529
+    resource: repo://clusters/homelab/apps/langfuse/kustomization.yaml
 ---
 
 # PostgreSQL 17 pgvector update
 
 [Renovate PR #1143](https://github.com/Stuhlmuller/homelab/pull/1143)
 merged in October 2026. The historical comparison below describes that
-release. Use the current [Langfuse datastore](../../clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml)
-and verified backups for any new rollout. [Multica](storage-nfs.md#multica-retirement)
+release. Langfuse is retired. [Multica](storage-nfs.md#multica-retirement)
 is retired and has no active database to upgrade.
 
 ## Immutable identities and compatibility

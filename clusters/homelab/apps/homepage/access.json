@@ -12,7 +12,6 @@
   "harbor": ["infrastructure-admins"],
   "home-assistant": ["homelab-users"],
   "immich": ["homelab-users"],
-  "langfuse": ["infrastructure-admins"],
   "maintainerr": ["media-admins"],
   "openwiki": ["infrastructure-admins"],
   "opengym": ["homelab-users"],

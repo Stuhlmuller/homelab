@@ -27,11 +27,6 @@ http:
       rule: Host(`grafana.stinkyboi.com`)
       service: grafana
       tls: {}
-    langfuse:
-      entryPoints: [websecure]
-      rule: Host(`langfuse.stinkyboi.com`)
-      service: langfuse
-      tls: {}
     litellm:
       entryPoints: [websecure]
       rule: Host(`litellm.stinkyboi.com`)
@@ -130,10 +125,6 @@ http:
       loadBalancer:
         servers:
           - url: http://harbor.harbor.svc.cluster.local:80
-    langfuse:
-      loadBalancer:
-        servers:
-          - url: http://langfuse-web.langfuse.svc.cluster.local:3000
     litellm:
       loadBalancer:
         servers:

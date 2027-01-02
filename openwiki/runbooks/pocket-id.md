@@ -20,10 +20,10 @@ sources:
     resource: repo://clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
+generated: { by: "codex", at: "2027-01-02T01:23:11.669Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T01:14:04.841Z
+    at: 2027-01-02T01:23:11.669Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -270,7 +270,7 @@ local login before changing the issuer binding.
 ## Additional native clients
 
 The [registration script](../../scripts/pocket-id-clients.py) accepts
-`--app immich --app affine --app langfuse --app home-assistant --app opengym` during the short provisioning
+`--app immich --app affine --app home-assistant --app opengym` during the short provisioning
 window. Each app owns its generated Secret and a dedicated restricted
 client with explicit HTTPS callbacks and PKCE. The initial member is
 the original enrolled owner. Subsequent assignments belong in the
@@ -280,7 +280,7 @@ Remove the temporary key and confirm the issuer has restarted afterward.
 
 Check discovery and JWKS from each web pod over the dedicated
 [issuer gateway](../../clusters/homelab/platform/envoy-gateway/pocket-id/kustomization.yaml).
-The Langfuse worker has no grant. A failed discovery check should be
+A failed discovery check should be
 diagnosed against the source egress rule and destination service identity.
 To withdraw an integration, restore its previous application configuration
 first, then disable its client and remove its credential and network grants.
@@ -354,13 +354,6 @@ independent confirmation of the mailbox. Only that account was marked
 verified. After the OIDC callback the original user retained both active
 workspace ownerships. A second account still needs local access.
 
-For Langfuse, [provider signup is enabled and password login is disabled](https://github.com/Stuhlmuller/homelab/pull/3439).
-The enrolled Pocket ID user accepted an organization invitation as a
-separate Owner. The original account remains distinct. Verify the exact
-address and invited role before inviting others. Keep automatic email
-linking off. Check the [application notes](../guides/sso-apps.md)
-for recovery and test project access independently of authentication.
-
 ### Uptime Kuma
 
 Use `--uptime-kuma` for the shared monitoring console. The [generated secret](../../clusters/homelab/apps/uptime-kuma/oidc.yaml)
@@ -416,8 +409,7 @@ ownership before restoring that marker on a fresh issuer.
    at the next authorization. Follow the native linking steps above
    before relying on an existing account. Verify the same user ID and
    data. For a new Grafana Viewer, first authorization provisions the
-   account. Immich needs a precreated user. Langfuse needs an existing
-   organization invitation or account. Verify AFFiNE email ownership.
+   account. Immich needs a precreated user. Verify AFFiNE email ownership.
 4. To revoke, remove all relevant groups, disable the issuer account
    for full departure, revoke Pocket ID sessions and grants, then
    revoke each application's sessions, personal tokens and mobile access.
@@ -498,7 +490,6 @@ and [application](../guides/sso-apps.md) guides for the machine paths.
 | Grafana 13.4.1 | Entra and local | [Generic OAuth](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/generic-oauth/) | monitoring-users or monitoring-admins | Yes | Retained | Automatic | Fresh Pocket ID login synced organization Admin on the existing ID. Local server admin passed after restart. | Preserve the separate Entra account and local Viewer until each replacement is verified. |
 | Immich 3.4.2 | Local | [OIDC](https://docs.immich.app/administration/oauth/) | photos-users | Yes | Retained | Automatic for owner | Admin linked, OAuth session present, owner reported automatic access | Precreate and link with openid only. Check library ownership and mobile uploads. |
 | AFFiNE 0.27.2 | Local | [OIDC](https://github.com/toeverything/AFFiNE/blob/v0.27.2/packages/backend/server/src/plugins/oauth/providers/oidc.ts) | productivity-users | Yes | Retained | Provider button | Owner opened the correct workspace. Both original workspace IDs and Owner roles matched. | Another active account has no linked provider. Check desktop sync before retiring local access. |
-| Langfuse 4.105.0 | Local | [Custom OIDC](https://langfuse.com/self-hosting/security/authentication-and-sso) | ai-admins | Yes | Disabled | Provider button | OIDC account joined the existing organization as Owner with one project. | Distinct original owner. Verify ingestion and recovery. |
 | Radarr 07d984c203ea | External | Envoy OIDC | media-admins | Shared | External | Partial | Owner callback and API 200 after retry | [Native OIDC](https://github.com/Radarr/Radarr/blob/v7.0.3.10918/src/Radarr.Http/Authentication/AuthenticationBuilderExtensions.cs) matches one owner. Test the timeout fix and revocation. |
 | Sonarr cc6192b35a9e | External | Envoy OIDC | media-admins | Shared | External | Owner reported automatic access | No fresh exchange confirmed | [External mode](https://wiki.servarr.com/sonarr/faq-v4#forced-authentication) relies on isolation. Test SignalR and download clients. |
 | Prowlarr 1aa1afd6c105 | Forms | Envoy OIDC | media-admins | Shared | External | Owner reported automatic access | No fresh exchange confirmed | [External](https://github.com/Prowlarr/Prowlarr/blob/v3.1.0.5799/src/NzbDrone.Core/Authentication/AuthenticationType.cs) is set on the live Deployment. Test direct access denial and indexer sync. |
@@ -529,7 +520,7 @@ out of browser redirects.
 ## Native access groups
 
 Use the [role matrix](../../clusters/homelab/apps/pocket-id/README.md) for current assignments.
-Langfuse project rights remain local. For User clients, repeat `--approved-user UUID`
+For User clients, repeat `--approved-user UUID`
 for each non-admin member when registering. Keep all active clients confidential,
 group restricted and PKCE enabled.
 
@@ -588,8 +579,7 @@ python3 "$private/assign.py" --help
 
 After Grafana accepts both sets of roles, change one client at a time.
 For example, run `python3 "$private/assign.py" --migrate-groups immich`
-and verify the assignment in Pocket ID. The same command accepts grafana, affine
-and langfuse. It replaces only the allowed groups on the restricted client.
+and verify the assignment in Pocket ID. The same command accepts grafana and affine. It replaces only the allowed groups on the restricted client.
 It requires both sides to contain only the original enrolled owner.
 The helper leaves accounts, credentials and group memberships alone.
 

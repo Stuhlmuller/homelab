@@ -28,7 +28,6 @@ NATIVE_CLIENTS = {
     "home-assistant": ["https://home.stinkyboi.com/auth/oidc/callback"],
     "grafana": ["https://grafana.stinkyboi.com/login/generic_oauth"],
     "affine": ["https://affine.stinkyboi.com/oauth/callback"],
-    "langfuse": ["https://langfuse.stinkyboi.com/api/auth/callback/custom"],
     "immich": [
         "https://immich.stinkyboi.com/auth/login",
         "https://immich.stinkyboi.com/user-settings",

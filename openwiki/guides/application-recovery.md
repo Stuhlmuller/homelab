@@ -8,12 +8,16 @@ sources:
     resource: repo://clusters/homelab/apps/devlake/backups.yaml
   - id: openwiki-source-7b4170769f9774faa393cc13
     resource: repo://clusters/homelab/apps/devlake/operator/archive.yaml
+  - id: openwiki-source-3a62d87075f123b82d7e0038
+    resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl
+  - id: openwiki-source-c58680b6e23205b700c46529
+    resource: repo://clusters/homelab/apps/langfuse/kustomization.yaml
   - id: openwiki-source-41738fe6f6e5509f8b21ebde
     resource: repo://clusters/homelab/platform/storage/kagent-postgres-nfs41/kustomization.yaml
-generated: { by: "codex", at: "2026-12-26T23:29:10.300Z" }
+generated: { by: "codex", at: "2027-01-02T01:27:45.949Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-27T19:04:40.234Z
+    at: 2027-01-02T01:27:45.949Z
 ---
 
 # Independent application recovery (HOME-2)
@@ -64,7 +68,7 @@ require their own copies.
 | AFFiNE (`apps/affine`) | NFS PostgreSQL 16/pgvector, blobs and config; dormant [protected paired checkpoint](affine-checkpoint.md) | 24h / 8h | Paired publication adapter accepts `globals.sql`, `affine.dump`, `blobs.tar`, `config.tar`, `capture.json`; fence all writers and verify the fence live, then capture one window; preserve ECDSA signing key and extensions. Ephemeral Redis/queued work loss needs approval |
 | n8n (`apps/n8n`, `apps/n8n-postgres`) | NFS DB, config and file-backed state; no independent scheduled set | 24h / 8h | Quiesce workflows/webhook writers, pair dump and files, retain the exact credential encryption key; disable outbound workflows during drill |
 | Harbor (`apps/harbor`) | Both database claims, logical backups and registry blobs share one QNAP. The former Acer claim is retained. | 24h / 8h | Fence pushes/GC and pair a verified DB dump with matching blobs. Keep independent copies outside QNAP, restore the encryption key and signing Secret separately, and retain the public verification key. DB dump excludes the private signing key. See [Harbor storage and recovery](storage-nfs.md#harbor-oci-registry) |
-| Langfuse (`apps/langfuse`) | NFS PostgreSQL/ClickHouse/Valkey; S3 raw events expire after 30d; protected one-shot PostgreSQL checkpoint and isolated restore [passed on October 25, 2026](https://github.com/Stuhlmuller/homelab/actions/runs/40178714316) | 24h / 8h | Before a move or retirement, coordinate fresh stopped-writer PostgreSQL, ClickHouse, Valkey and raw-object-version captures; independently restore them with the application encryption/salt secrets and verify startup/ingestion. Decide queue losses. The PostgreSQL-only receipt and lifecycle-managed raw-event bucket do not establish whole-service recovery |
+| Langfuse (`apps/langfuse`) | Retired with local and NFS claims preserved, S3 raw events expire after 30d; protected one-shot PostgreSQL checkpoint and isolated restore [passed on October 25, 2026](https://github.com/Stuhlmuller/homelab/actions/runs/40178714316) | 24h / 8h | Before a move or retirement, coordinate fresh stopped-writer PostgreSQL, ClickHouse, Valkey and raw-object-version captures; independently restore them with the application encryption/salt secrets and verify startup/ingestion. Decide queue losses. The PostgreSQL-only receipt and lifecycle-managed raw-event bucket do not establish whole-service recovery |
 | Dispatcharr (retired) | Two retained NFS PVCs and a local encrypted checkpoint | Retained for recovery | Keep the application and database claims bound and preserve the upstream credential. The December 21 checkpoint includes PostgreSQL globals and dump plus the application files. Its isolated PostgreSQL 17 and archive restore passed. Offsite publication and full application recovery remain unverified |
 | OpenClaw (legacy, stopped; `apps/openclaw`) | Three retained local mounts on one node, NAS workspace/config and an independently verified versioned off-NAS retirement archive | Original proposal 24h / 8h; current retained-recovery target unconfirmed | Keep original writers fenced and claims read-only. Recover exact archive versions into isolated scratch and verify all roots and both SQLite databases. See the [legacy acceptance record](../evidence/openclaw-enterprise-acceptance.md) |
 | NOFX (`apps/nofx`) | Runtime/config PVC, SQLite and simulation state, and sensitive API keys | 24h / 8h | Stop writers or use SQLite online backup API and preserve DB/WAL consistency. Disable trading and callbacks during a drill |
@@ -93,7 +97,9 @@ for data from the retired workloads.
 
 ## Langfuse Valkey restart on the same claim
 
-The Helm chart’s [single Valkey writer](../../clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml)
+The following procedure predates retirement. Restore to isolated copies only.
+
+The former Helm chart’s [single Valkey writer](https://github.com/Stuhlmuller/homelab/blob/d0ad04fbd6d06230554266874ff9b778ccb572f5/clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml)
 prefers a large worker and can fall back to Acer. The small worker lacked
 the 512 MiB limit in addition to batch and portable Pod headroom. Keep
 Valkey out of Descheduler. Allow two minutes for shutdown because the

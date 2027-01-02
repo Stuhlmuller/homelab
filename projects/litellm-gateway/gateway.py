@@ -1,6 +1,5 @@
 """Start the native proxy with a pre-authentication telemetry admission guard."""
 
-from pathlib import Path
 from contextlib import asynccontextmanager
 import json
 import logging
@@ -33,22 +32,6 @@ BEDROCK_MODELS = (
 )
 MAX_BODY_BYTES = 32 * 1024 * 1024  # Bounded text/image JSON admission, including chunked uploads.
 HOST_AUTHORITY = re.compile(rb"(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?")
-
-
-def langfuse_config():
-    from litellm.integrations.langfuse.langfuse_otel import LangfuseOtelLogger
-    from litellm.integrations.opentelemetry import OpenTelemetryConfig
-
-    directory = Path("/var/run/secrets/litellm-telemetry")
-    public, secret = ((directory / name).read_text().strip() for name in ("public-key", "secret-key"))
-    if not public or not secret or "REPLACE_ME" in (public, secret):
-        raise ValueError("Langfuse credentials are not initialized")
-    auth = LangfuseOtelLogger._get_langfuse_authorization_header(public, secret)
-    return OpenTelemetryConfig(
-        exporter="otlp_http",
-        endpoint="http://langfuse-web.langfuse.svc.cluster.local:3000/api/public/otel/v1/traces",
-        headers="Authorization=" + auth + ",x-langfuse-ingestion-version=4",
-    )
 
 
 class RequestTooLarge(Exception):

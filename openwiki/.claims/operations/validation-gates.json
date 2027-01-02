@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7f0bbcab827ab2697a5ff16e2f2224a3ee430755dd9968b24fe4d08ee8af4a98",
+  "pageVersion": "sha256:a6210152d4569f387ca2dd56d3acc5a1c04e2585c6e358a9a37d4a24a345aa98",
   "claims": [
     {
       "id": "claim_e34b7110aa27441f8c4013ef038b2c2a",
@@ -25,7 +25,7 @@
           "version": "repo-file-v1:sha256:bfe6fb085c3f1f8c9a098be698986c574fd05825608bf74d08ce1521535e77a6"
         },
         {
-          "resource": "repo://policy/kubernetes.rego#L101-L130",
+          "resource": "repo://policy/kubernetes.rego#L88-L117",
           "version": "repo-lines-v1:sha256:c58ce26770f93ce57c063a80335d5449a672e7bd1d07e8375f820d0c96f6289f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4ZGE0YzBkOTQ2YzBiOGQ1OTA5MjljNjBhZTg3ZDc2ZDEyZTIyOTEyYjkxZjc0Y2Q1ZmJmNDQxZmJkNjk0MzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1ZDcxZTEyNDBhMTNlOGQzMDE1ZWZmMzMyZmQwYzdmNTM0ZWFjOTVlMWUzNWUxZTA5Yzc4OWExNzY4MDA0NjUifQ"
         }
       ]
@@ -37,20 +37,6 @@
         {
           "resource": "repo://clusters/homelab/apps/nix-builder/deployment.yaml#L54-L64",
           "version": "repo-lines-v1:sha256:24eb9a76d77907c04e1a10d9c80564f23849cac2a7ee4c15d5525f4cf2ce9f2b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2NGNlN2E4M2YzNGM2ZTRhMWEwNWMwZGQ1MzRiYTQ5MDVmZjE1MDE2YjViMzQzMmMxMjE2MWI0OTExNmE2OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4ODM5NzQ4ZDc5NmExYTIxOGUwNjk3OTUxZWZhZDUzOWFiYjI3MmNlNTBjNDI2NTE4NjU4Njc5ZTY5ZTMyNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxNjEwM2U3ZDcwMDg5YzJiNDE0NDZhMzQ3Y2Q5YjJlMDRkZmE0Njg0YjMwNmIzYThlMGFiNDE2NTVmZGY5YjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4ZGIxMWFiMWIzYmJjZjIzNDAzYmZkMTRhMWVjM2VlNDc3OGE2MGMwY2E0NTQ1YmM0NGJiYzU0M2Q3NjU1MDgifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_6e39de9c9b824735be78de6faf23287b",
-      "statement": "Langfuse values exclude zimaboard-2 through required node affinity.",
-      "evidence": [
-        {
-          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L139-L146",
-          "version": "repo-lines-v1:sha256:89677d8f7a44a813f893e99a62f87467e803f95f468ca20ee366639bba05f489:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjRlZTRlZmM5N2Q5NTQyYmEzM2I1NWMzN2UwYWM3MzM4NGE3NTdhZDM2OGM4ODk4OTBlMTJhYzgwODhkNjFiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBlMTRjMTI5ZmYzOTQ4YjUzMjc2YzFjYmExYjI2NDI2ZjM1MThkNjZmODRlOTNiMzljNTVhNzAwMTNiNWQzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzZjZWZhNGZhOGFjZTk0Zjg5YTdiYTVlMWI5YmNjMGY3YjVmOWNjYTcyMDRiMzEyZmI1ZWU5ODNiODhlZmRmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTAxODc5ZTNjNjIyZDlhMGIxYWY1NzY4NjgwYTZhMTY5YjBlYWRhZTA0MmI4MTRmY2JkYzBkMDdiZmYyMzU1ZCJ9"
-        },
-        {
-          "resource": "repo://clusters/homelab/apps/langfuse/values.yaml#L66-L74",
-          "version": "repo-lines-v1:sha256:6ed91165c95ef43f46f67229be7e7fbce8b937a30d4608e3c6073057a3830c9a:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWVkN2Y3Y2FhYWI2OGNiNTI1NzM1ZDk0ZjJhMzllY2M5NDY2YWU4YjU3YThlMjc0NzU3MGVlZDgzM2VkZjE1NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBlMTRjMTI5ZmYzOTQ4YjUzMjc2YzFjYmExYjI2NDI2ZjM1MThkNjZmODRlOTNiMzljNTVhNzAwMTNiNWQzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTc4ZTQ0YTJjYmQzMDlhYjhmMjFiMGZhZGZkMWM4ZWQxNjZmZDUxOTNiOTc4OTZjNmJjZjNmZjMyZTg3NzFhNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDU3OTdhMTQ1YzZmNjFiNGFmYWFiNmMzZTc4NjBlZGNjNDFmMWRiZDBkYjM3NzlkMTQ5ZTQwOTdiNjA4NTZjZiJ9"
         }
       ]
     },
@@ -197,14 +183,28 @@
       "statement": "Uptime Kuma permits DNS to CoreDNS and HBONE to the selected monitor service accounts.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/uptime-kuma/networkpolicy.yaml#L68-L125",
-          "version": "repo-lines-v1:sha256:fb5802e7b9641cca84df239b6fe56205f8f12e6bb23a178c32d39db519e608ec:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MDk3M2E2NzRjMTk0MDYzYjFjNzE4OTE0YjFmMTY2ODBiYWM3NjNlMjAwYmMwMWNlNmZkYTZhOGExMWU3NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1NjNlM2U1YzViZWY3MzllYjI3NWJhMDdkZTU0ODgzNTc4ODEwMjA3YTA4NjBlOGJiYjI5ZWM5Y2QyZWQ5MjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyY2E3ZDA3MGI2NWE3MzUzODI0OGVmOTU1MzZmMDU1NzRhMGIwOGQ4YjBlYjExNDZmZDM3NWFjYWE4NDEwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhOWYwMzg3ZmNlZjQxNTg1NWFhMDAxYzdkMzg3YzhmOGE4ZDM0ZjVjMTQ4YjBjOTdlODdiNjlhNDg1YmI0NGQifQ"
+          "resource": "repo://clusters/homelab/apps/uptime-kuma/networkpolicy.yaml#L68-L120",
+          "version": "repo-lines-v1:sha256:ec2e00c0cf78d6f7786bd701fefdcb7b8521d9da99069e98e9afd5a66f005523:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4MDk3M2E2NzRjMTk0MDYzYjFjNzE4OTE0YjFmMTY2ODBiYWM3NjNlMjAwYmMwMWNlNmZkYTZhOGExMWU3NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1NjNlM2U1YzViZWY3MzllYjI3NWJhMDdkZTU0ODgzNTc4ODEwMjA3YTA4NjBlOGJiYjI5ZWM5Y2QyZWQ5MjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyY2E3ZDA3MGI2NWE3MzUzODI0OGVmOTU1MzZmMDU1NzRhMGIwOGQ4YjBlYjExNDZmZDM3NWFjYWE4NDEwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhOWYwMzg3ZmNlZjQxNTg1NWFhMDAxYzdkMzg3YzhmOGE4ZDM0ZjVjMTQ4YjBjOTdlODdiNjlhNDg1YmI0NGQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3ec72f708f234dd4a1185830a6848e07",
+      "statement": "The Langfuse application retains recovery storage and secrets without running the service or its backup schedule.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl#L11-L16",
+          "version": "repo-lines-v1:sha256:a72f8942aadcc1013cb717f655ff889a8a33736f04042b85c68addba11ca4c36:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDBiMjg1M2ZjMjc3ZWFjMzIyMjNkY2Q0YTY4N2FhNTQxNDIwYzZlMzA3ZmQzYmUyMGE5NGIyYTY3ZTM2ZDExZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2E2ZjRkZGEzZWFlYzAzMGY1NTI4MjgxYWViMjU4ZGZjNGI5MDIwOGViOWU1ZGJkOTFkYmVjYTMxZGJkMWE1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWViNzAyZjJhYTlkNzA4NTE5Nzc4MDEzOWYzYTY5MDdhNTEzYzg3NDFhNTVjZmIyMTM2MzA3OTk0MjM1YjQ1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDAwZmY5NTY1YzBlYjhmNDJiMWJlMWZiOGVlMGJlNzE3OTgzNzQzYTFiY2I2ZWM5MzI4MGNmZmFiMTcwYmE3OCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/langfuse/kustomization.yaml#L3-L10",
+          "version": "repo-lines-v1:sha256:f6c8ee716e07494a843dabd1a3600ff9a7c14290119db5fe6df4068a774de704:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY2NDg5ZGJjOGUxYWM0MTBlODAwZTVmMTc0ZTU5M2IwOWFlYTNjOWM1OTA3ZjAxMzdkZjdjODIwYWU0NmFhYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ4ZTA0MDM1MWI0MWY4MjVmZDEyODdlYjczM2JhYzYzY2Q3ZDI1NGFhMWUxNmRhODY0MDBlNzIzZDViYmMzOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjVhNjkwZTFmMzA0YmE5MGEzYTI4NGQzOTk3ODYxOWJjZmRiMGQwYjAwNGUyY2EwYWRjN2E3YjRmOTcyMjgxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-01T01:14:04.841Z"
+    "at": "2027-01-02T01:23:11.669Z"
   }
 }

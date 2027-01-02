@@ -16,12 +16,10 @@ sources:
     resource: repo://clusters/homelab/apps/deluge/restore-verification.yaml
   - id: openwiki-source-653e94c230cb8a02b742f512
     resource: repo://clusters/homelab/apps/deluge/values.yaml
-  - id: openwiki-source-57ae8a9600db5322502dd569
-    resource: repo://clusters/homelab/apps/langfuse/backup/backup.yaml
-  - id: openwiki-source-7d61bf12236892372d9894ad
-    resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml
   - id: openwiki-source-3a62d87075f123b82d7e0038
     resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl
+  - id: openwiki-source-c58680b6e23205b700c46529
+    resource: repo://clusters/homelab/apps/langfuse/kustomization.yaml
   - id: openwiki-source-499e30612cf955b856393a82
     resource: repo://clusters/homelab/apps/litellm/database/storage.yaml
   - id: openwiki-source-6e922ce7182002d7ec94bae1
@@ -52,16 +50,14 @@ sources:
     resource: repo://clusters/homelab/apps/sonarr/media-storage.yaml
   - id: openwiki-source-3e203a00323f8ed0fc26d26c
     resource: repo://clusters/homelab/argocd/self-management/renovate-priority.yaml
-  - id: openwiki-source-04538005944e7adc2f3ba989
-    resource: repo://clusters/homelab/components/postgres-backup-restore/kustomization.yaml
   - id: openwiki-source-c50ee69ce892e92668474b0d
     resource: repo://clusters/homelab/platform/image-policy/backup-ownership.yaml
   - id: openwiki-source-b8e8b7405b7234a1ce62dc56
     resource: repo://clusters/homelab/platform/storage/nfs-subdir-external-provisioner-application.yaml
-generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
+generated: { by: "codex", at: "2027-01-02T01:23:11.669Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T01:14:04.841Z
+    at: 2027-01-02T01:23:11.669Z
 ---
 
 # NFS Storage
@@ -85,44 +81,12 @@ from a historical QNAP or S3 set, see
 
 ## Langfuse daily backups
 
-Langfuse uses retained single-writer volumes on the Acer SSD for PostgreSQL
-(20Gi), Valkey (8Gi) and ClickHouse (100Gi). Check that each
-`langfuse-<store>-local` claim mounts XFS on Acer under
-`/var/lib/kubelet/langfuse-<store>-local`. Capacity is not a quota. Fresh
-directories must be empty, owned by 65534:65534 and mode 0700 before restore.
-Keep the original `langfuse-<store>-data` NFS claims offline. They become
-stale with the first local write. Loss of Acer stops all three services.
-
-PostgreSQL uses `langfuse-postgres-debian13-local` (20Gi). The server runs
-`postgres` directly and requires a restored cluster. Initialize fresh storage
-with the matching PostgreSQL major, locale and credentials before restoring.
-Keep `langfuse-postgres-local` intact and offline. It becomes stale as soon
-as the new writer accepts writes.
-
-The [backup CronJob](../../clusters/homelab/apps/langfuse/backup/backup.yaml)
-runs at 19:35 UTC on Acer. Check `kubectl -n langfuse get cronjob langfuse-backup`
-and the latest Job. Investigate missed runs, scheduling pressure or restore
-failures before relying on the nominal 24-hour recovery point. To repeat
-outside the scheduled window with no other run active, use
-
-```sh
-kubectl -n langfuse create job "langfuse-check-$(date +%s)" \
-  --from=cronjob/langfuse-backup --dry-run=client -o json |
-  jq 'del(.metadata.ownerReferences) | .spec.ttlSecondsAfterFinished = 3600' |
-  kubectl -n langfuse create -f -
-```
-
-Only the CronJob controller may attach a `-backup` or `-restore-verification`
-CronJob owner to a Job. Detach manual runs as above so they cannot advance
-the scheduled success timestamp. Detached Jobs bypass CronJob concurrency
-limits. Leave enough time to finish before the next scheduled run.
-
-Inspect the clickhouse, valkey and backup container logs. A successful
-Job restores all three archives in scratch and publishes a timestamped
-`langfuse-YYYYMMDDTHHMMSSZ` directory on `langfuse-backup-nfs41`.
-It rotates sets older than 14 full days after success. Ignore hidden staging.
-These online snapshots are sequential. Reconcile queued work against
-database state before restarting workers. Use a fenced copy for cutovers.
+Langfuse is retired. The [overlay](../../clusters/homelab/apps/langfuse/kustomization.yaml)
+retains the QNAP archive, local and original NFS claims, and recovery keys.
+The daily job no longer runs. Preserve all nine claims and the last complete
+set on `langfuse-backup-nfs41`. Restore to isolated copies only. Before
+restarting any writer, review the [pre-retirement configuration](https://github.com/Stuhlmuller/homelab/tree/d0ad04fbd6d06230554266874ff9b778ccb572f5/clusters/homelab/apps/langfuse)
+and reconcile the sequential snapshots with surviving S3 objects.
 
 **Recover a daily set.** Stop writers as below. Mount the retained QNAP
 claim read-only and run `sha256sum -c SHA256SUMS` in one complete set.

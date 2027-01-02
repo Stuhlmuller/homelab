@@ -4,18 +4,16 @@ title: "Talos Control-Plane Maintenance"
 description: "Authenticated Talos maintenance, etcd snapshot integrity, macOS backup scheduling, retention, offsite publication, and recovery limits."
 tags: ["runbook", "talos", "maintenance"]
 sources:
-  - id: openwiki-source-827cecf9eca9139ac8e7367a
-    resource: repo://clusters/homelab/apps/langfuse/values.yaml
   - id: openwiki-source-5eb041b69ecfffa36cf7ffbb
     resource: repo://clusters/homelab/apps/n8n/values.yaml
   - id: openwiki-source-4d2fadfab8ad487c08b7b73c
     resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
   - id: openwiki-source-e784d7ab9b51fa7390780719
     resource: repo://scripts/ci/etcd-offline-restore-check-test.py
-generated: { by: "codex", at: "2026-12-26T06:20:57.227Z" }
+generated: { by: "codex", at: "2027-01-02T01:23:11.669Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-26T19:57:03.933Z
+    at: 2027-01-02T01:23:11.669Z
 ---
 
 # Talos Control-Plane Maintenance
@@ -98,7 +96,7 @@ became unreachable; a physical power-cycle of that exact worker restored it.
 The second stall followed a Langfuse worker of about 495 MiB landing beside a
 634 MiB Argo controller. Kubernetes later moved the heavy Pods and kubelet
 recovered without another manual mutation. The repository excludes this
-undersized worker from Argo CD components and the Langfuse worker through
+undersized worker from Argo CD components through
 required node affinity. Verify the deployed Helm release, Argo Application,
 Pod nodes and node pressure before treating that mitigation as live. The
 [Argo reconciliation incident](../guides/argocd-node-pressure-2026-10-10.md)

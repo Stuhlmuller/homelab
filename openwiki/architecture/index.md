@@ -1,6 +1,6 @@
 # Files
 
-- [AI observability](ai-observability.md) - LiteLLM caller routing, OpenRouter credentials, Langfuse attribution, and per-caller telemetry acceptance gates.
+- [AI observability](ai-observability.md) - LiteLLM caller routing, OpenRouter credentials, authenticated caller identity and tracing retirement.
 - [Cluster Topology](cluster-topology.md) - Talos node roles, API endpoints, scheduling capacity, and control-plane maintenance constraints.
 - [GitOps Flow](gitops-flow.md) - Terragrunt registration, Argo CD runtime ownership, operator exceptions, shared stack inputs, and private OCI publication.
 - [Secrets And Identity](secrets-and-identity.md) - SSM and External Secrets ownership, credential boundaries, Entra and Cordium identities, and application recovery access.

@@ -46,12 +46,6 @@ spec:
             io.cilium.k8s.policy.serviceaccount: harbor-nginx
             k8s:istio.io/dataplane-mode: ambient
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: langfuse
-            k8s:app.kubernetes.io/name: langfuse
-            io.cilium.k8s.policy.serviceaccount: langfuse
-            k8s:app.kubernetes.io/component: web
-            k8s:app.kubernetes.io/instance: langfuse
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: ai
             k8s:app.kubernetes.io/name: litellm
             io.cilium.k8s.policy.serviceaccount: litellm

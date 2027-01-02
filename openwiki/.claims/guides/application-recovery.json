@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c5dd3adecd1fb751c702cbeb4d5b481780939ddcb991780bc84e3afcd094c82a",
+  "pageVersion": "sha256:096b59b3169e0dd437edef8424a4dd91c6ab6241fe275c18ce52930f189529db",
   "claims": [
     {
       "id": "claim_a2d57ee08cae479fadd76536ea1f5918",
@@ -25,10 +25,24 @@
           "version": "repo-lines-v1:sha256:40cb3dbf60df5bad0786088710e6e23b7cc14f84deebbb9635e33767f8002155:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwMWEwNmZkNzgxZjQ2NDZjNWRlZTZmMTI1OGZkMjQwOGM2ZmFmYTI5MzY5NjU3YzI5ZTEyMjEwYTExNWY1OWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhNzAxMDliNTU5OTVjYzIzYzBjYjcxY2E5YmJhZTBmYmM2OWY5OWU3NDQ4NjdhOTBhNDk4MDBmM2ExY2ViNzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzMTQ3NjY3MjdjZWIyYTRkYWUzMWJhMTE4ZjhiNzQ2N2EzN2E4ZTc3MDY4MWMzNjBmMDhhYjA1N2EyMjRiNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_763f5f1692ec4573949d1a2d03d0f18f",
+      "statement": "The Langfuse application retains recovery storage and secrets without running the service or its backup schedule.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl#L11-L16",
+          "version": "repo-lines-v1:sha256:a72f8942aadcc1013cb717f655ff889a8a33736f04042b85c68addba11ca4c36:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDBiMjg1M2ZjMjc3ZWFjMzIyMjNkY2Q0YTY4N2FhNTQxNDIwYzZlMzA3ZmQzYmUyMGE5NGIyYTY3ZTM2ZDExZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2E2ZjRkZGEzZWFlYzAzMGY1NTI4MjgxYWViMjU4ZGZjNGI5MDIwOGViOWU1ZGJkOTFkYmVjYTMxZGJkMWE1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWViNzAyZjJhYTlkNzA4NTE5Nzc4MDEzOWYzYTY5MDdhNTEzYzg3NDFhNTVjZmIyMTM2MzA3OTk0MjM1YjQ1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDAwZmY5NTY1YzBlYjhmNDJiMWJlMWZiOGVlMGJlNzE3OTgzNzQzYTFiY2I2ZWM5MzI4MGNmZmFiMTcwYmE3OCJ9"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/langfuse/kustomization.yaml#L3-L10",
+          "version": "repo-lines-v1:sha256:f6c8ee716e07494a843dabd1a3600ff9a7c14290119db5fe6df4068a774de704:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY2NDg5ZGJjOGUxYWM0MTBlODAwZTVmMTc0ZTU5M2IwOWFlYTNjOWM1OTA3ZjAxMzdkZjdjODIwYWU0NmFhYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ4ZTA0MDM1MWI0MWY4MjVmZDEyODdlYjczM2JhYzYzY2Q3ZDI1NGFhMWUxNmRhODY0MDBlNzIzZDViYmMzOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjVhNjkwZTFmMzA0YmE5MGEzYTI4NGQzOTk3ODYxOWJjZmRiMGQwYjAwNGUyY2EwYWRjN2E3YjRmOTcyMjgxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2026-12-27T19:04:40.234Z"
+    "at": "2027-01-02T01:27:45.949Z"
   }
 }

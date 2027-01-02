@@ -19,7 +19,6 @@ required_pod_security_labels := {
 deny contains msg if {
 	input.kind == "Secret"
 	not harmless_harbor_chart_secret
-	not harmless_langfuse_chart_secret
 	name := object.get(object.get(input, "metadata", {}), "name", "<unknown>")
 	msg := sprintf("raw Kubernetes Secret %q must not be committed; use ExternalSecret, encrypted secret material, or a CI-injected secret path", [name])
 }
@@ -46,18 +45,6 @@ harmless_harbor_chart_secret if {
 	input.type == "Opaque"
 	object.get(input, "stringData", {}) == {}
 	object.get(input, "data", null) == harbor_public_secret_data[input.metadata.name]
-}
-
-# Langfuse 2.1.1 always renders this retained Secret shell. The chart emits no
-# data when SALT, ENCRYPTION_KEY, and NEXTAUTH_SECRET all come from ESO.
-harmless_langfuse_chart_secret if {
-	input.kind == "Secret"
-	metadata := object.get(input, "metadata", {})
-	metadata.name == "langfuse-app"
-	metadata.namespace == "langfuse"
-	object.get(input, "type", "") == "Opaque"
-	object.get(input, "data", null) == null
-	object.get(input, "stringData", {}) == {}
 }
 
 deny contains msg if {
@@ -382,7 +369,6 @@ tailnet_gateways := {
 	"affine": {"namespace": "affine", "hostname": "affine.stinkyboi.com"},
 	"deluge": {"namespace": "media", "hostname": "deluge.stinkyboi.com"},
 	"grafana": {"namespace": "monitoring", "hostname": "grafana.stinkyboi.com"},
-	"langfuse": {"namespace": "langfuse", "hostname": "langfuse.stinkyboi.com"},
 	"litellm": {"namespace": "ai", "hostname": "litellm.stinkyboi.com"},
 	"maintainerr": {"namespace": "media", "hostname": "maintainerr.stinkyboi.com"},
 	"openwiki": {"namespace": "openwiki", "hostname": "openwiki.stinkyboi.com"},
@@ -497,7 +483,6 @@ tailnet_envoy_resources(name) := {"envoyDeployment": {
 		"element": messaging,
 		"matrix": messaging,
 		"immich": small,
-		"langfuse": small,
 		"litellm": small,
 		"maintainerr": bursty,
 		"openclaw": messaging,
@@ -525,7 +510,7 @@ tailnet_envoy_pod(name) := object.union(portable_tailnet_pod(name), {"affinity":
 } else := portable_tailnet_pod(name)
 
 portable_tailnet_pod(name) := pod if {
-	name in {"adguard-admin", "adventurelog", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "langfuse", "litellm", "maintainerr", "n8n", "openwiki", "openclaw", "matrix", "element", "opengym", "rackula", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "syncstorage", "uptime-kuma"}
+	name in {"adguard-admin", "adventurelog", "affine", "dawarich", "deluge", "freqtrade", "grafana", "harbor", "home-assistant", "immich", "litellm", "maintainerr", "n8n", "openwiki", "openclaw", "matrix", "element", "opengym", "rackula", "pinchflat", "pocket-id", "prowlarr", "radarr", "seerr", "shelfmark", "sonarr", "syncstorage", "uptime-kuma"}
 	pod := {
 		"labels": {
 			"istio.io/dataplane-mode": "ambient",
@@ -572,7 +557,7 @@ external_secret_allowed_prefixes := {
 	"nix-builder": {"harbor-proxy-dockerhub-pull"},
 	"cordium-storage": {"harbor-proxy-dockerhub-pull"},
 	"agentbox-storage": {"harbor-proxy-dockerhub-pull"},
-	"ai": {"/homelab/litellm/", "/homelab/multica/", "/homelab/openclaw/", "/homelab/nofx/litellm-token", "/homelab/n8n/litellm-token", "/homelab/grafana/openclaw-alert-hook-token", "/homelab/langfuse/project-public-key", "/homelab/langfuse/project-secret-key"},
+	"ai": {"/homelab/litellm/", "/homelab/multica/", "/homelab/openclaw/", "/homelab/nofx/litellm-token", "/homelab/n8n/litellm-token", "/homelab/grafana/openclaw-alert-hook-token"},
 	"affine": {"/homelab/affine/"},
 	"agentbox-pilot-a": {"/homelab/harbor/agentbox-robot-pull-password"},
 	"agentbox-pilot-b": {"/homelab/harbor/agentbox-robot-pull-password"},
@@ -636,10 +621,6 @@ deny contains msg if {
 			"seerr-harbor-pull": "/homelab/harbor/proxy-ghcr-pull-password",
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 			"harbor-proxy-ghcr-pull": "/homelab/harbor/proxy-ghcr-pull-password",
-		},
-		"langfuse": {
-			"harbor-proxy-dhi-pull": "/homelab/harbor/proxy-dhi-pull-password",
-			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",
 		},
 		"adventurelog": {
 			"harbor-proxy-dockerhub-pull": "/homelab/harbor/proxy-dockerhub-pull-password",

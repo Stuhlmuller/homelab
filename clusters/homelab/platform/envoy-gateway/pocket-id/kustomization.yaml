@@ -101,11 +101,6 @@ patches:
                 io.cilium.k8s.policy.serviceaccount: affine
                 app.kubernetes.io/name: affine
                 app.kubernetes.io/component: server
-            - matchLabels:
-                k8s:io.kubernetes.pod.namespace: langfuse
-                io.cilium.k8s.policy.serviceaccount: langfuse
-                app.kubernetes.io/name: langfuse
-                app.kubernetes.io/component: web
           toPorts:
             - ports: [{port: "15008", protocol: TCP}]
   - target: {kind: AuthorizationPolicy, namespace: envoy-gateway-system}
@@ -138,7 +133,6 @@ patches:
                   - cluster.local/ns/rackula/sa/rackula
                   - cluster.local/ns/immich/sa/immich
                   - cluster.local/ns/affine/sa/affine
-                  - cluster.local/ns/langfuse/sa/langfuse
           to:
             - operation:
                 ports: ["10443"]

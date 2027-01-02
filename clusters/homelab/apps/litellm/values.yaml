@@ -3,13 +3,10 @@ imagePullSecrets:
 image:
   repository: harbor.stinkyboi.com/proxy-ghcr/berriai/litellm-database
   tag: main-stable@sha256:2791e3241d7fa59ad942c54c237fb0d53a140b52fad2bd4b40c14a873dbc14a8
-# Batch Langfuse exports and bound oversized tool/prompt attributes.
 envVars:
   HOME: /home/nonroot
   # The pinned image carries pricing data. Do not fetch it from GitHub at startup.
   LITELLM_LOCAL_MODEL_COST_MAP: "True"
-  OTEL_BSP_SCHEDULE_DELAY: "15000"
-  OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT: "16384"
 environmentSecrets:
   - litellm-provider-keys
 command:
@@ -75,9 +72,6 @@ volumes:
   - name: app-keys
     secret:
       secretName: litellm-app-keys
-  - name: telemetry
-    secret:
-      secretName: litellm-telemetry
   - name: postgres
     secret:
       secretName: litellm-postgres-client
@@ -92,9 +86,6 @@ volumeMounts:
     readOnly: true
   - name: app-keys
     mountPath: /var/run/secrets/litellm-apps
-    readOnly: true
-  - name: telemetry
-    mountPath: /var/run/secrets/litellm-telemetry
     readOnly: true
   - name: postgres
     mountPath: /var/run/secrets/litellm-postgres
@@ -114,7 +105,6 @@ proxy_config:
     log_raw_request_response: false
     callbacks:
       - /etc/litellm-hooks/app_identity.attribution
-      - /etc/litellm-hooks/app_identity.langfuse
   model_list:
     - model_name: openrouter/free
       litellm_params:

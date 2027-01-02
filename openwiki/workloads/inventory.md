@@ -40,14 +40,10 @@ sources:
     resource: repo://clusters/homelab/apps/grafana/backup.py
   - id: openwiki-source-9d23a603c8f15383cfa262cf
     resource: repo://clusters/homelab/apps/grafana/backup.yaml
-  - id: openwiki-source-57ae8a9600db5322502dd569
-    resource: repo://clusters/homelab/apps/langfuse/backup/backup.yaml
-  - id: openwiki-source-4da0a25ed613def43a94626e
-    resource: repo://clusters/homelab/apps/langfuse/httproute.yaml
-  - id: openwiki-source-7d61bf12236892372d9894ad
-    resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/datastores.yaml
-  - id: openwiki-source-827cecf9eca9139ac8e7367a
-    resource: repo://clusters/homelab/apps/langfuse/values.yaml
+  - id: openwiki-source-3a62d87075f123b82d7e0038
+    resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl
+  - id: openwiki-source-c58680b6e23205b700c46529
+    resource: repo://clusters/homelab/apps/langfuse/kustomization.yaml
   - id: openwiki-source-bd06d6b0499111fbfe3b1e84
     resource: repo://clusters/homelab/apps/litellm/values.yaml
   - id: openwiki-source-7644a3926ea60bd8d6fb8efb
@@ -152,10 +148,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/traefik/stack.hcl
   - id: openwiki-source-c930834bd7a98c0fced6f108
     resource: repo://projects/deluge-metrics/daemon-status.py
-generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
+generated: { by: "codex", at: "2027-01-02T01:23:11.669Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-01T01:53:35.131Z
+    at: 2027-01-02T01:23:11.669Z
 ---
 
 # Workload Inventory
@@ -364,8 +360,8 @@ The disabled [upgrade inventory](https://github.com/Stuhlmuller/homelab/blob/dd6
 | `bazarr` | `media` | `clusters/homelab/apps/bazarr` | `IaC/homelab/us-west-2/apps/bazarr/argocd` | One replica. Retained local SQLite/config on `zimaboard-0`, NFS backups, shared `/tv` and `/movies` libraries, and the private Traefik route. The PostSync hook keeps prior archives. The daily 04:45 Pacific backup prunes archives older than 14 days. Each uses its own tokenless service account and the shared backup network deny policy. Verify the HTTP ping, PostSync reconciliation, and the next scheduled backup. | platform-storage, radarr, sonarr |
 | `radarr`               | `media`            | `clusters/homelab/apps/radarr`                  | `IaC/homelab/us-west-2/apps/radarr/argocd`               | One replica prefers large workers outside the Renovate slot. It serves Seerr over the internal Kubernetes Service and imports movies. Kuma checks workload and HTTP readiness. Active config is on `radarr-config-qnap`, nightly config archives are on `radarr-config`, and databases are on `media-postgres`. [Config recovery](../guides/storage-nfs.md#radarr-and-sonarr-configuration-recovery). | cert-manager, istio, deluge, media-postgres, prowlarr, platform-storage                                             |
 | `sonarr`               | `media`            | `clusters/homelab/apps/sonarr`                  | `IaC/homelab/us-west-2/apps/sonarr/argocd`               | One replica prefers large workers outside the Renovate slot. It serves Seerr over the internal Kubernetes Service and imports TV. Kuma checks workload and HTTP readiness. Active config is on `sonarr-config-qnap`, nightly config archives are on `sonarr-config`, and databases are on `media-postgres`. [Config recovery](../guides/storage-nfs.md#radarr-and-sonarr-configuration-recovery). | cert-manager, istio, deluge, media-postgres, prowlarr, platform-storage                                             |
-| `litellm`              | `ai`               | `clusters/homelab/apps/litellm`                 | `IaC/homelab/us-west-2/apps/litellm/argocd`              | internal OpenAI-compatible gateway with `openrouter/free` for app keys and administrator-only Bedrock chat; the SSM `openai-api-key` seeds the encrypted OpenRouter credential in native PostgreSQL once; requests read the database credential. Multica, NOFX, n8n and Kagent have separate inference-only caller identities, and the stopped legacy OpenClaw identity is retained. Trusted caller attribution uses native keys and Langfuse                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | external-secrets, cert-manager, istio, platform-storage                                                             |
-| `langfuse`             | `langfuse`         | `clusters/homelab/apps/langfuse`                | `IaC/homelab/us-west-2/apps/langfuse/argocd`             | operator UI for LiteLLM's trusted caller-attributed traces. The UI at `https://langfuse.stinkyboi.com` uses a private HTTPS Gateway and app sign-in. Active local PVCs: PostgreSQL `20Gi`, Valkey `8Gi`, ClickHouse `100Gi`; S3 raw events retain 30 days. The daily backup runs at 19:35 UTC and tests a ClickHouse restore. The October 25 protected checkpoint and isolated PostgreSQL restore passed. Whole-service recovery across PostgreSQL, ClickHouse, Valkey, raw objects and secrets remains unverified. [Recovery contract](../guides/application-recovery.md#inventory-and-recovery-contracts).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | aws-ssm-parameters, external-secrets, cert-manager, istio, platform-storage, langfuse-blob-storage, envoy-gateway |
+| `litellm`              | `ai`               | `clusters/homelab/apps/litellm`                 | `IaC/homelab/us-west-2/apps/litellm/argocd`              | internal OpenAI-compatible gateway with `openrouter/free` for app keys and administrator-only Bedrock chat; the SSM `openai-api-key` seeds the encrypted OpenRouter credential in native PostgreSQL once; requests read the database credential. Multica, NOFX, n8n and Kagent have separate inference-only caller identities, and the stopped legacy OpenClaw identity is retained. Trusted caller attribution uses native keys                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | external-secrets, cert-manager, istio, platform-storage                                                             |
+| `langfuse`             | `langfuse`         | `clusters/homelab/apps/langfuse`                | `IaC/homelab/us-west-2/apps/langfuse/argocd`             | Retired. Recovery storage and keys only. | aws-ssm-parameters, external-secrets, cert-manager, istio, platform-storage, langfuse-blob-storage |
 | `openclaw` | `ai` | `clusters/homelab/apps/openclaw` | `IaC/homelab/us-west-2/apps/openclaw/stack.hcl` | GitOps requests one legacy gateway replica and schedules daily runtime backups. Earlier shutdown inventory covered node-local SQLite, NAS workspace, snapshots, and four PVC/PV identities. Post-shutdown inventory, off-NAS archive publication, and separate multi-root restore verification passed; compatible old-image boot remains pending. | platform-storage, external-secrets |
 | `n8n`                  | `automation`       | `clusters/homelab/apps/n8n`                     | `IaC/homelab/us-west-2/apps/n8n/argocd`                  | persistent workflows, credential metadata, users, and execution history in n8n-postgres; instance settings and file-backed runtime data on PVC; SSM key bootstraps fresh PVCs only; a dedicated LiteLLM token supplies an internal OpenAI credential override without serializing it in workflows; path-limited Funnel callbacks use `https://n8n-webhook.tail67beb.ts.net`; preserve existing registrations and keep the unsigned Emergency Bot path blocked pending its [signed replacement](../runbooks/tailnet-ingress.md#pending-n8n-signed-emergency-callback); authenticated self-API calls use the plain-HTTP in-cluster Service and are limited to the n8n workload identity; database-aware readiness and liveness recycle n8n when a PostgreSQL interruption leaves its connection pool stale; restricted runtime uses app UID/GID 1000, init UID/GID 65534, RuntimeDefault seccomp, no escalation or capabilities                                            | external-secrets, cert-manager, istio, platform-storage, n8n-postgres, litellm                                      |
 | `renovate` | `automation` | `clusters/homelab/apps/renovate` | `IaC/homelab/us-west-2/apps/renovate/stack.hcl` | Hourly full dry run using `renovate-cache-nfs41`. [Operate Renovate](../guides/renovate.md) · [Migration status](../exec-plans/active/renovate-in-cluster.md) | aws-ssm-parameters, external-secrets, platform-storage, argocd-image-updater |
@@ -431,31 +427,16 @@ State tombstones, active migration helpers, and rollback assets remain; see the
 
 The original LiteLLM native-key cutover imported four service keys into its
 PostgreSQL database. Native API listing and revocation passed. Subsequent
-caller rollouts still require fresh attributed Langfuse generations. See
+caller rollouts require authenticated inference checks. See
 [AI observability](../architecture/ai-observability.md).
 
-Langfuse web delays liveness checks by ten minutes for migrations. It
-requests `150m` CPU and `816Mi` memory with a `2Gi` memory limit. Required affinity excludes
-`zimaboard-2`. Web prefers the two larger workers and can fall back to `acer`.
-Web, worker and Valkey return to one replica after the October 10 offline AOF
-repair. A credential-free inspector was used for capture and approved promotion;
-Argo pruned it in a separate revision before this writer restart. The separate 1Gi
-`langfuse-migration-recovery` NFS claim preserves private recovery artifacts.
-Web and worker egress selects CoreDNS, the three datastores over HBONE
-and the regional S3 bucket endpoint over HTTPS. The [DNS proxy rule](https://docs.cilium.io/en/stable/security/policy/layer3/)
-lets CoreDNS answer service lookups and search suffixes. Only the configured
-bucket name grants TCP 443 to its resolved IPs. Those IPs can be shared.
-The AWS permission boundary still determines which objects can be read
-or written. Check DNS proxy counters, FQDN cache entries and end-to-end
-ingestion before enforcement.
-Pod readiness does not establish UI or telemetry acceptance; see
-[AI observability](../architecture/ai-observability.md).
+Langfuse has no runtime, ingress or scheduled backup. Preserve all nine claims.
 
 [Multica](../guides/storage-nfs.md#multica-retirement) is retired. Preserve archives and snapshots independently
 from the former database, upload, workspace and runtime volumes.
 The [recovery adapter](../guides/application-recovery.md) remains for
 archive verification. The [pgvector update procedure](../guides/pgvector-pg17-update.md)
-covers the remaining Langfuse consumer. Do not recreate retired workloads
+is historical for Langfuse. Do not recreate retired workloads
 to validate an upgrade.
 
 Before shutdown, legacy OpenClaw's managed `gh` and Git HTTPS helper renewed homelab-scoped GitHub App

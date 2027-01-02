@@ -1,9 +1,15 @@
 ---
 type: architecture
 title: "AI observability"
-description: "LiteLLM caller routing, OpenRouter credentials, Langfuse attribution, and per-caller telemetry acceptance gates."
+description: "LiteLLM caller routing, OpenRouter credentials, authenticated caller identity and tracing retirement."
 tags: ["homelab", "navigation"]
 sources:
+  - id: openwiki-source-3a62d87075f123b82d7e0038
+    resource: repo://clusters/homelab/apps/langfuse/identity-chart/templates/local-storage.tpl
+  - id: openwiki-source-c58680b6e23205b700c46529
+    resource: repo://clusters/homelab/apps/langfuse/kustomization.yaml
+  - id: openwiki-source-bd06d6b0499111fbfe3b1e84
+    resource: repo://clusters/homelab/apps/litellm/values.yaml
   - id: openwiki-source-1c01bd802a0b83fafcb0ad5f
     resource: repo://clusters/homelab/apps/n8n/externalsecret.yaml
   - id: openwiki-source-f427f1b1efc2cb8efcdc22c3
@@ -14,33 +20,29 @@ sources:
     resource: repo://clusters/homelab/apps/openclaw/assistant/config.json
   - id: openwiki-source-c57b21a36000ab1c2d16e210
     resource: repo://clusters/homelab/apps/openclaw/assistant/install_sections.py
-generated: { by: "codex", at: "2026-12-29T04:29:36.087Z" }
+generated: { by: "codex", at: "2027-01-02T01:23:11.669Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-29T04:29:36.087Z
+    at: 2027-01-02T01:23:11.669Z
 ---
 
 # AI observability
 
-Langfuse is the operator UI for prompts, outputs, errors and token usage.
-LiteLLM is the in-cluster inference gateway. It authenticates named callers
-with dedicated keys scoped to `openrouter/free` and emits trusted application
-attribution to Langfuse. Gateway administrators can also use the Bedrock
+Langfuse is retired. The [retained resources](../../clusters/homelab/apps/langfuse/kustomization.yaml)
+preserve recovery storage and secrets. No service or scheduled backup runs.
+LiteLLM keeps its [caller checks](../../projects/litellm-gateway/app_identity.py)
+without exporting traces. Verify authenticated inference directly.
+Earlier Langfuse acceptance records below are historical.
+
+LiteLLM authenticates named callers with dedicated keys scoped to
+`openrouter/free`. Gateway administrators can also use the Bedrock
 chat routes below. LiteLLM signs those requests with a mounted AWS
 credentials profile. The initial OpenRouter credential came from
 `/homelab/litellm/openai-api-key`. The active credential is now held in the
 native database.
 
-[Cilium rules](../../clusters/homelab/apps/langfuse/cilium-networkpolicy.yaml)
-limit web and store ingress to named clients over HBONE. The
-[Istio policies](../../clusters/homelab/apps/langfuse/authorizationpolicy.yaml)
-require mTLS and authorize the inner port for each server. Store egress is
-closed. Web and worker still need S3 access for raw events. Verify fresh
-ingestion separately from UI health after a change.
-
 The gateway rejects request-supplied callback, tracing and credential overrides
-before LiteLLM parses them. Langfuse credentials are file-mounted, never passed
-by callers. See the [gateway contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md).
+before LiteLLM parses them. See the [gateway contract](https://github.com/Stuhlmuller/homelab/blob/3b2256219bcc0cb70596a94fc17e66491e284a9f/clusters/homelab/apps/litellm/README.md).
 
 ## Bedrock chat
 
@@ -166,7 +168,7 @@ Before native credential import, the `litellm-app-keys` revision `v2`
 refreshed the mounted OpenRouter credential after protected SSM injection. In
 the current gateway, SSM refreshes the bootstrap slot. After the provider
 import marker exists, rotate the active credential in LiteLLM and verify a
-gateway generation and its Langfuse trace. Follow the
+gateway generation. Follow the
 [OpenRouter credential procedure](../guides/secrets-aws-ssm.md#ai-gateway-contract).
 
 | Caller | Gateway identity | State |
