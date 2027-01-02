@@ -66,13 +66,8 @@ class PromotionTests(unittest.TestCase):
             with (
                 patch.object(p, "fetch", side_effect=lookup),
                 patch.object(p, "kubernetes", return_value={"items": [{"spec": spec}]}),
-                patch.object(p.time, "time", return_value=10) as clock,
+                patch.object(p.time, "time", return_value=10),
             ):
-                self.assertEqual(
-                    json.loads(get("tags/list")), {"name": repo, "tags": []}
-                )
-                get("manifests/v1", 404)
-                clock.return_value += p.WAIT
                 self.assertEqual(json.loads(get("tags/list"))["tags"], ["v1"])
                 self.assertEqual(get("manifests/v1"), body)
 
@@ -141,11 +136,10 @@ class PromotionTests(unittest.TestCase):
             patch.object(p, "channels", return_value={tag: targets}),
             patch.object(p, "fetch", side_effect=lookup),
             patch.object(p, "require_recovery", return_value=amd64) as recovery,
-            patch.object(p.time, "time", return_value=10) as clock,
+            patch.object(p.time, "time", return_value=10),
         ):
             self.assertEqual(json.loads(get("tags/list"))["tags"], [])
             self.assertEqual(warmed, [base + "manifests/" + amd64])
-            clock.return_value += p.WAIT
             scan = {"scan_status": "Pending"}
             self.assertEqual(json.loads(get("tags/list"))["tags"], [])
             get("manifests/" + tag, 404)
@@ -162,14 +156,14 @@ class PromotionTests(unittest.TestCase):
     def test_queue_survives_reopen_and_skips_intermediate_releases(self):
         select = p.select_digest
         a, b, c = map(digest, [b"a", b"b", b"c"])
-        self.assertIsNone(select("one", 0, a))
-        self.assertIsNone(select("one", 1, a))
-        self.assertIsNone(select("one", 2, b))
-        self.assertIsNone(select("one", 604799, c))
-        self.assertEqual(select("one", 604800), a)
-        self.assertEqual(select("one", 604802), b)
-        self.assertEqual(select("one", 1209599), c)
-        self.assertIsNone(select("other", 1209599, c))
+        self.assertEqual(select("one", 0, a), a)
+        self.assertEqual(select("one", 1, a), a)
+        self.assertEqual(select("one", 2, b), b)
+        path = p.history_path("one")
+        path.write_text(json.dumps([[0, a], [2, b], [3, c]]))
+        self.assertEqual(select("one", 3), c)
+        self.assertEqual(json.loads(path.read_text()), [[3, c]])
+        self.assertIsNone(select("other", 3))
         with self.assertRaises(ValueError):
             select("one", 1)
         for path in p.STATE.iterdir():
@@ -177,7 +171,7 @@ class PromotionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             select("one", 1300000, b)
 
-    def test_skip_monitor_excludes_pauses_and_honors_first_wait(self):
+    def test_skip_monitor_excludes_pauses_and_reports_first_observation(self):
         image = {"imageName": p.HARBOR + "/example:stable", "alias": "server"}
         settings = {"updateStrategy": "digest"}
         ref = {"namePattern": "test", "images": [image], "commonUpdateSettings": settings}
@@ -186,9 +180,9 @@ class PromotionTests(unittest.TestCase):
         with patch.object(p, "kubernetes", return_value={"items": [item]}), patch.dict(p.SERVED, clear=True):
             self.assertIn('alias="server"} 0\n', p.metrics())
             p.select_digest(path, 10, digest(b"a"))
-            self.assertIn(" 604810\n", p.metrics())
-            p.SERVED[path] = 604820
-            self.assertIn(" 604820\n", p.metrics())
+            self.assertIn(" 10\n", p.metrics())
+            p.SERVED[path] = 20
+            self.assertIn(" 20\n", p.metrics())
             settings["ignoreTags"] = ["*"]
             self.assertNotIn('alias="server"', p.metrics())
 
@@ -198,17 +192,17 @@ class PromotionTests(unittest.TestCase):
         upstream = self.enterContext(patch.object(p, "fetch"))
         clock = self.enterContext(patch.object(p.time, "time", return_value=10))
         upstream.return_value = (200, {"Docker-Content-Digest": digest(b"a")}, b"a")
-        self.assertEqual(json.loads(get("tags/list"))["tags"], [])
-        get("manifests/stable", 404)
-        clock.return_value += 604800
+        self.assertEqual(json.loads(get("tags/list"))["tags"], ["stable"])
+        self.assertEqual(get("manifests/stable"), b"a")
         upstream.return_value = (200, {"Docker-Content-Digest": digest(b"b")}, b"b")
         self.assertEqual(json.loads(get("tags/list"))["tags"], ["stable"])
+        upstream.return_value = (200, {}, b"a")
         get("manifests/stable", 503)
-        self.assertEqual(upstream.call_args.args[1], BASE + "manifests/" + digest(b"a"))
+        self.assertEqual(upstream.call_args.args[1], BASE + "manifests/" + digest(b"b"))
         upstream.return_value = (404, {}, b"")
         get("manifests/stable", 404)
-        upstream.return_value = (200, {"Docker-Content-Digest": digest(b"a")}, b"a")
-        self.assertEqual(get("manifests/stable"), b"a")
+        upstream.return_value = (200, {"Docker-Content-Digest": digest(b"b")}, b"b")
+        self.assertEqual(get("manifests/stable"), b"b")
         self.assertEqual(p.SERVED[BASE + "manifests/stable"], clock.return_value)
         upstream.return_value = (200, {"Docker-Content-Digest": digest(b"a")}, b"x")
         get("tags/list", 503)
@@ -302,8 +296,6 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(json.loads(get("tags/list"))["tags"], [])
             history = p.history_path("/v2/mirror/" + self.image["imageName"].replace(":", "/manifests/"))
             self.assertEqual(json.loads(history.read_text())[0][1], expected)
-            self.clock.return_value += p.WAIT
-            self.assertEqual(json.loads(get("tags/list"))["tags"], [])
             policy["spec"]["variables"][0]["expression"] = repr(self.image["imageName"] + "@" + expected)
             self.assertEqual(json.loads(get("tags/list"))["tags"], [self.channel])
 
@@ -319,23 +311,16 @@ class ReleaseTests(unittest.TestCase):
         source["targetRevision"] = "1.27.3"
         source["helm"]["parameters"] = [{"name": "pilot.image", "value": self.summary[0]}]
         self.assertIsNone(self.resolve())
-        self.clock.return_value += p.WAIT
-        self.assertIsNone(self.resolve())
         source["targetRevision"] = "1.32.2"
         self.assertEqual(self.resolve(), digest(b"1.32.2-distroless"))
         source["helm"]["parameters"][0]["value"] = "foreign/" + self.summary[0]
         with self.assertRaises(ValueError):
             self.resolve()
 
-    def test_release_order_major_and_delay(self):
-        self.assertIsNone(self.resolve())
-        self.clock.return_value += p.WAIT - 1
-        self.tags += ["1.8.1", "2.0.0"]
-        self.assertIsNone(self.resolve())
-        self.clock.return_value += 1
+    def test_release_order_major_without_delay(self):
         self.assertEqual(self.resolve(), digest(b"1.10.0"))
+        self.tags += ["1.8.1", "2.0.0"]
         self.summary[:] = [self.name + ":" + self.channel + "@" + digest(b"1.10.0")]
-        self.clock.return_value += p.WAIT
         self.assertEqual(self.resolve(), digest(b"2.0.0"))
         self.tags.remove("2.0.0")
         with self.assertRaises(ValueError):
@@ -356,8 +341,6 @@ class ReleaseTests(unittest.TestCase):
             patch.object(p, "archive_current", return_value=False) as check,
         ):
             self.assertIsNone(self.resolve())
-            self.clock.return_value += p.WAIT
-            self.assertIsNone(self.resolve())
             check.assert_called_once_with(
                 "proxy-dockerhub/grafana/grafana", self.clock.return_value
             )
@@ -370,9 +353,6 @@ class ReleaseTests(unittest.TestCase):
         self.image["imageName"] = self.name + ":" + self.channel
         self.summary[:] = [self.name + ":1.0.0@" + digest(b"1.0.0")]
         path = "/v2/" + self.repo + "/manifests/1.0.0"
-        self.assertIsNone(self.resolve())
-        self.assertIsNone(p.delayed_digest(self.repo, "1.0.0", path, digest(b"1.0.0")))
-        self.clock.return_value += p.WAIT
         job = {"spec": {}, "status": {}}
         lookup = p.kubernetes
 
@@ -386,14 +366,15 @@ class ReleaseTests(unittest.TestCase):
 
         with patch.object(p, "kubernetes", side_effect=read):
             self.assertIsNone(self.resolve())
-            self.assertIsNone(p.delayed_digest(self.repo, "1.0.0", path))
+            self.assertIsNone(p.channel_digest(self.repo, "1.0.0", path, digest(b"1.0.0")))
+            self.assertIsNone(p.channel_digest(self.repo, "1.0.0", path))
             job["status"] = {
-                "lastScheduleTime": "1970-01-08T00:00:00Z",
-                "lastSuccessfulTime": "1970-01-08T00:00:01Z",
+                "lastScheduleTime": "1970-01-01T00:00:00Z",
+                "lastSuccessfulTime": "1970-01-01T00:00:01Z",
             }
             self.assertEqual(self.resolve(), digest(b"1.10.0"))
             self.assertEqual(
-                p.delayed_digest(self.repo, "1.0.0", path), digest(b"1.0.0")
+                p.channel_digest(self.repo, "1.0.0", path), digest(b"1.0.0")
             )
             job["status"]["active"] = [{}]
             self.assertIsNone(self.resolve())
@@ -423,14 +404,10 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(p.channels(self.repo), {})
 
     def test_installed_override_blocks_older_eligible_release(self):
-        self.assertIsNone(self.resolve())
-        self.clock.return_value += p.WAIT
         self.tags.append("2.0.0")
         self.app["spec"]["sources"][0]["helm"]["parameters"] = [
             {"name": "image.tag", "value": "2.0.0@" + digest(b"2.0.0")}
         ]
-        self.assertIsNone(self.resolve())
-        self.clock.return_value += p.WAIT
         self.assertEqual(self.resolve(), digest(b"2.0.0"))
 
     def test_prefixed_single_source_and_verified_unlisted_pin(self):
@@ -439,8 +416,6 @@ class ReleaseTests(unittest.TestCase):
         self.app["spec"] = {"source": {"helm": {}}}
         self.summary[:] = [self.name + ":v0.0.36@" + digest(b"v0.0.36")]
         self.tags = ["1.0.0", "v0.0.39", "v0.0.40-beta"]
-        self.assertIsNone(self.resolve())
-        self.clock.return_value += p.WAIT
         self.assertEqual(self.resolve(), digest(b"v0.0.39"))
 
     def test_syncstorage_uses_exact_restic_cronjob_pin_between_runs(self):
@@ -505,8 +480,6 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.resolve()
         self.settings["forceUpdate"] = True
-        self.assertIsNone(self.resolve())
-        self.clock.return_value += p.WAIT
         self.assertEqual(self.resolve(), digest(b"1.10.0"))
         self.app["spec"]["source"]["kustomize"]["images"] = [
             self.name + "=" + self.name + ":" + self.channel + "@" + digest(b"unknown")
@@ -514,15 +487,12 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             self.resolve()
 
-    def test_registry_verifies_delayed_digest_and_forwards_challenge(self):
+    def test_registry_verifies_channel_digest_and_forwards_challenge(self):
         get = registry_client(self)
         with patch.object(
             p, "fetch", return_value=(401, {"WWW-Authenticate": "Bearer"}, b"")
         ):
             get("tags/list", 401)
-        self.assertEqual(json.loads(get("tags/list"))["tags"], [])
-        get("manifests/" + self.channel, 404)
-        self.clock.return_value += p.WAIT
         self.assertEqual(json.loads(get("tags/list"))["tags"], [self.channel])
         self.assertEqual(get("manifests/" + self.channel), b"1.10.0")
         self.settings["ignoreTags"] = ["*"]
@@ -746,7 +716,7 @@ class MediaTests(unittest.TestCase):
                 patch.object(p, "channels", return_value=registrations),
                 patch.object(p, "select_digest", return_value=self.new),
             ):
-                self.assertEqual(p.delayed_digest(repo, "shared", "path"), self.new)
+                self.assertEqual(p.channel_digest(repo, "shared", "path"), self.new)
                 lookup = p.kubernetes
                 for job in jobs:
                     with patch.object(
@@ -758,13 +728,13 @@ class MediaTests(unittest.TestCase):
                             else lookup(path)
                         ),
                     ):
-                        self.assertIsNone(p.delayed_digest(repo, "shared", "path"))
+                        self.assertIsNone(p.channel_digest(repo, "shared", "path"))
                         if "curlimages" in repo:
                             self.assertEqual(
-                                p.delayed_digest(repo, "latest", "path"), self.new
+                                p.channel_digest(repo, "latest", "path"), self.new
                             )
                 targets.append(("unknown", {}, False))
-                self.assertIsNone(p.delayed_digest(repo, "shared", "path"))
+                self.assertIsNone(p.channel_digest(repo, "shared", "path"))
 
     def test_pinchflat_python_requires_its_own_scheduled_backup(self):
         targets = [("pinchflat", {}, False), ("devlake", {}, False)]
@@ -875,7 +845,7 @@ class MediaTests(unittest.TestCase):
             patch.object(p, "channels", return_value=channels),
             patch.object(p, "select_digest", return_value=self.new),
         ):
-            self.assertEqual(p.delayed_digest(repo, "18", "path"), self.new)
+            self.assertEqual(p.channel_digest(repo, "18", "path"), self.new)
             for job in (
                 "harbor/cronjobs/harbor-postgres-backup",
                 "automation/cronjobs/n8n-postgres-backup",
@@ -891,14 +861,14 @@ class MediaTests(unittest.TestCase):
                         else lookup(path)
                     ),
                 ):
-                    self.assertIsNone(p.delayed_digest(repo, "18", "path"))
-                    self.assertEqual(p.delayed_digest(repo, "14", "path"), self.new)
+                    self.assertIsNone(p.channel_digest(repo, "18", "path"))
+                    self.assertEqual(p.channel_digest(repo, "14", "path"), self.new)
             self.restore["spec"]["suspend"] = True
-            self.assertIsNone(p.delayed_digest(repo, "14", "path"))
-            self.assertEqual(p.delayed_digest(repo, "18", "path"), self.new)
+            self.assertIsNone(p.channel_digest(repo, "14", "path"))
+            self.assertEqual(p.channel_digest(repo, "18", "path"), self.new)
             shared.append(("unknown", {}, False))
-            self.assertIsNone(p.delayed_digest(repo, "18", "path"))
-            self.assertIsNone(p.delayed_digest(repo, "missing", "path"))
+            self.assertIsNone(p.channel_digest(repo, "18", "path"))
+            self.assertIsNone(p.channel_digest(repo, "missing", "path"))
 
     def test_every_media_app_requires_its_own_config_backup(self):
         for name in p.MEDIA:
@@ -968,16 +938,11 @@ class MediaTests(unittest.TestCase):
         self.restore["spec"]["suspend"] = True
         self.assertIsNone(p.media_digest("sonarr", self.new))
 
-    def test_delayed_release_and_completion(self):
+    def test_immediate_release_and_completion(self):
         repo = "proxy-ghcr/linuxserver/sonarr"
         path = "/v2/" + repo + "/manifests/latest"
-        self.assertIsNone(p.delayed_digest(repo, "latest", path, self.new))
-        self.now.return_value += p.WAIT
-        for job in (self.job, self.restore):
-            for key, value in job["status"].items():
-                job["status"][key] = value.replace("1970-01-01", "1970-01-08")
-        self.assertEqual(p.delayed_digest(repo, "latest", path, self.new), self.new)
-        self.assertEqual(p.delayed_digest(repo, "latest", path), self.new)
+        self.assertEqual(p.channel_digest(repo, "latest", path, self.new), self.new)
+        self.assertEqual(p.channel_digest(repo, "latest", path), self.new)
         self.param["value"] = "latest@" + self.new
         self.container["image"] = self.container["image"].replace(self.old, self.new)
         self.assertIsNone(p.media_digest("sonarr", self.new))

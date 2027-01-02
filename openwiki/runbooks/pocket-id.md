@@ -20,10 +20,10 @@ sources:
     resource: repo://clusters/homelab/apps/uptime-kuma/status-pages/httproute.yaml
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2027-01-02T01:23:11.669Z" }
+generated: { by: "codex", at: "2027-01-02T07:03:05.028Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-02T04:20:58.378Z
+    at: 2027-01-02T07:03:05.028Z
 ---
 
 # Pocket ID enrollment and recovery
@@ -79,8 +79,8 @@ Secrets outside any dependency on this issuer.
 ## Server updates
 
 Image Updater tracks stable `vX.Y.Z` releases across majors through the
-Harbor GHCR proxy. The [seven-day promotion window](../guides/argocd-image-updater.md#seven-day-promotion)
-starts when the adapter verifies the release. Keep the numeric bootstrap
+Harbor GHCR proxy. [Stable promotion](../guides/argocd-image-updater.md#stable-promotion)
+requires release verification and a successful restore check. Keep the numeric bootstrap
 pin in `server.yaml`. PostgreSQL and the backup jobs upgrade separately.
 
 After promotion, check the issuer discovery document and compare its

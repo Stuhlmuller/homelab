@@ -18,7 +18,6 @@ DHI_PROXY = "proxy-dhi/"
 DHI_SCAN_AUTH = Path("/dhi-scan/auth")
 ACCOUNT = Path("/var/run/secrets/kubernetes.io/serviceaccount")
 STATE = Path("/history")
-WAIT = 7 * 86400
 LOCK = threading.Lock()
 RELEASE = "stable-semver-"
 NUMBER = r"(?:0|[1-9][0-9]*)"
@@ -47,7 +46,7 @@ def history_path(channel):
 def select_digest(
     channel, now, digest=None, release=None, installed=(), minimum=(0, 0, 0)
 ):
-    """Keep the latest eligible observation and all subsequent changes."""
+    """Keep the current digest and retain version mappings for installed overrides."""
     path = history_path(channel)
     with LOCK:
         try:
@@ -56,20 +55,25 @@ def select_digest(
             history = []
         if history and now < history[-1][0]:
             raise ValueError("clock moved backwards")
-        queue = history.copy()
+        queue = history
         if release:
-            # Keep the release mapping even after a newer version becomes
-            # eligible. A delayed rollout may still report an earlier digest.
             known = {item[1]: version(item[2]) for item in history}
             minimum = max([minimum, *(known[d] for d in installed)])
             if history and version(release) < version(history[-1][2]):
                 raise ValueError("release list regressed")
             if not queue or queue[-1][1:] != [digest, release]:
-                queue.append([now, digest, release])
-        elif digest and (not queue or queue[-1][1] != digest):
-            queue.append([now, digest])
-        while not release and len(queue) > 1 and queue[1][0] <= now - WAIT:
-            queue.pop(0)
+                queue = [*history, [now, digest, release]]
+        elif digest and (not history or history[-1][1] != digest):
+            queue = [[now, digest]]
+        else:
+            queue = history[-1:]
+        if not queue:
+            return None
+        entry = queue[-1]
+        if not re.fullmatch(DIGEST, entry[1]):
+            raise ValueError("invalid digest")
+        if release and version(entry[2]) < minimum:
+            return None
         if queue != history:
             tmp = path.with_suffix(".tmp")
             with tmp.open("w") as stream:
@@ -78,13 +82,7 @@ def select_digest(
                 os.fsync(stream.fileno())
             tmp.replace(path)
             print("history", channel, queue[-1], flush=True)
-        entry = next((item for item in reversed(queue) if item[0] <= now - WAIT), None)
-        if entry is None or (release and version(entry[2]) < minimum):
-            return None
-        approved = entry[1]
-        if not re.fullmatch(DIGEST, approved):
-            raise ValueError("invalid digest")
-        return approved
+        return entry[1]
 
 
 def fetch(host, path, headers, context=None):
@@ -272,7 +270,7 @@ def dhi_candidate(repository, tag, targets, headers):
     if recently_cached is None and manifest_digest(base, digest, headers) != digest:
         raise ValueError("DHI proxy returned a different manifest")
     candidate = select_digest(base + tag, time.time(), digest)
-    if not candidate or not (recently_cached if candidate == digest else scanned_dhi(repository, candidate)):
+    if not recently_cached:
         return None
     # Preserve the recovery policy of the original replicated DHI channel.
     name = repository.removeprefix(DHI_PROXY)
@@ -281,7 +279,7 @@ def dhi_candidate(repository, tag, targets, headers):
 
 
 def stable_digest(repository, channel, targets, headers):
-    """Resolve the highest stable tag through Harbor before starting its wait."""
+    """Resolve the highest stable tag through Harbor."""
     storage = "mirror/" + BOOTSTRAP[repository] if repository in BOOTSTRAP else repository
     suffix = NETWORK_VARIANTS.get(storage, "")
     floor = channel.removeprefix(RELEASE).removesuffix(suffix)
@@ -323,10 +321,9 @@ def stable_digest(repository, channel, targets, headers):
     candidate = select_digest(
         base + channel, time.time(), digest, latest, installed, minimum
     )
+    if candidate is None:
+        return None
     if suffix:
-        # Never promote an older queued digest against a newer chart or policy.
-        if candidate != digest:
-            return None
         if suffix == "-distroless":
             for name, image, _ in targets:
                 if "helm" in image["manifestTargets"]:
@@ -788,7 +785,7 @@ def require_recovery(repository, tag, candidate, targets=None):
     return candidate if all(archive_current(repo, now) for repo in archives) else None
 
 
-def delayed_digest(repository, tag, path, digest=None, headers=None):
+def channel_digest(repository, tag, path, digest=None, headers=None):
     candidate = select_digest(path, time.time(), digest)
     name = repository.removeprefix("proxy-ghcr/linuxserver/")
     if name in MEDIA and repository == "proxy-ghcr/linuxserver/" + name:
@@ -839,7 +836,7 @@ def metrics():
         path = f"/v2/{repo}/manifests/{tag}"
         try:
             first = json.loads(history_path(path).read_text())[0][0]
-            progress = max(first + WAIT, SERVED.get(path, 0))
+            progress = max(first, SERVED.get(path, 0))
         except FileNotFoundError:
             progress = 0
         labels = f'application={json.dumps(app)},alias={json.dumps(image["alias"])}'
@@ -924,7 +921,7 @@ class Registry(BaseHTTPRequestHandler):
                         eligible.append(tag)
                     continue
                 digest = manifest_digest(base, tag, headers)
-                if delayed_digest(repository, tag, base + tag, digest, headers):
+                if channel_digest(repository, tag, base + tag, digest, headers):
                     eligible.append(tag)
             return self.reply(
                 200,
@@ -945,7 +942,7 @@ class Registry(BaseHTTPRequestHandler):
                 targets = channels(repository)[reference]
                 reference = stable_digest(repository, reference, targets, headers)
             else:
-                reference = delayed_digest(repository, reference, path, headers=headers)
+                reference = channel_digest(repository, reference, path, headers=headers)
             if not reference:
                 return self.send_error(404)
             path = base + reference
