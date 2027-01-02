@@ -1,6 +1,11 @@
 data "aws_caller_identity" "current" {}
 data "aws_region" "current" {}
 
+data "aws_kms_key" "recovery" {
+  count  = var.recovery_role_arn == null ? 0 : 1
+  key_id = local.kms_alias
+}
+
 locals {
   bucket_arn = "arn:aws:s3:::${var.bucket_name}"
   kms_alias  = "arn:aws:kms:${var.aws_region}:${var.expected_account_id}:alias/aws/s3"
@@ -103,7 +108,7 @@ resource "aws_s3_bucket_policy" "backup" {
       }] : statement if var.recovery_role_arn != null], [for key, value in {
       "aws:PrincipalArn"                               = var.recovery_role_arn
       "s3:x-amz-server-side-encryption"                = "aws:kms"
-      "s3:x-amz-server-side-encryption-aws-kms-key-id" = local.kms_alias
+      "s3:x-amz-server-side-encryption-aws-kms-key-id" = one(data.aws_kms_key.recovery[*].arn)
       } : {
       Effect    = "Deny"
       Principal = "*"

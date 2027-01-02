@@ -133,6 +133,11 @@ run "instant_retrieval_preserves_versions" {
 }
 
 run "scoped_recovery_uploads" {
+  override_data {
+    target = data.aws_kms_key.recovery
+    values = { arn = "arn:aws:kms:us-east-1:123456789012:key/12345678-1234-1234-1234-123456789012" }
+  }
+
   command = plan
 
   variables {
@@ -153,7 +158,7 @@ run "scoped_recovery_uploads" {
       merge([for s in slice(jsondecode(aws_s3_bucket_policy.backup.policy).Statement, 4, 7) : s.Condition.StringNotEquals]...) == {
         "aws:PrincipalArn"                               = var.recovery_role_arn
         "s3:x-amz-server-side-encryption"                = "aws:kms"
-        "s3:x-amz-server-side-encryption-aws-kms-key-id" = local.kms_alias
+        "s3:x-amz-server-side-encryption-aws-kms-key-id" = "arn:aws:kms:us-east-1:123456789012:key/12345678-1234-1234-1234-123456789012"
       }
     )
     error_message = "Only the operator can create encrypted recovery objects in the two approved paths."
