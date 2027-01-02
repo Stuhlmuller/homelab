@@ -39,6 +39,7 @@ variable "image_update" {
       source_paths     = set(string)
       use_proxy_reader = optional(bool, false)
       force_update     = optional(bool, false)
+      paused           = optional(bool, false)
       helm = optional(object({
         name = optional(string)
         tag  = optional(string)

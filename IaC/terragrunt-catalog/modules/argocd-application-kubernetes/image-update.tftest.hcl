@@ -433,3 +433,26 @@ run "reject_thanos_operator_override" {
   }
   expect_failures = [var.image_update]
 }
+
+run "pause_only_volatile_queue" {
+  command = plan
+  variables {
+    image_update = {
+      images = [for name in ["server", "queue"] : {
+        alias        = name
+        image_name   = "harbor.stinkyboi.com/mirror/example/${name}:stable"
+        source_paths = ["clusters/homelab/apps/test/values.yaml"]
+        helm         = { spec = "${name}.image" }
+        paused       = name == "queue"
+      }]
+    }
+  }
+  assert {
+    condition = (
+      length(local.image_updater_manifest.spec.commonUpdateSettings.ignoreTags) == 0 &&
+      !can(local.image_updater_manifest.spec.applicationRefs[0].images[0].commonUpdateSettings.ignoreTags) &&
+      local.image_updater_manifest.spec.applicationRefs[0].images[1].commonUpdateSettings.ignoreTags[0] == "*"
+    )
+    error_message = "A queue hold must not pause its server or override an application-wide hold."
+  }
+}

@@ -6,9 +6,9 @@ inputs = {
   defaults     = local.shared.argocd_defaults
   dependencies = ["../../external-secrets/argocd", "../../cert-manager/argocd", "../../istio/argocd", "../../platform-storage/argocd", "../../argocd-image-updater/argocd"]
   image_update = {
-    # Keep the serving pin until a paired database and PVC restore is verified.
-    paused = true
     images = [{
+      # The migration and server share an image and require a fresh fenced checkpoint.
+      paused           = true
       alias            = "affine"
       image_name       = "harbor.stinkyboi.com/proxy-ghcr/toeverything/affine:0.27.5"
       source_paths     = ["clusters/homelab/apps/affine/deployment.yaml"]
@@ -21,6 +21,8 @@ inputs = {
       use_proxy_reader = true
       kustomize        = { name = "harbor.stinkyboi.com/proxy-dhi/pgvector" }
       }, {
+      # A live queue transfer must precede replacement of this memory-only Pod.
+      paused           = true
       alias            = "redis"
       image_name       = "harbor.stinkyboi.com/proxy-dockerhub/library/redis:8.2.13-bookworm"
       source_paths     = ["clusters/homelab/apps/affine/redis.yaml"]

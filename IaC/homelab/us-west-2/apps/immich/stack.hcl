@@ -15,7 +15,6 @@ inputs = {
     "../../argocd-image-updater/argocd",
   ]
   image_update = {
-    paused = true
     images = [{
       alias            = "immich"
       image_name       = "${local.image}:release"
@@ -29,6 +28,8 @@ inputs = {
       use_proxy_reader = true
       kustomize        = { name = "harbor.stinkyboi.com/proxy-ghcr/immich-app/postgres" }
       }, {
+      # A live queue transfer must precede replacement of this memory-only Pod.
+      paused           = true
       alias            = "valkey"
       image_name       = "harbor.stinkyboi.com/proxy-dockerhub/valkey/valkey:9"
       source_paths     = ["clusters/homelab/apps/immich/valkey.yaml"]

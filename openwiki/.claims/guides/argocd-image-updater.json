@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0fb73665e5b2a5c913521af55bc583a7def958f5c0167a59b110ea72e4ce7b72",
+  "pageVersion": "sha256:154d0b586fcdd8bc6da7fb48523332a11cfa36d3c263ccd00e3cd49b3c135597",
   "claims": [
     {
       "id": "claim_7ca3093989c54392a59aa3da83066a09",
@@ -224,11 +224,15 @@
     },
     {
       "id": "claim_1f3b4c97cb3d40a3a6a09eb603a2d0e2",
-      "statement": "Immich registration remains paused. Its distinct server and PostgreSQL targets both require a successful scheduled immich-postgres-backup within 30 hours.",
+      "statement": "Immich server and PostgreSQL updates require a successful scheduled immich-postgres-backup within 30 hours.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/immich/stack.hcl#L18-L30",
-          "version": "repo-lines-v1:sha256:e5c8f6fc6c10724cb31d7942490396467a269891bddb9946459d3fd1bfa0d1d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjYjE5NzVkMjY5MjNjMjEwYjllNGRhZTJiM2NjODQ4ZjIyOTUzMTMxYzNjMDA5MTRkNmUzZTA3NjBmOTA5MGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5YTBlNjA5NjY2MTNhZjVkNjQwNTZjZTg5NDhiOGMwODAyMTZkYzUxNGIyMDNlODg2MTMxNGIzZTA2NGRlZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZTVkM2FmYzZmMzEyMTBiYTdhOGZmMWVmMGRkODZkMjFkZDZhYzAzNWJmODNiNmM2OWQ4MTBkOTcyZDdlOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2YTdhOWQzMjVmYmY5MmRlYzVhYjZkNDQ1MzQwMTA2NzMxZTkyMmZiMDZmOGZkZjY5ZjE2OGZmOWMxY2UxNTMifQ"
+          "resource": "repo://IaC/homelab/us-west-2/apps/immich/stack.hcl#L17-L29",
+          "version": "repo-lines-v1:sha256:8078be824b63c72a279dfc602910fea49d89530b8159c280b6536b353a50b3af:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjRmZmUxM2E2NDg2MGYwMDFiMTZiNTljODc0MDBlYzE1YjliMjU3MGI2Y2JhNGU3NGE4ZThlYWZlNDQ5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5YTBlNjA5NjY2MTNhZjVkNjQwNTZjZTg5NDhiOGMwODAyMTZkYzUxNGIyMDNlODg2MTMxNGIzZTA2NGRlZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZkMmViYzhhMTYyNDMyNjAwNDE5NzAxMDFiOGE1M2I2M2Y5ZDAwMTQ2NzQxY2VjNzE3MDY3OWVlMWU3ZTZjMzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUwYzNlOGNmYWMwN2QxMzQ2YzkwMGFiNDBhY2QwY2I1NTk1YjY3MjYwOWRiYzczNDZjNGYxMjZjZTNjNDViYTgifQ"
+        },
+        {
+          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L176-L193",
+          "version": "repo-lines-v1:sha256:f8723f26d3ae1ee63183693e3ae1beb195f09e87cc16efd25bc3445c130c0d0e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1N2RhNmMzNjQ5MTUxYWFmNzE2Y2Q5YWM3YWExODc4MGU3MWQwNTA1ZmU2M2FhNzAyYmM1OTc2MzM4NTVlNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmZmE1ZmU4Mzk0MzFiYzc3MDhkMDVjYTk3MjY5NjVmYmNkOWVhNGYyMTFkODc5OWE3NGJlMjQwZDJkNDFjNDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1YTZjMGQ5NzMwZjczZGE0OGU3NjY2NTA5MjIwNDNjMTgxNTU0MTMwNTdhMTUxNjUwZDIwMjA5NTc4MmJlYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMWUyMTA4YTc1N2NkOTBiYjg4MTZlMDQxZGQwZWNhZTBiNjE5NDZlNzdiM2RiNmNiYWFjMWIwZDRlMTdlY2QifQ"
         },
         {
           "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L388-L401",
@@ -248,7 +252,7 @@
         },
         {
           "resource": "repo://clusters/homelab/apps/argocd-image-updater/promotion.py#L789-L793",
-          "version": "repo-lines-v1:sha256:ce9af8a3bcce1ed9d8c13d992e26fc1817c4ea8d2ce838220ba77699c09661a3:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjY4MDJiYmY2NDJiNzdkNGRjNWVmZWZmNmE0NTJkZDkwOTAwYmJkMTk1Njc2NjI3OTgwNWI1NWUyZDFmOWM2ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWZlN2I0ODUwN2ZjZWRhNmVjODQxOTk1ZWIxOGViMDY4MzExYjZiNDRlYmJjNWU0ZDliODIxY2E5MzIyOTk0YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTA0NTY5ZTUwMWMyODJkYWQ1NTliZWI1YTA3MjQyOTliNzhiMWE2OWJlODQ2MWRiM2NiMTM5MjJlYjVkNmM5ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTliODA1ZTU0Nzg0ODM0ZGVmNzBmYzU4ZGQzODE0YzVhNjIwYjhhYWM3YThjZjYwZWQxMGMxNjRlYTBlZmI4NiJ9"
+          "version": "repo-lines-v1:sha256:ce9af8a3bcce1ed9d8c13d992e26fc1817c4ea8d2ce838220ba77699c09661a3:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjY4MDJiYmY2NDJiNzdkNGRjNWVmZWZmNmE0NTJkZDkwOTAwYmJkMTk1Njc2NjI3OTgwNWI1NWUyZDFmOWM2ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWZlN2I0ODUwN2ZjZWRhNmVjODQxOTk1ZWIxOGViMDY4MzExYjZiNDRlYmJjNWU0ZDliODIxY2E5MzIyOTk0YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzQyODFkYWY4OWE3MGNmZTc2ODliNTJkNWUxYjI3M2Y0NzllNGMzZTUzMTU3OGYxYjRjZjg0NzZiYWIxODRkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTliODA1ZTU0Nzg0ODM0ZGVmNzBmYzU4ZGQzODE0YzVhNjIwYjhhYWM3YThjZjYwZWQxMGMxNjRlYTBlZmI4NiJ9"
         }
       ]
     },
@@ -318,21 +322,29 @@
     },
     {
       "id": "claim_a586f99a182945449ce09b2a8d0de459",
-      "statement": "AFFiNE has paused Kustomize targets for the GHCR app proxy, DHI pgvector and Docker Hub Redis.",
+      "statement": "AFFiNE tracks pgvector and pauses the AFFiNE server and migration image and Redis individually.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/affine/stack.hcl#L10-L28",
-          "version": "repo-lines-v1:sha256:0866f491d5133decd38f30527f9939bfacf398ef82c5a44a7e56c89209dea7dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjYjE5NzVkMjY5MjNjMjEwYjllNGRhZTJiM2NjODQ4ZjIyOTUzMTMxYzNjMDA5MTRkNmUzZTA3NjBmOTA5MGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkMGVlZGY3NGViODU4NjNiNzQ2MzdkYjkwZjMyYjVlOGM4N2M0YzY0OTg2YjA5ZmJiYTgwYjQwMTE3NTk4M2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2Mjg3YzIxZTgzZjkyYmNhODkxZDI3NTdlNzgwOTkxZjI5YWJkNDdiYWUyODEyOWUzZTgyM2NkODkxZThhNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkMjQzMTQ1MDJmYmQwYjNiNjFhNzdiODJkMDFhMWE3YTYxMjkyMzc0NzE1MTMyMjc5NDU2MzQ4OTk1NzQwNDcifQ"
+          "resource": "repo://IaC/homelab/us-west-2/apps/affine/stack.hcl#L8-L30",
+          "version": "repo-lines-v1:sha256:e59ece5e5b8e4962a1147d7be3694224d8f639557bfaf1ac0d459ede2e97ca89:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjRmZmUxM2E2NDg2MGYwMDFiMTZiNTljODc0MDBlYzE1YjliMjU3MGI2Y2JhNGU3NGE4ZThlYWZlNDQ5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkMGVlZGY3NGViODU4NjNiNzQ2MzdkYjkwZjMyYjVlOGM4N2M0YzY0OTg2YjA5ZmJiYTgwYjQwMTE3NTk4M2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0ZGNmMTNiMGUzMDgyYTdiNmEwNzU2ODc4NmExNmM2Mzc0MjI5NjIxZGIzOTRmYjE5ZTFmMjkwOTUxODdlMDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkMjQzMTQ1MDJmYmQwYjNiNjFhNzdiODJkMDFhMWE3YTYxMjkyMzc0NzE1MTMyMjc5NDU2MzQ4OTk1NzQwNDcifQ"
+        },
+        {
+          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L176-L193",
+          "version": "repo-lines-v1:sha256:f8723f26d3ae1ee63183693e3ae1beb195f09e87cc16efd25bc3445c130c0d0e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1N2RhNmMzNjQ5MTUxYWFmNzE2Y2Q5YWM3YWExODc4MGU3MWQwNTA1ZmU2M2FhNzAyYmM1OTc2MzM4NTVlNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmZmE1ZmU4Mzk0MzFiYzc3MDhkMDVjYTk3MjY5NjVmYmNkOWVhNGYyMTFkODc5OWE3NGJlMjQwZDJkNDFjNDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1YTZjMGQ5NzMwZjczZGE0OGU3NjY2NTA5MjIwNDNjMTgxNTU0MTMwNTdhMTUxNjUwZDIwMjA5NTc4MmJlYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMWUyMTA4YTc1N2NkOTBiYjg4MTZlMDQxZGQwZWNhZTBiNjE5NDZlNzdiM2RiNmNiYWFjMWIwZDRlMTdlY2QifQ"
         }
       ]
     },
     {
       "id": "claim_e4c5ab5f8bb84b51aad15c89bf30e86c",
-      "statement": "Immich has distinct Kustomize targets for server, PostgreSQL and Valkey.",
+      "statement": "Immich uses separate server, PostgreSQL and Valkey targets and pauses only Valkey.",
       "evidence": [
         {
-          "resource": "repo://IaC/homelab/us-west-2/apps/immich/stack.hcl#L20-L36",
-          "version": "repo-lines-v1:sha256:24a05bc3522b9eb34415f8a3bf8ee0bab5bd87423c0525e2b689abf6202b4122:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlOTYxNTIxNjA5NzRiMjE5NDc0NzdkOGFmYWFkNTcyNDNhN2Q0M2IxMTAwZGU1YjUxMzI2NDk1ZjRjY2UxMTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzNzY5ZmZlM2NhNWI4NWU0NGQ2MjI4MTczMWNjOGMzNjNkNWNiNzg1OGM5YmYwOWEwNTlkM2RiMGIzMzU5NjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3ZWQ4NDU0YmRmMzQyMTc3YTFhNDI5ZTZkNzFhZjI2NTVmOGVlMzJmYWMzODM3NTRkODdjNDllNGI0MTIxZjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkMjQzMTQ1MDJmYmQwYjNiNjFhNzdiODJkMDFhMWE3YTYxMjkyMzc0NzE1MTMyMjc5NDU2MzQ4OTk1NzQwNDcifQ"
+          "resource": "repo://IaC/homelab/us-west-2/apps/immich/stack.hcl#L17-L37",
+          "version": "repo-lines-v1:sha256:d7349373cc07413347602972d9f72592e528147fc6e23088fe71df556ab0a8e4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwNjRmZmUxM2E2NDg2MGYwMDFiMTZiNTljODc0MDBlYzE1YjliMjU3MGI2Y2JhNGU3NGE4ZThlYWZlNDQ5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzNzY5ZmZlM2NhNWI4NWU0NGQ2MjI4MTczMWNjOGMzNjNkNWNiNzg1OGM5YmYwOWEwNTlkM2RiMGIzMzU5NjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZkMmViYzhhMTYyNDMyNjAwNDE5NzAxMDFiOGE1M2I2M2Y5ZDAwMTQ2NzQxY2VjNzE3MDY3OWVlMWU3ZTZjMzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkMjQzMTQ1MDJmYmQwYjNiNjFhNzdiODJkMDFhMWE3YTYxMjkyMzc0NzE1MTMyMjc5NDU2MzQ4OTk1NzQwNDcifQ"
+        },
+        {
+          "resource": "repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf#L176-L193",
+          "version": "repo-lines-v1:sha256:f8723f26d3ae1ee63183693e3ae1beb195f09e87cc16efd25bc3445c130c0d0e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1N2RhNmMzNjQ5MTUxYWFmNzE2Y2Q5YWM3YWExODc4MGU3MWQwNTA1ZmU2M2FhNzAyYmM1OTc2MzM4NTVlNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmZmE1ZmU4Mzk0MzFiYzc3MDhkMDVjYTk3MjY5NjVmYmNkOWVhNGYyMTFkODc5OWE3NGJlMjQwZDJkNDFjNDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1YTZjMGQ5NzMwZjczZGE0OGU3NjY2NTA5MjIwNDNjMTgxNTU0MTMwNTdhMTUxNjUwZDIwMjA5NTc4MmJlYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMWUyMTA4YTc1N2NkOTBiYjg4MTZlMDQxZGQwZWNhZTBiNjE5NDZlNzdiM2RiNmNiYWFjMWIwZDRlMTdlY2QifQ"
         }
       ]
     },
@@ -471,6 +483,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-02T07:03:05.028Z"
+    "at": "2027-01-02T07:16:37.512Z"
   }
 }

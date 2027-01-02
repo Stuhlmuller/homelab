@@ -190,7 +190,7 @@ locals {
                 var.manifest.metadata.namespace,
                 "harbor-${regex("^harbor\\.stinkyboi\\.com/(proxy-ghcr|proxy-quay|proxy-dockerhub|proxy-dhi|proxy-codeberg)/", image.image_name)[0]}-pull"
               )
-            } : {}, image.force_update ? { forceUpdate = true } : {})
+            } : {}, image.force_update ? { forceUpdate = true } : {}, image.paused ? { ignoreTags = ["*"] } : {})
           },
           # DHI channels are upstream mirrors. Only locally built :stable images
           # carry the homelab publisher signature.
