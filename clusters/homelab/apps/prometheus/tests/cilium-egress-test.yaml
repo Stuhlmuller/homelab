@@ -69,3 +69,23 @@ tests:
         exp_samples:
           - labels: '{}'
             value: 1
+  - interval: 30s
+    input_series:
+      - series: 'up{job="hubble-egress",node="worker"}'
+        values: '1x12 0 1x3'
+      - series: 'cilium_drop_count_total{job="cilium-egress",direction="EGRESS",node="worker",reason="Invalid source ip"}'
+        values: '100x10 113x2 114 115'
+      - series: 'hubble_flows_processed_total{job="hubble-egress",node="worker",type="Drop",verdict="DROPPED",protocol="TCP",source_ip="100.120.70.120"}'
+        values: '_x11 13x2 14x3'
+    promql_expr_test:
+      - expr: &invalid 'ALERTS{alertname="CiliumEgressDropped",reason="Invalid source ip"}'
+        eval_time: 6m
+        exp_samples: []
+      - expr: *invalid
+        eval_time: 6m30s
+        exp_samples: &firing
+          - labels: 'ALERTS{alertname="CiliumEgressDropped",alertstate="firing",node="worker",reason="Invalid source ip",severity="warning"}'
+            value: 1
+      - expr: *invalid
+        eval_time: 7m30s
+        exp_samples: *firing

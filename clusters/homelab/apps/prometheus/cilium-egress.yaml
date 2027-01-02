@@ -36,7 +36,7 @@ spec:
           targetLabel: node
       metricRelabelings:
         - sourceLabels: [__name__, traffic_direction, verdict, port]
-          regex: 'hubble_drop_total;egress;;|hubble_flows_to_world_total;egress;DROPPED;[0-9]+'
+          regex: 'hubble_drop_total;egress;;|hubble_flows_to_world_total;egress;DROPPED;[0-9]+|hubble_flows_processed_total;;DROPPED;'
           action: keep
         # Without any-drop, flows-to-world only includes policy denials.
         - action: replace
@@ -100,6 +100,17 @@ spec:
                 or node_flow:hubble_egress_drops:increase5m{node="zimaboard-2",destination_ip="10.245.3.92",port=""}
               )
             )
+        # Compare exact packet deltas. increase() extrapolates differently
+        # when the first Harbor sample is already positive.
+        - record: node:harbor_fin_drops:increase5m
+          expr: |
+            sum by (node) (
+              hubble_flows_processed_total{job="hubble-egress",type="Drop",protocol="TCP",source_ip="100.120.70.120"}
+              - (
+                hubble_flows_processed_total{job="hubble-egress",type="Drop",protocol="TCP",source_ip="100.120.70.120"} offset 5m
+                or hubble_flows_processed_total{job="hubble-egress",type="Drop",protocol="TCP",source_ip="100.120.70.120"} * 0
+              )
+            ) > 0
         - alert: CiliumEgressDropped
           expr: |
             node_reason:cilium_egress_drops:increase5m > 0
@@ -110,6 +121,13 @@ spec:
                 unless on (node) node_flow:hubble_egress_notifications:increase5m{reason="POLICY_DENIED"},
                 "reason", "Policy denied", "reason", "POLICY_DENIED"
               )
+            )
+            unless on (node, reason) (
+              (
+                cilium_drop_count_total{job="cilium-egress",direction="EGRESS",reason="Invalid source ip"}
+                - cilium_drop_count_total{job="cilium-egress",direction="EGRESS",reason="Invalid source ip"} offset 5m
+              ) == on (node) group_left node:harbor_fin_drops:increase5m
+              and on (node) (up{job="hubble-egress"} == 1)
             )
           labels:
             severity: warning
