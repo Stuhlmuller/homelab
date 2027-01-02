@@ -282,8 +282,8 @@
       "id": "langfuse",
       "lifecycle": "retired",
       "source": "IaC/homelab/us-west-2/apps/langfuse/stack.hcl",
-      "reason": "Only recovery storage and secrets remain.",
-      "monitorIds": []
+      "reason": "Retired. Keep both monitors paused to retain history.",
+      "monitorIds": ["langfuse-workloads", "langfuse-http"]
     },
     {
       "id": "litellm",
@@ -1674,6 +1674,64 @@
     ]
   },
   {
+    "key": "langfuse-workloads",
+    "name": "langfuse \u2014 workload health",
+    "ownerAppIds": [
+      "langfuse"
+    ],
+    "kind": "json-query",
+    "target": {
+      "url": "http://prometheus-kube-prometheus-prometheus.monitoring.svc:9090/api/v1/query",
+      "method": "POST",
+      "body": "query=vector((scalar(count(kube_deployment_spec_replicas{deployment%3D\"langfuse-clickhouse\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"langfuse-clickhouse\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"langfuse-clickhouse\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"langfuse-clickhouse\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"langfuse-clickhouse\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"langfuse-clickhouse\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"langfuse-clickhouse\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"langfuse-clickhouse\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"langfuse-clickhouse\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"langfuse-clickhouse\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"langfuse-clickhouse\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"langfuse-clickhouse\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_spec_replicas{deployment%3D\"langfuse-postgres\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"langfuse-postgres\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"langfuse-postgres\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"langfuse-postgres\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"langfuse-postgres\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"langfuse-postgres\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"langfuse-postgres\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"langfuse-postgres\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"langfuse-postgres\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"langfuse-postgres\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"langfuse-postgres\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"langfuse-postgres\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_spec_replicas{deployment%3D\"langfuse-valkey\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"langfuse-valkey\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"langfuse-valkey\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"langfuse-valkey\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"langfuse-valkey\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"langfuse-valkey\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"langfuse-valkey\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"langfuse-valkey\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"langfuse-valkey\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"langfuse-valkey\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"langfuse-valkey\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"langfuse-valkey\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_spec_replicas{deployment%3D\"langfuse-web\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"langfuse-web\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"langfuse-web\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"langfuse-web\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"langfuse-web\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"langfuse-web\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"langfuse-web\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"langfuse-web\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"langfuse-web\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"langfuse-web\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"langfuse-web\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"langfuse-web\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_spec_replicas{deployment%3D\"langfuse-worker\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"langfuse-worker\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_spec_replicas{deployment%3D\"langfuse-worker\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_replicas_available{deployment%3D\"langfuse-worker\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"langfuse-worker\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_replicas_available{deployment%3D\"langfuse-worker\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_metadata_generation{deployment%3D\"langfuse-worker\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"langfuse-worker\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_metadata_generation{deployment%3D\"langfuse-worker\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(count(kube_deployment_status_observed_generation{deployment%3D\"langfuse-worker\",namespace%3D\"langfuse\"}))+%3D%3D+bool+1)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"langfuse-worker\",namespace%3D\"langfuse\"}))+<%3D+bool+60)+%2A+(time()+-+scalar(timestamp(kube_deployment_status_observed_generation{deployment%3D\"langfuse-worker\",namespace%3D\"langfuse\"}))+>%3D+bool+0)+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"langfuse-clickhouse\",namespace%3D\"langfuse\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"langfuse-clickhouse\",namespace%3D\"langfuse\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"langfuse-clickhouse\",namespace%3D\"langfuse\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"langfuse-clickhouse\",namespace%3D\"langfuse\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"langfuse-clickhouse\",namespace%3D\"langfuse\"}))+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"langfuse-postgres\",namespace%3D\"langfuse\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"langfuse-postgres\",namespace%3D\"langfuse\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"langfuse-postgres\",namespace%3D\"langfuse\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"langfuse-postgres\",namespace%3D\"langfuse\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"langfuse-postgres\",namespace%3D\"langfuse\"}))+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"langfuse-valkey\",namespace%3D\"langfuse\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"langfuse-valkey\",namespace%3D\"langfuse\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"langfuse-valkey\",namespace%3D\"langfuse\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"langfuse-valkey\",namespace%3D\"langfuse\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"langfuse-valkey\",namespace%3D\"langfuse\"}))+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"langfuse-web\",namespace%3D\"langfuse\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"langfuse-web\",namespace%3D\"langfuse\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"langfuse-web\",namespace%3D\"langfuse\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"langfuse-web\",namespace%3D\"langfuse\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"langfuse-web\",namespace%3D\"langfuse\"}))+%2A+(scalar(kube_deployment_spec_replicas{deployment%3D\"langfuse-worker\",namespace%3D\"langfuse\"})+>+bool+0)+%2A+(scalar(kube_deployment_status_replicas_available{deployment%3D\"langfuse-worker\",namespace%3D\"langfuse\"})+>%3D+bool+scalar(kube_deployment_spec_replicas{deployment%3D\"langfuse-worker\",namespace%3D\"langfuse\"}))+%2A+(scalar(kube_deployment_status_observed_generation{deployment%3D\"langfuse-worker\",namespace%3D\"langfuse\"})+>%3D+bool+scalar(kube_deployment_metadata_generation{deployment%3D\"langfuse-worker\",namespace%3D\"langfuse\"})))",
+      "headers": {
+        "Content-Type": "application/x-www-form-urlencoded"
+      }
+    },
+    "expected": {
+      "statusCodes": [
+        200
+      ],
+      "jsonPath": "(status = \"success\" and $count(data.result) = 1 and data.result[0].value[1] = \"1\") ? \"1\" : \"0\"",
+      "value": "1"
+    },
+    "intervalSeconds": 60,
+    "timeoutSeconds": 10,
+    "retries": 1,
+    "enabled": false,
+    "meaning": "Every listed active workload has fresh, unique desired and available/ready signals; desired replicas must be positive.",
+    "limitations": "Kubernetes readiness and current generation, not an end-to-end user transaction; missing/stale sources fail. ",
+    "sourceSignals": [
+      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"langfuse","deployment":"langfuse-clickhouse"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"langfuse","deployment":"langfuse-clickhouse"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"langfuse","deployment":"langfuse-clickhouse"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"langfuse","deployment":"langfuse-clickhouse"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"langfuse","deployment":"langfuse-postgres"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"langfuse","deployment":"langfuse-postgres"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"langfuse","deployment":"langfuse-postgres"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"langfuse","deployment":"langfuse-postgres"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"langfuse","deployment":"langfuse-valkey"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"langfuse","deployment":"langfuse-valkey"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"langfuse","deployment":"langfuse-valkey"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"langfuse","deployment":"langfuse-valkey"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"langfuse","deployment":"langfuse-web"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"langfuse","deployment":"langfuse-web"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"langfuse","deployment":"langfuse-web"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"langfuse","deployment":"langfuse-web"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_spec_replicas","labels":{"namespace":"langfuse","deployment":"langfuse-worker"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_replicas_available","labels":{"namespace":"langfuse","deployment":"langfuse-worker"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_metadata_generation","labels":{"namespace":"langfuse","deployment":"langfuse-worker"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"},
+      {"metric":"kube_deployment_status_observed_generation","labels":{"namespace":"langfuse","deployment":"langfuse-worker"},"periodSeconds":30,"maxAgeSeconds":60,"cadenceSource":"IaC/homelab/us-west-2/apps/prometheus/stack.hcl"}
+    ],
+    "workloads": [
+      {"kind":"deployment","namespace":"langfuse","name":"langfuse-clickhouse"},
+      {"kind":"deployment","namespace":"langfuse","name":"langfuse-postgres"},
+      {"kind":"deployment","namespace":"langfuse","name":"langfuse-valkey"},
+      {"kind":"deployment","namespace":"langfuse","name":"langfuse-web"},
+      {"kind":"deployment","namespace":"langfuse","name":"langfuse-worker"}
+    ]
+  },
+  {
     "key": "litellm-workloads",
     "name": "litellm \u2014 workload health",
     "ownerAppIds": [
@@ -2768,6 +2826,28 @@
     "enabled": true,
     "meaning": "Prowlarr anonymous ping checks HTTP serving and configuration database reads.",
     "limitations": "Pinned 2.5.2.5491 caches its configuration read for 5 seconds; not indexer or download success."
+  },
+  {
+    "key": "langfuse-http",
+    "name": "langfuse-http",
+    "ownerAppIds": [
+      "langfuse"
+    ],
+    "kind": "http",
+    "target": {
+      "url": "http://langfuse-web.langfuse.svc:3000/api/public/ready"
+    },
+    "expected": {
+      "statusCodes": [
+        200
+      ]
+    },
+    "intervalSeconds": 60,
+    "timeoutSeconds": 10,
+    "retries": 1,
+    "enabled": false,
+    "meaning": "Web readiness endpoint; worker covered by workload monitor.",
+    "limitations": "Backend health only; no redirect or authentication response accepted. Does not prove ingress, user login, or external dependencies beyond endpoint semantics."
   },
   {
     "key": "nofx-http",

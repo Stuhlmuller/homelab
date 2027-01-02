@@ -117,3 +117,12 @@ test("a manual slug collision stops all writes", async () => {
     client.request = () => assert.fail("unexpected request");
     await assert.rejects(reconcile(client, catalog), /status-page-conflict/);
 });
+
+test("retired Langfuse checks stay paused to retain monitor history", () => {
+    const app = catalog.apps.find(app => app.id === "langfuse");
+    assert.equal(app.lifecycle, "retired");
+    assert.deepEqual(app.monitorIds, ["langfuse-workloads", "langfuse-http"]);
+    for (const key of app.monitorIds) {
+        assert.equal(catalog.monitors.find(m => m.key === key)?.enabled, false);
+    }
+});
