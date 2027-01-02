@@ -54,7 +54,39 @@ envoy:
       memory: 64Mi
 
 hubble:
-  enabled: false
+  enabled: true
+  # Keep the flow API on the local Unix socket only.
+  listenAddress: null
+  tls:
+    enabled: false
+  eventBufferCapacity: "1023"
+  metrics:
+    dynamic:
+      enabled: true
+      config:
+        content:
+          - name: drop
+            includeFilters: &egressDrops
+              - traffic_direction: [EGRESS]
+                verdict: [DROPPED]
+            contextOptions:
+              - &source
+                name: sourceContext
+                values: [workload, pod, reserved-identity, ip]
+              - &destination
+                name: destinationContext
+                values: [dns]
+              - &labels
+                name: labelsContext
+                values: [source_namespace, source_pod, destination_ip, traffic_direction]
+          # Only the world metric exposes destination ports for policy drops.
+          - name: flows-to-world
+            includeFilters: *egressDrops
+            contextOptions:
+              - *source
+              - *destination
+              - *labels
+              - name: port
 tls:
   readSecretsOnlyFromSecretsNamespace: true
   secretSync:

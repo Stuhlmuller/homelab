@@ -1,0 +1,31 @@
+rule_files: [cilium-egress.yaml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'up{job="cilium-egress",node="worker"}'
+        values: '1x25'
+      - series: 'up{job="hubble-egress",node="worker"}'
+        values: '1x25'
+      - series: 'cilium_drop_count_total{job="cilium-egress",direction="EGRESS",node="worker",reason="Policy denied"}'
+        values: '0x10 1x14'
+      - series: 'hubble_flows_to_world_total{job="hubble-egress",node="worker",traffic_direction="egress",reason="POLICY_DENIED",verdict="DROPPED",source="apps/demo",destination="api.example.org",destination_ip="192.0.2.1",port="443",protocol="TCP"}'
+        values: '_x11 1x14'
+      - series: 'hubble_drop_total{job="hubble-egress",node="worker",traffic_direction="egress",reason="POLICY_DENIED",source="apps/demo",destination="api.example.org",destination_ip="192.0.2.1",protocol="TCP"}'
+        values: '0x10 1x14'
+      - series: 'hubble_drop_total{job="hubble-egress",node="worker",traffic_direction="egress",reason="UNSUPPORTED_L3_PROTOCOL",source="other",destination_ip="192.0.2.2"}'
+        values: '0x10 10x14'
+      - series: 'hubble_drop_total{job="hubble-egress",node="other",traffic_direction="egress",reason="POLICY_DENIED",source="other",destination_ip="192.0.2.3"}'
+        values: '0x10 10x14'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: CiliumEgressDropped
+        exp_alerts:
+          - exp_labels: {node: worker, reason: Policy denied, severity: warning}
+            exp_annotations:
+              summary: Cilium dropped outbound packets on worker
+              description: 'Reason: Policy denied. Check the Cilium egress dashboard and inspect drop events on worker with cilium-dbg monitor --type drop.'
+              egress_details: "\napps/demo → api.example.org (192.0.2.1) · TCP/443"
+      - eval_time: 12m
+        alertname: CiliumEgressDropped
+        exp_alerts: []

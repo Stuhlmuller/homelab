@@ -25,6 +25,22 @@ spec:
         - sourceLabels: [__name__]
           regex: cilium_drop_count_total
           action: keep
+    - port: hubble-metrics
+      interval: 30s
+      relabelings:
+        - targetLabel: job
+          replacement: hubble-egress
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: node
+      metricRelabelings:
+        - sourceLabels: [__name__, traffic_direction, verdict, port]
+          regex: 'hubble_drop_total;egress;;|hubble_flows_to_world_total;egress;DROPPED;[0-9]+'
+          action: keep
+        # Without any-drop, flows-to-world only includes policy denials.
+        - sourceLabels: [__name__]
+          regex: hubble_flows_to_world_total
+          targetLabel: reason
+          replacement: POLICY_DENIED
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
@@ -46,12 +62,28 @@ spec:
               )
               or increase(cilium_drop_count_total{job="cilium-egress",direction="EGRESS"}[5m])
             )
+        - record: node_flow:hubble_egress_drops:increase5m
+          expr: |
+            sum by (node, reason, source, destination, destination_ip, port, protocol) (
+              (
+                ({job="hubble-egress",traffic_direction="egress",reason!=""}
+                  unless {job="hubble-egress",traffic_direction="egress",reason!=""} offset 5m)
+                and on (node) (up{job="hubble-egress"} offset 5m == 1)
+              )
+              or increase({job="hubble-egress",traffic_direction="egress",reason!=""}[5m])
+            ) > 0
         - alert: CiliumEgressDropped
           expr: node_reason:cilium_egress_drops:increase5m > 0
           labels:
             severity: warning
           annotations:
             summary: 'Cilium dropped outbound packets on {{ $labels.node }}'
+            egress_details: |-
+              {{- $reason := $labels.reason | toUpper | reReplaceAll " " "_" -}}
+              {{- $match := printf "node=%q,reason=%q" $labels.node $reason -}}
+              {{- range query (printf "topk(3, node_flow:hubble_egress_drops:increase5m{%s,port!=\"\"} or ignoring(port) node_flow:hubble_egress_drops:increase5m{%s})" $match $match) }}
+              {{ or .Labels.source "Unknown workload" }} → {{ or .Labels.destination "DNS unavailable" | reReplaceAll "[^A-Za-z0-9.,_ -]" "?" | printf "%.160s" }} ({{ or .Labels.destination_ip "IP unavailable" }}) · {{ or .Labels.protocol "unknown" }}/{{ or .Labels.port "n/a" }}
+              {{- else }} No matching flow details.{{ end }}
             description: >-
               Reason: {{ $labels.reason }}. Check the Cilium egress dashboard
               and inspect drop events on {{ $labels.node }} with cilium-dbg monitor --type drop.
