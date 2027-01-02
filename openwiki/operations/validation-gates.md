@@ -48,10 +48,10 @@ sources:
     resource: repo://projects/deluge-metrics/deluge-daemon-status-test.py
   - id: openwiki-source-10c0c61cbb86e3690d1b2247
     resource: repo://specs/005-retire-public-app-dns/spec.md
-generated: { by: "codex", at: "2027-01-02T01:23:11.669Z" }
+generated: { by: "codex", at: "2027-01-02T06:38:18.697Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-02T01:23:11.669Z
+    at: 2027-01-02T06:38:18.697Z
 ---
 
 # Validation Gates
@@ -1437,6 +1437,11 @@ liveness after changes to the Pod or mesh. Verify the
 allows the CoreDNS identity on TCP and UDP 53 and the named monitor
 destinations over HBONE on TCP 15008. Exercise each active monitor from
 the application Pod. Keep paused targets stopped.
+
+For Discord notifications, verify that Cilium tracks DNS answers and permits
+TCP 443 to `discord.com`. From the app container, fetch the configured webhook
+with GET and check the HTTP status without logging the URL or response body.
+Check delivery separately on the next monitor transition.
 
 The [scheduled backup](../../clusters/homelab/apps/uptime-kuma/backup-cronjob.yaml)
 uses its own tokenless account. Keep the existing deny-all backup policy.
