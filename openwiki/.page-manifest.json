@@ -261,11 +261,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/operations/harbor-oci.md": {
-      "gitHead": "210519cc0ef85e0f40add24a512c2ad779d13842",
-      "sourceFingerprint": "sha256:352d0a0fd03c37747fb30a384dbb8d267b34f33418b1cd191a06a33c0f168ac4",
-      "pageVersion": "sha256:a0d8424f5f6b6c1f0226a2056f23aca1ec4fb809cdf22cbe72b95f871b2996bc",
+      "pageVersion": "sha256:2eb82d37f6807576c8098d909ddd67e8b72737e7902581e6800c7b224e56ffa9",
       "completedBy": "codex",
-      "completedRunId": "d8040578-751d-43f5-9a5b-e01d4b79a163"
+      "completedRunId": "0e4feac6-5a1a-44de-acae-01484d63ae2a",
+      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
+      "sourceFingerprint": "sha256:c8a2cc2421721adce063d2fa0967ee8b9575609661be2b993eda3aaa8e291901"
     },
     "/openwiki/operations/monitoring-resource-requests.md": {
       "gitHead": "61ee5cf7177b2600199ddaf965169b70557892d6",

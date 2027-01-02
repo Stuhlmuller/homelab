@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a0d8424f5f6b6c1f0226a2056f23aca1ec4fb809cdf22cbe72b95f871b2996bc",
+  "pageVersion": "sha256:2eb82d37f6807576c8098d909ddd67e8b72737e7902581e6800c7b224e56ffa9",
   "claims": [
     {
       "id": "claim_0a59e498ea474869b56bee24c9a1f386",
@@ -211,7 +211,7 @@
           "version": "repo-lines-v1:sha256:82fb2d693ea1604dcd1796b76d385acc231e054cd113ab6987ad23af340b6b23:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODJmYjJkNjkzZWExNjA0ZGNkMTc5NmI3NmQzODVhY2MyMzFlMDU0Y2QxMTNhYjY5ODdhZDIzYWYzNDBiNmIyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODJmYjJkNjkzZWExNjA0ZGNkMTc5NmI3NmQzODVhY2MyMzFlMDU0Y2QxMTNhYjY5ODdhZDIzYWYzNDBiNmIyMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmQ1N2NiYzYzMmZlNjRmNjcxZDRkYjE0M2I5YTQ1M2E4ODEzYjNhZDk0NjhkMDlkOGI5MjZiMzZiNDZjZjI3MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGMxODkwZjE5ODAwMTBiNjdkNzFmNTBlNDMyNzFkNWU5YzM0ZTc5ZTRjZDU5YjFmYjQ4YjM4MzdkNzdkMzg3NCJ9"
         },
         {
-          "resource": "repo://clusters/homelab/apps/harbor/kustomization.yaml#L38-L42",
+          "resource": "repo://clusters/homelab/apps/harbor/kustomization.yaml#L39-L43",
           "version": "repo-lines-v1:sha256:586c340e0dd849942f92f74d2833d4203fb99af75691d34678bcdedd3d65b488:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTZiYTI5N2YzMTI3ZjBlMTE2NTcwNTcyYTZkYjc1MWIzOWFiOTVhZDA2ZGVjN2E5MmY1YTNiNTlkYWVhOWEyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjlkNWY2Y2RhNDdmZGU0ZmExYjYzZDdkYTRhZmY4ODFkYzI2MjliYzYxMTc0MDBlNjc1YmViMTQ4YjUyYzkxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjFiNWE1NTlkZmRhMmJhZmUzMmI5ZmVkZjNlOGEzMGE5Y2RiZjg5OTA5ODFhY2QyNjllYmFjOGQyYWM1OTc4OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTY4MDNhMTcxNjQ4ZDJjNDI1ZTZhNTM5YjY3OGVmMzU4MWQzMmRmNjQzYTAwYzM3ZDNmMTM2OWQ5MTA3NmRkMyJ9"
         },
         {
@@ -327,12 +327,12 @@
       "statement": "The vulnerability exporter collects six approved proxy projects plus homelab, mirror and agentbox. Prometheus checks both coverage series for each of the nine projects.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/prometheus/harbor-scan-health-prometheusrules.yaml#L29-L48",
+          "resource": "repo://clusters/homelab/apps/harbor/harbor-scan-health-prometheusrules.yaml#L29-L48",
           "version": "repo-lines-v1:sha256:e92f28a80a65579489faef863dfebfd98d8fac1762f5367d9760cbc6acc83abf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjMmMxMTU5NWJmNmYyZGFlOWY5ZDczMzMyOWY5ZmUwMTYyOWQ5ZDIwZjBlYjVjNDJlNzE5ZmI5YmRjNDc3NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiYTg0OWFiOWQ5MDY3NzJjNGZjMjU2Y2EwNDVkYmQ4MDY3NDA2OWFjOTFjYmI5OTRkZDVjNDc5YzhlNDliYzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlMzhmOTU5NzVjNjQyY2Q4NGNkZTJiYzZiMTM2NTU5YTdlNmExOThiNmYwYmUyOTQ4ZTAwNzhkZjYzOTI4OWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmYWNmOWI0ZGUwYWQ1MjBlMjc2YTNjY2ZiMzgzNzlkZDM4NTRjN2MwNWQyNjJkZDJjYzVlN2FkYzdkZDU0NmQifQ"
         },
         {
-          "resource": "repo://projects/harbor-vulnerability-exporter/vulnerability-exporter.py#L29-L38",
-          "version": "repo-lines-v1:sha256:35aa44ebada578edbdc5b1340e611f4d736f90b34ae54580b82e76ceeb7eb8e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5ODZlODEzN2E3ZTExZmE1ZGJmODc0Y2Q4ZWU5MWRlOGYyZjk4NjI3ZmZjMDdkOTg5YTY0ZmViNGFmMjY2MTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzZmM5NzIwMzk0YWM0ZTk4ZjQ1ZmYxYzc3NzA1ZWMzZDM4MWQ4MmZlM2ViZmVmYTIzOWRmNjY0MzBlYjQ5MmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjZmIwNTQzOWY3MzcyODUzZGY0YTRjMGNjZTdlMzAzZGVjNGQ2OTQzYjY5MTMxYmY2MDg1Mjk1ZDlhNjdmOTUifQ"
+          "resource": "repo://projects/harbor-vulnerability-exporter/vulnerability-exporter.py#L29-L32",
+          "version": "repo-lines-v1:sha256:cf14a2298f640986b25645487718dbd58e0e6921e06432079fb59d0fc5f444cd:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzk4NmU4MTM3YTdlMTFmYTVkYmY4NzRjZDhlZTkxZGU4ZjJmOTg2MjdmZmMwN2Q5ODlhNjRmZWI0YWYyNjYxOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTI4NDMwOGNhOTdjM2FiMDc5MzRiNzVjMzAwNWNkOGJjYTcyOGZhMmJlOTQ4NDc3MTdkM2RjNDdmMDM1YzcwNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTNmYzk3MjAzOTRhYzRlOThmNDVmZjFjNzc3MDVlYzNkMzgxZDgyZmUzZWJmZWZhMjM5ZGY2NjQzMGViNDkyYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDNiNjYyZTZjYjdiNjViYWRjYTY2YjFlMTEyNDhiNmY1ZGE5ODM5YzgwNjM0NzE1MjVkYmRkZmEzMWQyOTFjZSJ9"
         }
       ]
     },
@@ -341,18 +341,22 @@
       "statement": "Prometheus uses four hours of successful report samples and preserves an unresolved critical finding for a still-running digest after sample expiry until a clean report or removal.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/prometheus/harbor-scan-health-prometheusrules.yaml#L83-L117",
-          "version": "repo-lines-v1:sha256:b5d8b81940e38c7a9c39baf5fe3acbdae037865c285aff6c65b5eb16d03e2fe1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZGQwN2E1YjVkYWRlYmZkMWE5ZTFhNzU5NzM3MDEzMzEyZjI4NzhjMGFjNTk1NmM4OGMyOTM0M2FlZDQ1YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MDMyZTk2NGQwOTMyMzUxZTVkMTg1MjY5MjgxYjE3MWEzYTA5YjA4YjI4NmU2NjFlYTQ3MDMyM2M4MmViNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxZGQyYjZlMGRjNmVlZGRjZGNiMDdlMGJjYmNjNWM4NDRiMTBiMTBhYTNhODhjNjdmZWEzNzY2YzAzNjAwNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU5MTViNjNmMDI2YWFlZDYyM2IwMDZkZjAwYWI4YmMzODc3NTM5MDY1ZWY4MjgyMjM1ZjZiNGY2NTRiYjE2ZWUifQ"
+          "resource": "repo://clusters/homelab/apps/harbor/harbor-scan-health-prometheusrules.yaml#L83-L117",
+          "version": "repo-lines-v1:sha256:b5d8b81940e38c7a9c39baf5fe3acbdae037865c285aff6c65b5eb16d03e2fe1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZGQwN2E1YjVkYWRlYmZkMWE5ZTFhNzU5NzM3MDEzMzEyZjI4NzhjMGFjNTk1NmM4OGMyOTM0M2FlZDQ1YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MDMyZTk2NGQwOTMyMzUxZTVkMTg1MjY5MjgxYjE3MWEzYTA5YjA4YjI4NmU2NjFlYTQ3MDMyM2M4MmViNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxZGQyYjZlMGRjNmVlZGRjZGNiMDdlMGJjYmNjNWM4NDRiMTBiMTBhYTNhODhjNjdmZWEzNzY2YzAzNjAwNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0ODkwY2U2NGEwYzczY2Q1N2FhZjU0YjgxMzcyZDdiMjQwNzNlZWYwODE3OThjZTA4NjcyNDU3Zjc0ODEwYTcifQ"
         }
       ]
     },
     {
       "id": "claim_fc2abdac223d43b884e5cb4892b0a439",
-      "statement": "Grafana counts affected running digests per namespace and keeps its previous alert state when queries fail or return no data.",
+      "statement": "Harbor owns a Prometheus rule that alerts after five minutes on affected running digests per namespace and preserves open findings during complete loss of container status metrics.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/grafana/values.yaml#L330-L402",
-          "version": "repo-lines-v1:sha256:6e4f724922e85d46b768ff082afc2c73aaf6d458f7eca4b465a0bc26ed40a43e:eyJzZWxlY3RlZExpbmVDb3VudCI6NzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyMWFkZGZhZmExMDllYmViOTNlOGI2YjI2NjEyNDhhODM0OTFlYjE0NzNhYzkxYTc4NDJhYWYwNDc2MjdlOTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllOTRkM2Q1NGYyMzdhNzc0NzllYjMwNDllNmEwZDliYTRjOGQ0MmRiZDgyMWFkNmJlMTc3YWMyMzhlZjViNGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkNTg4MGUwZjc4Yzc5ZmI4NmQ5M2I3YTRlODI2ZmUxNzNkZDQxMGE4NGQzZDIzOWFhNDMzMzEyNmFhMThkOWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxNzVhMDQ2NmU4NzlhMjQxN2I1OGU4YTUzNDg1NGY4ZmQwMTYwOGVkZjljZDkyNDgyOWNmMDQ1ZWI3YzY2YTgifQ"
+          "resource": "repo://clusters/homelab/apps/harbor/harbor-scan-health-prometheusrules.yaml#L118-L136",
+          "version": "repo-lines-v1:sha256:8f47be9ea0e30b3ec3bd89fc307d95f46a49a973b01b47055bf55efab72e3752:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlZmY5YWMzNjBlMjBkNTdmMjNmMGIxYzdlNjhhMTUyYjMzOGFlMmNmYzMwYTJjZWY4NjdiNDMyYjNkZDgzMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzYTYwOGRiZDlkNDljNjM0ZWU5ZjEyNDczZWUzZDVlZjUyN2QxYTRkZWQ4NjIzYWExMjJlYjBiMzJjOGExZTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiMWQ5YzlmNDc3NDI3YWEzYzliNjRmZmNhN2VkMmIzOTk2ODA5YmU5NGY5MTk5NDJiYmZhODk1OGY4ZDFlZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU5MTViNjNmMDI2YWFlZDYyM2IwMDZkZjAwYWI4YmMzODc3NTM5MDY1ZWY4MjgyMjM1ZjZiNGY2NTRiYjE2ZWUifQ"
+        },
+        {
+          "resource": "repo://clusters/homelab/apps/harbor/kustomization.yaml#L29-L29",
+          "version": "repo-lines-v1:sha256:5778db15ce8d9de15bd07d54346f1f49bfa1e860f95ac4184fde793c3e9ccea3:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTc3OGRiMTVjZThkOWRlMTViZDA3ZDU0MzQ2ZjFmNDliZmExZTg2MGY5NWFjNDE4NGZkZTc5M2MzZTljY2VhMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTc3OGRiMTVjZThkOWRlMTViZDA3ZDU0MzQ2ZjFmNDliZmExZTg2MGY5NWFjNDE4NGZkZTc5M2MzZTljY2VhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDY1MDA4MmMzZDc4Y2EyNzMyMGY2YWEyNmUxZDgxMzA1YjUzMzg0ZTRkZTg2ZmY0NWEzZTkyYTMyYTVmY2EwZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzY2NDJiNGUxYmM2ODM0M2NlNjg2NGNiOThlZWI3M2Q4OTJmYWU4YjQ4YzQ4NDEzZTMyN2Q3MTIxM2JjNmFmYiJ9"
         }
       ]
     },
@@ -361,14 +365,14 @@
       "statement": "The running-image coverage warning checks live scan reports independently of retained findings.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/prometheus/harbor-scan-health-prometheusrules.yaml#L118-L133",
-          "version": "repo-lines-v1:sha256:41ee552e026fba1083a763a0571f08496e0b8db5340f68be157533a9809e9cc5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmNjczYTgyY2UyMWQxNGU0ODkyYmRiMzVkN2EzZjRlYTkzOGM1YTgzMWJiYTc5OWY2NTYwOWJkMmVmYjg2NTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3Mzg0YjJmY2FmODU0ZGM0ZjQyMmNiNTZkMTFlOGZmMTI3MTJlMzJhNjM3OGQwMjBjNjFkNWE5Y2I5OGM2NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiMWQ5YzlmNDc3NDI3YWEzYzliNjRmZmNhN2VkMmIzOTk2ODA5YmU5NGY5MTk5NDJiYmZhODk1OGY4ZDFlZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxYmJjYjkxZDc0Njg0NzUwY2ExNDMxN2RlMjI2Y2I4YWU3MGMyMzQ1YmI5MzM2MDUwNjNmZTE2NGQxZDg4OWEifQ"
+          "resource": "repo://clusters/homelab/apps/harbor/harbor-scan-health-prometheusrules.yaml#L137-L152",
+          "version": "repo-lines-v1:sha256:41ee552e026fba1083a763a0571f08496e0b8db5340f68be157533a9809e9cc5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmNjczYTgyY2UyMWQxNGU0ODkyYmRiMzVkN2EzZjRlYTkzOGM1YTgzMWJiYTc5OWY2NTYwOWJkMmVmYjg2NTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3Mzg0YjJmY2FmODU0ZGM0ZjQyMmNiNTZkMTFlOGZmMTI3MTJlMzJhNjM3OGQwMjBjNjFkNWE5Y2I5OGM2NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3ZjcyZjBjMzNhM2UzZTU0ZWYyYzg5ZTU5ZWUwYzg5MzcxNjFiZDkwMmU1MjliZmI0MTFjZTNiMDZlNmU1NGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-01T01:14:04.841Z"
+    "at": "2027-01-02T05:38:46.370Z"
   }
 }
