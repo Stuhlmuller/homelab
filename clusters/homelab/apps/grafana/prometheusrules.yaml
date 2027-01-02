@@ -1,14 +1,14 @@
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
-  name: harbor-scan-health
+  name: grafana-rule-evaluation
   namespace: monitoring
   labels:
-    app.kubernetes.io/name: harbor-scan-health
+    app.kubernetes.io/name: grafana-rule-evaluation
     homelab.stuhlmuller.dev/cluster: homelab
 spec:
   groups:
-    - name: homelab.harbor.scan-health
+    - name: homelab.grafana
       interval: 1m
       rules:
         - alert: GrafanaRuleEvaluationFailures
@@ -20,6 +20,4 @@ spec:
             summary: Grafana rule evaluation is failing persistently.
             description: >-
               Grafana has recorded alert-rule evaluation failures for at least
-              ten minutes. Check Grafana logs and its SQLite-backed rule state;
-              Prometheus reports this independently of Grafana's CVE rule.
-            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/harbor-oci.md#scan-observability
+              ten minutes. Check Grafana logs and its SQLite-backed rule state.

@@ -101,7 +101,7 @@ grafana.ini:
     skip_org_role_sync: false
     use_pkce: true
 podAnnotations:
-  homelab.rst.io/alerting-provisioning-version: "28"
+  homelab.rst.io/alerting-provisioning-version: "29"
 plugins:
   - elasticsearch@12.10.0@http://nora.nora.svc.cluster.local:4000/raw/grafana/elasticsearch-12.10.0.zip
   - grafana-advisor-app@1.1.4@http://nora.nora.svc.cluster.local:4000/raw/grafana/grafana-advisor-app-1.1.4.zip
@@ -320,6 +320,12 @@ alerting:
     apiVersion: 1
     deleteRules:
       - orgId: 1
+        uid: homelab-deluge-daemon-rpc-unhealthy
+      - orgId: 1
+        uid: homelab-harbor-critical-cves
+      - orgId: 1
+        uid: homelab-media-backup-stale
+      - orgId: 1
         uid: langfuse-backup-failed
       - orgId: 1
         uid: langfuse-backup-stale
@@ -335,83 +341,6 @@ alerting:
         folder: Homelab
         interval: 1m
         rules:
-          - uid: homelab-harbor-critical-cves
-            title: Running homelab images have critical Harbor findings
-            condition: C
-            data:
-              - refId: A
-                datasourceUid: prometheus
-                relativeTimeRange:
-                  from: 600
-                  to: 0
-                model:
-                  datasource:
-                    type: prometheus
-                    uid: prometheus
-                  editorMode: code
-                  # Scan gaps and collector failures have separate Prometheus alerts.
-                  expr: |
-                    sum by (namespace) (namespace_digest:harbor_critical_unresolved:bool)
-                  instant: true
-                  intervalMs: 1000
-                  legendFormat: Running images with unresolved critical findings
-                  maxDataPoints: 43200
-                  range: false
-                  refId: A
-              - refId: B
-                datasourceUid: __expr__
-                relativeTimeRange:
-                  from: 0
-                  to: 0
-                model:
-                  datasource:
-                    type: __expr__
-                    uid: __expr__
-                  expression: A
-                  intervalMs: 1000
-                  maxDataPoints: 43200
-                  reducer: last
-                  refId: B
-                  type: reduce
-              - refId: C
-                datasourceUid: __expr__
-                relativeTimeRange:
-                  from: 0
-                  to: 0
-                model:
-                  conditions:
-                    - evaluator:
-                        params:
-                          - 0
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                          - C
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                  datasource:
-                    type: __expr__
-                    uid: __expr__
-                  expression: B
-                  intervalMs: 1000
-                  maxDataPoints: 43200
-                  refId: C
-                  type: threshold
-            noDataState: KeepLast
-            execErrState: KeepLast
-            for: 5m
-            annotations:
-              summary: A running image has unresolved critical Harbor findings.
-              description: The value counts affected running digests in this namespace. Check the latest successful Linux amd64 reports and scan coverage before assuming a finding is current.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/harbor-oci.md#image-scanning
-            labels:
-              severity: critical
-              managed_by: grafana-provisioning
-              app: harbor
           - uid: homelab-target-down
             title: Homelab Prometheus target down
             condition: C
@@ -732,110 +661,6 @@ alerting:
               severity: critical
               managed_by: grafana-provisioning
               app: postgres
-          - uid: homelab-media-backup-stale
-            title: Homelab backup stale
-            condition: C
-            data:
-              - refId: A
-                datasourceUid: prometheus
-                relativeTimeRange:
-                  from: 600
-                  to: 0
-                model:
-                  datasource:
-                    type: prometheus
-                    uid: prometheus
-                  editorMode: code
-                  expr: |
-                    (
-                      time()
-                      - kube_cronjob_status_last_successful_time{
-                          namespace="media",
-                          cronjob=~"(deluge|radarr|sonarr)-config-backup|media-postgres-backup"
-                        }
-                      > 30 * 60 * 60
-                    )
-                    or
-                    (
-                      (
-                        time()
-                        - kube_cronjob_created{
-                            namespace="media",
-                            cronjob=~"(deluge|radarr|sonarr)-config-backup|media-postgres-backup"
-                          }
-                        > 30 * 60 * 60
-                      )
-                      unless on (namespace, cronjob)
-                      kube_cronjob_status_last_successful_time{
-                        namespace="media",
-                        cronjob=~"(deluge|radarr|sonarr)-config-backup|media-postgres-backup"
-                      }
-                    )
-                  instant: true
-                  intervalMs: 1000
-                  legendFormat: '{{ "{{" }} cronjob {{ "}}" }} backup stale'
-                  maxDataPoints: 43200
-                  range: false
-                  refId: A
-              - refId: B
-                datasourceUid: __expr__
-                relativeTimeRange:
-                  from: 0
-                  to: 0
-                model:
-                  datasource:
-                    type: __expr__
-                    uid: __expr__
-                  expression: A
-                  intervalMs: 1000
-                  maxDataPoints: 43200
-                  reducer: last
-                  refId: B
-                  type: reduce
-              - refId: C
-                datasourceUid: __expr__
-                relativeTimeRange:
-                  from: 0
-                  to: 0
-                model:
-                  conditions:
-                    - evaluator:
-                        params:
-                          - 0
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                          - C
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                  datasource:
-                    type: __expr__
-                    uid: __expr__
-                  expression: B
-                  intervalMs: 1000
-                  maxDataPoints: 43200
-                  refId: C
-                  type: threshold
-            noDataState: OK
-            execErrState: Alerting
-            for: 10m
-            annotations:
-              summary: >-
-                A nightly media backup has gone more than 30 hours without a
-                successful run.
-              description: >-
-                The alert covers the Deluge, Radarr, Sonarr, and media PostgreSQL
-                backup CronJobs. Restore the owning node or storage path, then
-                verify a successful Job before treating the recovery point as current.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/storage-nfs.md
-            labels:
-              severity: warning
-              managed_by: grafana-provisioning
-              app: homelab-backup
           - uid: homelab-deployment-unavailable
             title: Kubernetes deployment unavailable
             condition: C
@@ -923,90 +748,6 @@ alerting:
             labels:
               severity: critical
               managed_by: grafana-provisioning
-          - uid: homelab-deluge-daemon-rpc-unhealthy
-            title: Deluge VPN or daemon unhealthy
-            condition: C
-            data:
-              - refId: A
-                datasourceUid: prometheus
-                relativeTimeRange:
-                  from: 600
-                  to: 0
-                model:
-                  datasource:
-                    type: prometheus
-                    uid: prometheus
-                  editorMode: code
-                  expr: |
-                    absent(deluge_daemon_rpc_healthy{namespace="media",service="deluge"})
-                    or
-                    absent(deluge_vpn_healthy{namespace="media",service="deluge"})
-                    or
-                    (
-                      (deluge_daemon_rpc_healthy{namespace="media",service="deluge"} == bool 0)
-                      +
-                      (deluge_vpn_healthy{namespace="media",service="deluge"} == bool 0)
-                    )
-                  instant: true
-                  intervalMs: 1000
-                  legendFormat: Deluge VPN or daemon unhealthy
-                  maxDataPoints: 43200
-                  range: false
-                  refId: A
-              - refId: B
-                datasourceUid: __expr__
-                relativeTimeRange:
-                  from: 0
-                  to: 0
-                model:
-                  datasource:
-                    type: __expr__
-                    uid: __expr__
-                  expression: A
-                  intervalMs: 1000
-                  maxDataPoints: 43200
-                  reducer: last
-                  refId: B
-                  type: reduce
-              - refId: C
-                datasourceUid: __expr__
-                relativeTimeRange:
-                  from: 0
-                  to: 0
-                model:
-                  conditions:
-                    - evaluator:
-                        params:
-                          - 0
-                        type: gt
-                      operator:
-                        type: and
-                      query:
-                        params:
-                          - C
-                      reducer:
-                        params: []
-                        type: last
-                      type: query
-                  datasource:
-                    type: __expr__
-                    uid: __expr__
-                  expression: B
-                  intervalMs: 1000
-                  maxDataPoints: 43200
-                  refId: C
-                  type: threshold
-            noDataState: OK
-            execErrState: Alerting
-            for: 5m
-            annotations:
-              summary: Deluge's VPN or daemon health probe is failing or missing.
-              description: The daemon-metrics sidecar could not reach Gluetun's health endpoint, could not query authenticated daemon RPC, or Prometheus is not scraping those metrics. Check Gluetun health, Deluge app logs, port-config logs, and the session.state recovery runbook.
-              runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/validation-gates.md#deluge-daemon-health
-            labels:
-              severity: critical
-              managed_by: grafana-provisioning
-              app: deluge
           - uid: homelab-pvc-space-low
             title: Homelab PVC space low or metrics unavailable
             condition: C
@@ -1601,7 +1342,7 @@ alerting:
                     type: prometheus
                     uid: prometheus
                   editorMode: code
-                  expr: kube_node_status_condition{node!="",condition="Ready",status="true"} == bool 0
+                  expr: max by (node) (kube_node_status_condition{node!="",condition="Ready",status="true"} == bool 0)
                   instant: true
                   intervalMs: 1000
                   legendFormat: '{{ "{{" }} node {{ "}}" }} Ready=false'
@@ -1675,7 +1416,7 @@ alerting:
                     type: prometheus
                     uid: prometheus
                   editorMode: code
-                  expr: kube_node_status_condition{node!="",condition=~"MemoryPressure|DiskPressure|PIDPressure|NetworkUnavailable",status="true"} == 1
+                  expr: max by (node, condition) (kube_node_status_condition{node!="",condition=~"MemoryPressure|DiskPressure|PIDPressure|NetworkUnavailable",status="true"} == 1)
                   instant: true
                   intervalMs: 1000
                   legendFormat: '{{ "{{" }} node {{ "}}" }} {{ "{{" }} condition {{ "}}" }}'
