@@ -65,11 +65,11 @@
       "completedRunId": "5479be5d-aff7-4a22-bb2e-20fee795115c"
     },
     "/openwiki/guides/argocd-image-updater.md": {
+      "gitHead": "599d1485cd3bcf22a7b8f6e22992b67cd59c66a0",
+      "sourceFingerprint": "sha256:74182ba3815d8c65f95ab06284f8989162def89b1a7199d3cb08feeaddbcc80b",
       "pageVersion": "sha256:154d0b586fcdd8bc6da7fb48523332a11cfa36d3c263ccd00e3cd49b3c135597",
       "completedBy": "codex",
-      "completedRunId": "45f253a0-6eb2-4215-828e-7eadd3794bd5",
-      "gitHead": "599d1485cd3bcf22a7b8f6e22992b67cd59c66a0",
-      "sourceFingerprint": "sha256:74182ba3815d8c65f95ab06284f8989162def89b1a7199d3cb08feeaddbcc80b"
+      "completedRunId": "45f253a0-6eb2-4215-828e-7eadd3794bd5"
     },
     "/openwiki/guides/argocd-node-pressure-2026-10-10.md": {
       "gitHead": "532131a15257feaaee7816973cd96b540091df00",
@@ -142,11 +142,11 @@
       "completedRunId": "d8040578-751d-43f5-9a5b-e01d4b79a163"
     },
     "/openwiki/guides/operator-infrastructure.md": {
-      "gitHead": "1b465268cd48b3d85f6ac983f867d5a3d9e60f60",
-      "sourceFingerprint": "sha256:83923e8801d04c8df436db53217f84a8a9fa195bd247ea084bf5fa239afbe197",
-      "pageVersion": "sha256:bb023160966e8ec391984ae0041877e74b52990fc5dd93a6b99432b592bc7cb8",
+      "pageVersion": "sha256:888410c08995a2ea9895f38232b55146933599e1e69c8fb4ad132aa26d934dbd",
       "completedBy": "codex",
-      "completedRunId": "670cf927-a59e-45fc-a428-7c83111964e5"
+      "completedRunId": "de837b08-4049-4ce9-a8fe-81e19abc7b4c",
+      "gitHead": "1cad82a1c4cb6b6f58652fd565a17aa89034f53c",
+      "sourceFingerprint": "sha256:ba3c8b9970c1d60b8e6512e38d70c26cf3da5a57520146f96fc23ba650485696"
     },
     "/openwiki/guides/pgvector-pg17-update.md": {
       "gitHead": "d0ad04fbd6d06230554266874ff9b778ccb572f5",
@@ -492,11 +492,11 @@
       "completedRunId": "ed836856-2bc5-44b8-bc9a-e1e3e7774d3d"
     },
     "/openwiki/runbooks/tailnet-ingress.md": {
+      "gitHead": "599d1485cd3bcf22a7b8f6e22992b67cd59c66a0",
+      "sourceFingerprint": "sha256:74182ba3815d8c65f95ab06284f8989162def89b1a7199d3cb08feeaddbcc80b",
       "pageVersion": "sha256:47ffa5a11b2739665a19ca2cf1ff4ba31f56ef1ca74e418d8ce86872d8d2fdae",
       "completedBy": "codex",
-      "completedRunId": "45f253a0-6eb2-4215-828e-7eadd3794bd5",
-      "gitHead": "599d1485cd3bcf22a7b8f6e22992b67cd59c66a0",
-      "sourceFingerprint": "sha256:74182ba3815d8c65f95ab06284f8989162def89b1a7199d3cb08feeaddbcc80b"
+      "completedRunId": "45f253a0-6eb2-4215-828e-7eadd3794bd5"
     },
     "/openwiki/runbooks/tailscale-ci-api-proxy.md": {
       "gitHead": "f71a837e5dcb047d0327e51e89f50a55c95c4550",
