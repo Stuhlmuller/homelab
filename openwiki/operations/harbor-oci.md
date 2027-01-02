@@ -58,10 +58,10 @@ sources:
     resource: repo://IaC/terragrunt-catalog/units/live/argocd-control-plane/terragrunt.hcl
   - id: openwiki-source-a306e9bba17f678eb5981d6c
     resource: repo://projects/harbor-vulnerability-exporter/vulnerability-exporter.py
-generated: { by: "codex", at: "2027-01-02T05:38:46.370Z" }
+generated: { by: "codex", at: "2027-01-02T07:03:05.028Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-02T05:38:46.370Z
+    at: 2027-01-02T07:03:05.028Z
 ---
 
 # Harbor Private OCI Registry
@@ -401,7 +401,7 @@ the Harbor image. Read-only Talos inspection found no active `docker.io`
 mirror, so the strict mirror rollout remains held; it would send this
 bootstrap pull back through Harbor. The updater discovers Multus, Istio CNI and ztunnel through the
 [public mirror](../../clusters/homelab/apps/argocd-image-updater/promotion.py)
-while nodes retain the upstream pull names. Keep the seven-day delay.
+while nodes retain the upstream pull names.
 Before restarting a node, confirm the selected digest is available upstream
 and pre-pull it on every node. The OnDelete strategy stages template changes.
 Replace one Pod at a time and verify node readiness, DNS and ambient traffic
@@ -1452,7 +1452,7 @@ zero supported resources for these Kubernetes custom resources.
 Confirm the existing nora-data claim keeps its volume and the Deployment
 keeps one writer. The [release workflow](https://github.com/getnora-io/nora/blob/main/.github/workflows/release.yml)
 tags latest on v* pushes. Use the [stable release selector](../guides/argocd-image-updater.md#stable-releases-without-a-publisher-channel)
-to follow bare numeric releases across majors after seven days. Keep
+to follow bare numeric releases across majors. Keep
 the real 1.4.15 bootstrap pin in values. For rollback pause registration
 and restore the verified repository and tag overrides together.
 
