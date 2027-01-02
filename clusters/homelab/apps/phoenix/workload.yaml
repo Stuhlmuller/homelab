@@ -56,7 +56,8 @@ spec:
             - {name: PHOENIX_OAUTH2_POCKETID_CLIENT_ID, value: homelab-phoenix}
             - {name: PHOENIX_OAUTH2_POCKETID_OIDC_CONFIG_URL, value: "https://id.stinkyboi.com/.well-known/openid-configuration"}
             - {name: PHOENIX_OAUTH2_POCKETID_USE_PKCE, value: "true"}
-            - {name: PHOENIX_OAUTH2_POCKETID_ROLE_ATTRIBUTE_PATH, value: "groups[?@ == 'infrastructure-admins'] | [0]"}
+            - {name: PHOENIX_OAUTH2_POCKETID_SCOPES, value: client_groups}
+            - {name: PHOENIX_OAUTH2_POCKETID_ROLE_ATTRIBUTE_PATH, value: "client_groups[?@ == 'infrastructure-admins'] | [0]"}
             - {name: PHOENIX_OAUTH2_POCKETID_ROLE_MAPPING, value: "infrastructure-admins:ADMIN"}
             - {name: PHOENIX_OAUTH2_POCKETID_ROLE_ATTRIBUTE_STRICT, value: "true"}
           command: [python, -c]

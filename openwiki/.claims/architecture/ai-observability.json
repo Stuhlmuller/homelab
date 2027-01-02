@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4d8d621869ebc2ff2888c598332f540b4670c4ff8251e9080d01446f1e823a25",
+  "pageVersion": "sha256:8052ebc298a25ded6df74b1f9d3467a4daab41c0df9ff980942e0f9e97359938",
   "claims": [
     {
       "id": "claim_387c6dac73fc4932ade43a20ef912aef",
@@ -71,14 +71,14 @@
       "statement": "Phoenix uses SQLite with 30-day default trace retention and Pocket ID sign-in with password login disabled.",
       "evidence": [
         {
-          "resource": "repo://clusters/homelab/apps/phoenix/workload.yaml#L47-L61",
-          "version": "repo-lines-v1:sha256:9be7af8b359bf7dcc443a8d94f4f3dd8df01fbfbed376169de50b63efaef7186:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2MGY2YWIzODZjMWYwMzkwMzk5YzU4OWIyNDgwMDdmNzk5YTk3N2M2MDlmMzk2NmFkMDg1MTZlMDA0Y2IwZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2NzNlNWNmMjU3MzBkMjg2YzM5YzU3Njk0MGRjMDY3ZGU4MGU5MTRlYzI4MTc2MGNlN2YwNDExN2JhOTAzZmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhMjk2NDI0NjY2YjAzMzAwZjJhZWVmNDdhYjlhZTk1ODA4MjZkMzZmMTU2NTQ3Yzc0OWNjMmI2NWNhYThmOTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3OGJhYzQ5NDZmMWE4YzhkNzgzZGE1ZDI5ZGUyNmZmYWJlMjcwYzNkNGRkNWJhM2E4NTRmZDZiYWJiODhjOWEifQ"
+          "resource": "repo://clusters/homelab/apps/phoenix/workload.yaml#L47-L62",
+          "version": "repo-lines-v1:sha256:502b9bce964d9f19c5886ba3a3c885423455d29597773895a01fb6775c57f5fb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2MGY2YWIzODZjMWYwMzkwMzk5YzU4OWIyNDgwMDdmNzk5YTk3N2M2MDlmMzk2NmFkMDg1MTZlMDA0Y2IwZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2NzNlNWNmMjU3MzBkMjg2YzM5YzU3Njk0MGRjMDY3ZGU4MGU5MTRlYzI4MTc2MGNlN2YwNDExN2JhOTAzZmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhMjk2NDI0NjY2YjAzMzAwZjJhZWVmNDdhYjlhZTk1ODA4MjZkMzZmMTU2NTQ3Yzc0OWNjMmI2NWNhYThmOTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3OGJhYzQ5NDZmMWE4YzhkNzgzZGE1ZDI5ZGUyNmZmYWJlMjcwYzNkNGRkNWJhM2E4NTRmZDZiYWJiODhjOWEifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.0",
-    "at": "2027-01-02T04:23:32.282Z"
+    "at": "2027-01-02T04:49:05.166Z"
   }
 }

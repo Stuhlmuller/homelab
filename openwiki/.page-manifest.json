@@ -9,11 +9,11 @@
       "completedRunId": "25db205e-fe8a-4107-8f5c-cca6ad2febc4"
     },
     "/openwiki/architecture/ai-observability.md": {
-      "pageVersion": "sha256:4d8d621869ebc2ff2888c598332f540b4670c4ff8251e9080d01446f1e823a25",
+      "pageVersion": "sha256:8052ebc298a25ded6df74b1f9d3467a4daab41c0df9ff980942e0f9e97359938",
       "completedBy": "codex",
-      "completedRunId": "e573eb0b-eeb4-49c0-8b75-6cbd0f60a566",
-      "gitHead": "2933fd1773b22cc79275237e83291ee83b587ffa",
-      "sourceFingerprint": "sha256:cc43eac4294004f175c092bb0e33d49468a10925b548f38bd1985636a9694255"
+      "completedRunId": "d0234a9f-31a6-4e4b-8e80-b6091e18148c",
+      "gitHead": "1f4dc806ab5473603dc1fee96ed47ad84a4b107c",
+      "sourceFingerprint": "sha256:bde93adfb184373a4f4f99d7525a56b1a54a61576ca2a819d61e19a1c8cce502"
     },
     "/openwiki/architecture/cluster-topology.md": {
       "gitHead": "d0ad04fbd6d06230554266874ff9b778ccb572f5",
