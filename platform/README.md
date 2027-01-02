@@ -4,7 +4,7 @@ The daily local Codex task checks stable [Talos releases](https://github.com/sid
 and [Kubernetes releases](https://kubernetes.io/releases/) for patches, minors
 and majors. There is no release-age delay or dashboard approval. Keep one
 writer for [versions.yaml](versions.yaml). Leave the Linux timer disabled
-while the local task owns maintenance.
+while launchd owns installation.
 
 1. Compare the live inventory and merged targets. Stop on an unresolved
    attempt or unexpected drift. Verify the upstream upgrade path, release
@@ -51,6 +51,25 @@ backups and direct recovery access. The etcd backup excludes volume data.
 Rehearse recovery before enabling automation. The single API server will go
 offline during its reboot.
 
+## Mac installation
+
+The local Codex task qualifies releases and delivers the targets. The user
+LaunchAgent `org.homelab.platform-updates` runs the trusted checkout with
+`python3 -I platform/update.py --apply STATE` at local midnight. Keep the
+Mac awake, logged in and connected to the LAN. Use the private directory
+`~/.local/share/homelab/platform-updates` for the checkout, logs and mode
+`0700` state directory. Set absolute KUBECONFIG, TALOSCONFIG and PATH in the
+private plist. Stage verified clients under `STATE/clients/vX.Y.Z/talosctl`
+for both current and target versions. Keep the trust tools on PATH.
+
+The operator starts steps only from 07:00 through 08:59 UTC, covering
+midnight Pacific in both seasons. Each invocation handles one component.
+Before starting, it records the set of namespace and image digest pairs
+with critical Harbor findings in memory. They remain visible while the
+upgrade runs. A new affected pair, another firing critical alert, unavailable
+monitoring or an unhealthy workload blocks progress. Inspect the private
+log and pending marker before using launchctl to restart a failed job.
+
 ## Optional Linux patch timer
 
 Use a dedicated, non-shallow checkout of reviewed main at `~/homelab`.
@@ -73,7 +92,7 @@ systemctl --user enable --now homelab-update.timer
 systemctl --user list-timers homelab-update.timer
 ```
 
-Every Sunday at 08:00 UTC the operator selects one component, Talos first.
+Every day at 08:00 UTC the operator selects one component, Talos first.
 It checks node identity, workload readiness, PVC binding, API and Talos health,
 and critical alerts. It preloads the signed installer for Talos updates and saves
 a verified etcd backup before either upgrade. The Kubernetes dry run follows the backup
@@ -85,7 +104,9 @@ and the private directory for completion records.
 
 ## Stop and recover
 
-Pause the local Codex task before taking over maintenance. For the optional
+Pause the local Codex task and unload the Mac agent with
+`launchctl bootout "gui/$(id -u)/org.homelab.platform-updates"` after any
+in-flight command completes. For the optional
 Linux timer, use the procedure below.
 
 Disable future runs with `systemctl --user disable --now homelab-update.timer`.

@@ -83,14 +83,28 @@ def talos(node, *args, timeout=900):
                "--endpoints", NODES["acer"], "--nodes", NODES[node], *args, timeout=timeout)
 
 
-def healthy():
+def check_alerts(baseline):
+    alerts = json.loads(run("kubectl", "get", "--raw=" + PROM + "alerts"))
+    require(alerts["status"] == "success", "monitoring unavailable")
+    for alert in alerts["data"]["alerts"]:
+        labels = alert["labels"]
+        if alert["state"] == "firing" and labels.get("severity") == "critical":
+            require(labels.get("alertname") == "HarborRunningImageCriticalFindings" and
+                    labels.get("app") == "harbor", "critical alert")
+    # Compare affected images, since one firing alert can cover an entire namespace.
+    query = "query?query=namespace_digest%3Aharbor_critical_unresolved%3Abool%3D%3D1"
+    scans = json.loads(run("kubectl", "get", "--raw=" + PROM + query))
+    require(scans["status"] == "success", "Harbor monitoring unavailable")
+    findings = {(r["metric"]["namespace"], r["metric"]["digest"]) for r in scans["data"]["result"]}
+    require(baseline is None or findings <= baseline, "new critical Harbor finding")
+    return findings
+
+
+def healthy(baseline=None):
     talos("acer", "health", "--control-plane-nodes", NODES["acer"],
           "--worker-nodes", ",".join(ip for name, ip in NODES.items() if name != "acer"), "--wait-timeout", "5m")
     require(run("kubectl", "get", "--raw=/readyz") == "ok", "API unavailable")
-    alerts = json.loads(run("kubectl", "get", "--raw=" + PROM + "alerts"))
-    require(alerts["status"] == "success" and not any(
-        a["state"] == "firing" and a["labels"].get("severity") == "critical"
-        for a in alerts["data"]["alerts"]), "critical alert or monitoring unavailable")
+    findings = check_alerts(baseline)
     resources = json.loads(run("kubectl", "get", "ds,deploy,sts,pvc", "-A", "-o", "json"))["items"]
     require(resources, "workload inventory empty")
     for item in resources:
@@ -102,11 +116,12 @@ def healthy():
         else:
             ok = status.get("readyReplicas", 0) == item["spec"]["replicas"]
         require(ok, "unhealthy workload or storage: " + item["metadata"]["name"])
+    return findings
 
 
 def guard(sha):
     now = datetime.now(timezone.utc)
-    require(now.weekday() == 6 and now.hour == 8, "outside Sunday 08:00-09:00 UTC")
+    require(7 <= now.hour < 9, "outside daily 07:00-09:00 UTC")
     require(run("git", "ls-remote", MAIN, "refs/heads/main").split()[0] == sha,
             "main advanced during maintenance")
 
@@ -142,14 +157,14 @@ def installer(version, *, offline=False):
     return ref
 
 
-def wait_ready(expected, api, reboot=None):
+def wait_ready(expected, api, baseline, reboot=None):
     deadline = time.monotonic() + 900
     while time.monotonic() < deadline:
         try:
             nodes, server = observe()
             if (server == api and {n: v for n, (v, _) in nodes.items()} == expected
                     and (not reboot or nodes[reboot[0]][1] != reboot[1])):
-                healthy()
+                healthy(baseline)
                 return
         except (ValueError, subprocess.SubprocessError) as error:
             print("Waiting for recovery:", error, file=sys.stderr, flush=True)
@@ -161,7 +176,7 @@ def execute(key, target, nodes, api, sha, state):
     guard(sha)
     require(run("talosctl", "version", "--client", "--short") ==
             "Client:\nTalos " + nodes["acer"][0], "install matching talosctl")
-    healthy()
+    baseline = healthy()
     if key == "talos":
         ref = installer(target)
         for node in NODES:
@@ -180,7 +195,7 @@ def execute(key, target, nodes, api, sha, state):
         os.fsync(marker.fileno())
     if key == "talos":
         for node in NODES:
-            healthy()
+            healthy(baseline)
             observed, server = observe()
             require(server == api and {n: v for n, (v, _) in observed.items()} == expected,
                     "unexpected platform drift")
@@ -190,16 +205,17 @@ def execute(key, target, nodes, api, sha, state):
             print("Upgrading", node, target, flush=True)
             talos(node, "upgrade", "--image", ref, timeout=1800)
             expected[node] = target
-            wait_ready(expected, api, (node, observed[node][1]))
+            wait_ready(expected, api, baseline, (node, observed[node][1]))
     else:
         # Talos 1.11.3 can submit machine configuration even during a dry run.
         guard(sha)
-        talos("acer", "upgrade-k8s", "--to", target, "--dry-run")
-        healthy()
+        upgrade = ("upgrade-k8s", "--from", api.removeprefix("v"), "--to", target.removeprefix("v"))
+        talos("acer", *upgrade, "--dry-run")
+        healthy(baseline)
         require(observe() == (nodes, api), "unexpected platform drift")
         guard(sha)
-        talos("acer", "upgrade-k8s", "--to", target, timeout=3600)
-        wait_ready(expected, target)
+        talos("acer", *upgrade, timeout=3600)
+        wait_ready(expected, target, baseline)
     pending.rename(state / f"{key}-{target}-{sha}.verified")
 
 
@@ -238,6 +254,9 @@ def main():
     key = choose(current, desired)
     print("Current", current, "desired", desired, "next", key, flush=True)
     if key and args.apply:
+        client = state / "clients" / current["talos"]
+        if (client / "talosctl").is_file():
+            os.environ["PATH"] = str(client) + os.pathsep + os.environ["PATH"]
         execute(key, desired[key], nodes, api, sha, state)
 
 
