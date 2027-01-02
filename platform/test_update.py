@@ -32,6 +32,14 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "critical alert"):
                 u.healthy()
 
+    def test_health_check_never_applies(self):
+        with patch.object(u.sys, "argv", ["update.py", "--check"]), patch.object(
+                u, "observe", return_value=(self.nodes, self.api)), patch.object(
+                u, "healthy") as health, patch.object(u, "execute") as execute:
+            u.main()
+            health.assert_called_once_with()
+            execute.assert_not_called()
+
     def test_render(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(u, "installer", return_value="verified"):
             out = Path(tmp) / "patches"
@@ -49,6 +57,16 @@ class Tests(unittest.TestCase):
         with patch.object(u, "run", return_value="sha256:" + "0" * 64):
             with self.assertRaisesRegex(ValueError, "offline pin"):
                 u.installer("v1.11.6")
+
+    def test_missing_pin_blocks_apply(self):
+        with patch.object(u, "run", return_value="sha256:" + "0" * 64):
+            with self.assertRaisesRegex(ValueError, "offline pin"):
+                u.installer("v1.11.999")
+
+    def test_unknown_node(self):
+        node = {"metadata": {"name": "other", "labels": {}}, "status": {"addresses": []}}
+        with self.assertRaisesRegex(ValueError, "unexpected node identity"):
+            u.inventory([node] * len(u.NODES), self.api)
 
     def test_plan(self):
         self.assertIsNone(u.choose(self.current, self.current))
