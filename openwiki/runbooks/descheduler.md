@@ -14,10 +14,10 @@ sources:
     resource: repo://clusters/homelab/apps/openwiki/authorizationpolicy.yaml
   - id: openwiki-source-67006b7380b95bcd184a23b1
     resource: repo://IaC/homelab/us-west-2/apps/descheduler/stack.hcl
-generated: { by: "codex", at: "2026-12-31T04:36:47.635Z" }
+generated: { by: "codex", at: "2027-01-02T07:03:05.028Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2026-12-31T04:36:47.635Z
+    at: 2027-01-02T07:03:05.028Z
 ---
 
 # Portable workload balancing
@@ -223,7 +223,7 @@ Check the freshness monitor and the next two scheduled runs.
 Image Updater discovers the `0.37-debian13` channel through the Harbor
 DHI proxy and writes `image.repository` and `image.tag`. The Linux/amd64
 manifest must be cached and have a successful Trivy scan before promotion.
-After the [promotion delay](../guides/argocd-image-updater.md#seven-day-promotion),
+After [promotion](../guides/argocd-image-updater.md#stable-promotion),
 compare the Application override, CronJob template and next Job's image.
 Verify the runtime image ID matches the approved platform digest. To recover,
 pause image updates and

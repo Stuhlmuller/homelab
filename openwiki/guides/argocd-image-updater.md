@@ -54,10 +54,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/uptime-kuma/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2027-01-02T06:11:34.140Z" }
+generated: { by: "codex", at: "2027-01-02T07:03:05.028Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-02T06:11:34.140Z
+    at: 2027-01-02T07:03:05.028Z
 ---
 
 # Argo CD Image Updater
@@ -70,8 +70,7 @@ Application configuration; a Git branch is not an image tag.
 The upstream Helm chart runs one controller replica in `argocd`. The controller
 watches explicit `ImageUpdater` resources in that namespace. It checks each
 registration every ten minutes to match Harbor's scheduled imports. Allow
-one import and one check cycle plus transfer time after the
-[seven-day wait](#seven-day-promotion). Check controller logs for tag-list failures even when
+one import and one check cycle plus transfer time. Check controller logs for tag-list failures even when
 the registration reports Ready.
 The [controller image](../../clusters/homelab/apps/argocd-image-updater/values.yaml)
 uses the Quay proxy at its pinned digest. Before starting the controller,
@@ -89,7 +88,7 @@ and `homelab/dhi/`. A paused registration does not promote a digest.
 Keep monitoring targets tag-only where the chart joins the registry and
 repository. The eight Harbor images use the same PostgreSQL backup check
 on the private mirror and the DHI proxy. Proxy candidates also require
-a successful scan of the Linux amd64 manifest and the seven-day wait.
+a successful scan of the Linux amd64 manifest.
 Keep the signed Core build on its separate `stable` channel until the
 replacement passes compatibility checks.
 
@@ -135,7 +134,7 @@ sync before switching sources. Verify each resolved digest before resuming.
 - [Bulldozer](https://github.com/palantir/bulldozer/blob/develop/.github/workflows/build.yml)
   publishes `latest` for version tags, including possible maintenance
   releases from an older major. Select the highest stable numeric version
-  through [delayed promotion](#seven-day-promotion).
+  through [stable promotion](#stable-promotion).
   Force discovery of the exact Kustomize target while replicas remain at
   zero. Keep the GitHub App and credential hold in place. Verify the
   Application override and Deployment template before starting replicas.
@@ -157,8 +156,7 @@ sync before switching sources. Verify each resolved digest before resuming.
   neither Valkey nor the media files. Keep updates paused until
   [library and database recovery](../runbooks/immich.md) is verified.
 - [Home Assistant](https://github.com/home-assistant/core/blob/dev/.github/workflows/builder.yml)
-  excludes beta and development builds from `stable`. The first override
-  waits for [seven-day promotion](#seven-day-promotion). The chart’s
+  excludes beta and development builds from `stable`. The chart’s
   `defaultContainerOptions.image` keeps the volume initializer and application
   on the same digest. The [tested whole-claim restore](../runbooks/home-assistant.md#encrypted-qnap-checkpoint)
   uses the operator’s GPG key. Keep the downloaded backup and emergency
@@ -231,7 +229,7 @@ observed generation, not registry access or successful image updates.
 ## Media update policy
 Radarr, Sonarr, Prowlarr and Bazarr use the
 [promotion adapter](../../clusters/homelab/apps/argocd-image-updater/promotion.py).
-After seven days the adapter compares the installed digest with the candidate.
+The adapter compares the installed digest with the candidate.
 It checks digest-verified OCI manifests and image configuration labels through the GHCR proxy for Linux amd64 and arm64.
 Both platforms must agree on a stable version. A newer release or rebuild
 qualifies, including a new major. Equal and older versions stay blocked.
@@ -523,7 +521,7 @@ pause updates and restore the previous image and compatible database.
 ## Ebook application updates
 
 Shelfmark Lite tracks stable versioned releases
-through the Harbor GHCR proxy and the [seven-day promotion window](#seven-day-promotion).
+through the Harbor GHCR proxy and the [stable promotion checks](#stable-promotion).
 Shelfmark uses one Kustomize image override so its app and helper containers
 advance to the same digest. The Shelfmark backup CronJob template shares
 Shelfmark's override. The declared bootstrap digests remain available until
@@ -726,8 +724,7 @@ If no Pod reports the image, opt into [native discovery](https://argocd-image-up
 with `force_update = true` on that image. Use a public Harbor mirror or an
 approved proxy reader. Helm accepts one spec or a repository/tag pair.
 Kustomize requires the exact repository in `kustomize = { name = "ORIGINAL_IMAGE_NAME" }`.
-This setting leaves replicas, sync holds, paused tags and the seven-day
-promotion window unchanged.
+This setting leaves replicas, sync holds, paused tags and recovery checks unchanged.
 Set the same mutable tag in the referenced workload file. Each source path must
 contain exactly one occurrence of the selected repository with that tag; multiple
 occurrences of the same package in one file are rejected. Paths must belong to
@@ -862,24 +859,14 @@ native HCL, image ownership policy, and the legacy catalog.
 The [validation quickstart](../runbooks/feature-validation/mutable-image-digests-validation.md)
 contains the manual isolated provider test and pinned Helm chart render.
 
-## Seven-day promotion
+## Stable promotion
 
-[Image Updater](https://argocd-image-updater.readthedocs.io/en/stable/basics/update-strategies/)
-tracks a moving digest. [Harbor](https://goharbor.io/docs/main/administration/configure-proxy-cache/)
-serves the current tag on a cache miss. Neither maintains an eligibility queue.
-[Kargo soak time](https://docs.kargo.io/user-guide/how-to-guides/verification)
-requires a separate upstream Stage and measures deployed time. The
-[DevGuard OCI proxy](https://docs.devguard.org/how-to-guides/dependency-proxy/setup-proxy/setup-oci-proxy/)
-does not support minimum release age for images. A loopback registry adapter
-uses the upstream [registry configuration](https://argocd-image-updater.readthedocs.io/en/stable/configuration/registries/)
-to keep existing pull identities, verification and Application write-back.
-
-The controller's private registry view records the first verified Harbor
-manifest for each change of a registered tag. Each poll exposes the newest
-observation at least 168 hours old, even while later digests wait. The
-controller reads that exact digest from Harbor. During initial warm-up the
-tag list is empty and existing overrides stay in place. Direct pulls and
-Git changes are outside this policy. Paused registrations remain paused.
+On each ten-minute poll the adapter selects the newest verified digest for
+the registered stable channel without a minimum age. For an existing queue
+it uses the newest entry immediately. Ordinary channels retain only that
+entry. The controller requests the exact digest from Harbor. Scan, backup,
+restore and compatibility requirements still apply. Paused registrations
+remain paused. Direct pulls and Git changes are outside this policy.
 
 ### Stable releases without a publisher channel
 
@@ -903,7 +890,7 @@ replicas. Verify its template pin against the selector floor before activation.
 
 For [network bootstrap images](harbor-image-mirroring.md#multus-and-istio-traffic-bootstrap-images),
 the adapter compares only thick Multus and distroless Istio releases in the
-Harbor mirror. The newest mirrored release must complete the full wait.
+Harbor mirror.
 Keep the Istio Helm chart revisions aligned with the selected version.
 Check the exact selector and digest against the named bootstrap variables
 in `harbor-system-images` before rolling out Multus, CNI or ztunnel.
@@ -917,11 +904,10 @@ service reads the scheduled CronJob and requires a single regular container
 named `backup` with the expected Restic repository before promoting Restic.
 
 Use an exact Application name, a Helm full image or repository and tag mapping, or an
-exact Kustomize image name. The seven-day wait applies to each newly
-selected release. History retains the release as a third field so live
+exact Kustomize image name. History retains the release as a third field so live
 and pending override digests remain identifiable. After history loss,
 pause affected registrations and restore the history or reconcile to
-verified numeric pins before starting another full wait. Before rolling
+verified numeric pins before resuming updates. Before rolling
 back the adapter, pause these registrations and restore their numeric
 pins. Confirm ordinary digest channels continue polling.
 
@@ -993,9 +979,8 @@ and rollback procedure separate from digest updates.
 ### Diagnose an empty tag list
 
 The promotion adapter reports each active application's image alias to
-Prometheus. During warm-up its progress timestamp is the first observation
-plus seven days. After that, a verified tag manifest read advances the
-timestamp. A missing history file reports zero. `ImageUpdaterSkipped` fires
+Prometheus. Progress uses the later of the first retained observation
+and the last verified tag manifest read. A missing history file reports zero. `ImageUpdaterSkipped` fires
 when progress is over 30 minutes old for another 10 minutes. A registry
 channel shared by several applications shares its read timestamp. Check
 individual overrides separately to verify write-back. Paused channels and
@@ -1016,26 +1001,24 @@ For a matching digest channel, use the
 Hash the exact UTF-8 path `/v2/<repository>/manifests/<tag>` with SHA-256,
 excluding the hostname and trailing newline. In the `promotion` container,
 check `/history/<lowercase hex hash>` read-only. For ordinary channels the first retained pair
-contains the observation time in Unix seconds and the digest. Add 604800
-seconds to the timestamp to check eligibility. A missing record after
-a successful poll needs investigation even during warm-up. After eligibility,
-verify the Application override, running image ID and service recovery
+contains the observation time in Unix seconds and the digest. Investigate missing records after
+a successful poll. Verify the Application override, running image ID and service recovery
 before counting an upgrade as successful.
 
 Check the controller Pod's `promotion` container logs for history entries
 and successful tag requests. A missing or mismatched eligible manifest
 blocks that update. Check upstream availability and Harbor retention before
-retrying. Proxy projects must retain superseded digests through the wait.
+retrying.
 A new private project needs an updater-only Docker auth entry for
 `127.0.0.1:5080` alongside the Harbor entry in its Argo CD pull Secret.
 The controller exchanges credentials directly with Harbor over HTTPS.
 Check the controller's cycle results for skipped images and credential
 errors even when the registration reports Ready. Confirm an observation
-for each new channel in the promotion history before starting its wait.
+for each new channel in the promotion history.
 
 Keep the single replica and Recreate strategy. The retained
-`image-promotion-history` PVC contains disposable timing data. If lost,
-start with an empty claim and wait seven days again. Never backdate entries.
+`image-promotion-history` PVC holds release mappings and media recovery state.
+Restore lost state before resuming affected channels.
 Restart the Pod after adapter code changes. To stop promotions, pause the
 affected registrations before reverting the registry settings. Removing
 the adapter alone would resume immediate updates.

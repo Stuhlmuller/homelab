@@ -65,11 +65,11 @@
       "completedRunId": "5479be5d-aff7-4a22-bb2e-20fee795115c"
     },
     "/openwiki/guides/argocd-image-updater.md": {
-      "gitHead": "728736fc806bd49e4c777383739565c0ba11c5c6",
-      "sourceFingerprint": "sha256:74b6615ff4dd913c2e5b7f5bd5799558bed9fabde71e4c5cf058f4018b6d965c",
-      "pageVersion": "sha256:407958af983027682e45514ff16c2c9120f9d71be2cec7c6edf42cb0cea577f6",
+      "pageVersion": "sha256:0fb73665e5b2a5c913521af55bc583a7def958f5c0167a59b110ea72e4ce7b72",
       "completedBy": "codex",
-      "completedRunId": "47667200-38fc-4828-8c23-a29e7e11b2a5"
+      "completedRunId": "33d9d641-0def-4393-80ce-912bf229f4e7",
+      "gitHead": "474cb45cd93f247d27e8f35b8d65bf3ab1ca9672",
+      "sourceFingerprint": "sha256:b28760a170f7d1321e6e2746193aa901e006e21b0f13e72b2fbd33e9f01641c5"
     },
     "/openwiki/guides/argocd-node-pressure-2026-10-10.md": {
       "gitHead": "532131a15257feaaee7816973cd96b540091df00",
@@ -268,11 +268,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/operations/harbor-oci.md": {
-      "gitHead": "532131a15257feaaee7816973cd96b540091df00",
-      "sourceFingerprint": "sha256:c8a2cc2421721adce063d2fa0967ee8b9575609661be2b993eda3aaa8e291901",
-      "pageVersion": "sha256:2eb82d37f6807576c8098d909ddd67e8b72737e7902581e6800c7b224e56ffa9",
+      "pageVersion": "sha256:047ed2bf2c2bfc592e5b89a967f440a3ab5dd5653b7ef442274fd10253740eb7",
       "completedBy": "codex",
-      "completedRunId": "0e4feac6-5a1a-44de-acae-01484d63ae2a"
+      "completedRunId": "33d9d641-0def-4393-80ce-912bf229f4e7",
+      "gitHead": "474cb45cd93f247d27e8f35b8d65bf3ab1ca9672",
+      "sourceFingerprint": "sha256:b28760a170f7d1321e6e2746193aa901e006e21b0f13e72b2fbd33e9f01641c5"
     },
     "/openwiki/operations/monitoring-resource-requests.md": {
       "gitHead": "532131a15257feaaee7816973cd96b540091df00",
@@ -296,11 +296,11 @@
       "completedRunId": "7ddfa4b8-5bf6-4266-bb50-dfd3d08f37b0"
     },
     "/openwiki/operations/validation-gates.md": {
+      "gitHead": "1872e8b464a92b4784f46296681194dc7029b615",
+      "sourceFingerprint": "sha256:a973434f5a9745e0a5c53038fbb730c47e16fccbc7a2acd57b6da8ae9e0ffffd",
       "pageVersion": "sha256:da9d40685a7cebfb985e16f679b39f5dc1a4f66e42d23e5c71f872edabe5a34a",
       "completedBy": "codex",
-      "completedRunId": "bc73e4af-0147-428e-a9e9-504758e2ad00",
-      "gitHead": "1872e8b464a92b4784f46296681194dc7029b615",
-      "sourceFingerprint": "sha256:a973434f5a9745e0a5c53038fbb730c47e16fccbc7a2acd57b6da8ae9e0ffffd"
+      "completedRunId": "bc73e4af-0147-428e-a9e9-504758e2ad00"
     },
     "/openwiki/operations/wiki-maintenance.md": {
       "gitHead": "2933fd1773b22cc79275237e83291ee83b587ffa",
@@ -366,11 +366,11 @@
       "completedRunId": "c673c990-53ff-45a8-83f3-82cc417c17be"
     },
     "/openwiki/runbooks/descheduler.md": {
-      "gitHead": "ecd5e2fb17b02a65b1d289c71b8fc437fea91662",
-      "sourceFingerprint": "sha256:88f8c3f5ab5e514e27a58ae0fd50ca4b276204bf51e13fe0c5c30914e7fbd265",
-      "pageVersion": "sha256:70fc089993fe221aaac8919ab098608cefb708bfa203566f20634e957d34371e",
+      "pageVersion": "sha256:f41e84475de283090bd29165caab61bb5d5edc3186d75de1ee3ba3c6fddec09a",
       "completedBy": "codex",
-      "completedRunId": "25db205e-fe8a-4107-8f5c-cca6ad2febc4"
+      "completedRunId": "33d9d641-0def-4393-80ce-912bf229f4e7",
+      "gitHead": "474cb45cd93f247d27e8f35b8d65bf3ab1ca9672",
+      "sourceFingerprint": "sha256:b28760a170f7d1321e6e2746193aa901e006e21b0f13e72b2fbd33e9f01641c5"
     },
     "/openwiki/runbooks/feature-validation/retire-public-app-dns-cutover.md": {
       "gitHead": "210519cc0ef85e0f40add24a512c2ad779d13842",
@@ -457,11 +457,11 @@
       "completedRunId": "00a7376b-f13c-4697-9c08-dd8e6bfd595a"
     },
     "/openwiki/runbooks/pocket-id.md": {
-      "gitHead": "2933fd1773b22cc79275237e83291ee83b587ffa",
-      "sourceFingerprint": "sha256:e865aa6c8638f374a4ce2a301d90cdb0d6df2852069c09f3c0e10542685cc9f3",
-      "pageVersion": "sha256:284da988719e18690dfab40565859e51f6ea22099ce58f48a2b4a89b38d03175",
+      "pageVersion": "sha256:a70c85762295f532064f751a303ff38eaf4d05bcc97788d786ea50ba970fb721",
       "completedBy": "codex",
-      "completedRunId": "4f3535a1-0bb8-45c8-b321-b2b4754f7ecf"
+      "completedRunId": "33d9d641-0def-4393-80ce-912bf229f4e7",
+      "gitHead": "474cb45cd93f247d27e8f35b8d65bf3ab1ca9672",
+      "sourceFingerprint": "sha256:b28760a170f7d1321e6e2746193aa901e006e21b0f13e72b2fbd33e9f01641c5"
     },
     "/openwiki/runbooks/public-tunnel.md": {
       "gitHead": "210519cc0ef85e0f40add24a512c2ad779d13842",
