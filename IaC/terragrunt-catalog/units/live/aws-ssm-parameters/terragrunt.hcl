@@ -759,6 +759,14 @@ inputs = {
       }
       initial_value = local.placeholder
     }
+    "/homelab/openclaw/gog-keyring-password" = {
+      description = "Encryption password for the OpenClaw Google CLI file keyring."
+      generated = {
+        length  = 64
+        special = false
+      }
+      initial_value = local.placeholder
+    }
     "/homelab/openclaw/litellm-token" = {
       description = "OpenClaw token for LiteLLM access."
       generated = {

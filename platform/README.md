@@ -1,23 +1,36 @@
-# Weekly platform updates
+# Platform updates
 
-[versions.yaml](versions.yaml) records desired releases. Renovate proposes stable
-patches after seven days. Review platform PRs individually. Minor and major
-releases need dashboard approval before PR creation. The operator rejects
-downgrades and changes outside Talos 1.11 and Kubernetes 1.34, even after merge.
-Follow the [maintenance guide](../openwiki/guides/talos-control-plane-maintenance.md)
-for a supervised minor migration, compatibility review, and changes to these
-supported lines. The stock installer assumes no required factory extensions.
-For a custom schematic, keep the timer disabled until a matching signed installer
-and its verification policy are supported.
+The daily local Codex task checks stable [Talos releases](https://github.com/siderolabs/talos/releases)
+and [Kubernetes releases](https://kubernetes.io/releases/) for patches, minors
+and majors. There is no release-age delay or dashboard approval. Keep one
+writer for [versions.yaml](versions.yaml). Leave the Linux timer disabled
+while the local task owns maintenance.
 
-Runtime image ownership stays with Argo CD Image Updater. Renovate handles
-Dockerfile patch and digest changes when a build is present. This repository
-currently has no Dockerfiles. Chart patch PRs use a seven-day delay. Nix
-toolchain PRs retain their existing cross-system review.
+1. Compare the live inventory and merged targets. Stop on an unresolved
+   attempt or unexpected drift. Verify the upstream upgrade path, release
+   notes, compatibility matrix, API removals and installed add-ons. Plan
+   one supported step for one component. Never infer major compatibility
+   from the version number.
+2. Qualify the exact signed artifacts, Harbor catalog and rollback media.
+   Validate machine config migrations offline. Follow the
+   [maintenance guide](../openwiki/guides/talos-control-plane-maintenance.md)
+   for backup, recovery rehearsal and service checks. Allow planned downtime
+   for the single API server and workloads with node-local storage.
+3. Deliver the qualified step through a signed protected PR. Verify merged
+   main, rerun health checks, take a fresh verified off-node snapshot and
+   use the documented Talos upgrade command. Wait for each node and its
+   storage and workloads to recover. Stop on failure and retain the receipt.
+   Verify all nodes and the API before preparing another step.
+
+The Python patch operator only handles Talos 1.11 and Kubernetes 1.34 with
+the stock installer. For other lines the local task follows the supervised
+maintenance guide, including the correct per-node schematic, installer
+verification and version-matched clients. Never pass a migration to the patch
+operator. Argo CD Image Updater retains ownership of workload images.
 
 ## Review and rehearsal
 
-From a trusted checkout on an independent Linux host with direct LAN access,
+From a trusted checkout on an independent host with direct LAN access,
 run these commands with private KUBECONFIG and TALOSCONFIG paths exported.
 The default command compares versions without making changes. The render
 command resolves the stock installer with crane and verifies its digest using
@@ -26,6 +39,7 @@ cosign. It creates offline YAML overlays in a new directory.
 ```sh
 python3 -B platform/test_update.py
 python3 -I platform/update.py
+python3 -I platform/update.py --check
 python3 -I platform/update.py --render /tmp/homelab-review
 ```
 
@@ -37,7 +51,7 @@ backups and direct recovery access. The etcd backup excludes volume data.
 Rehearse recovery before enabling automation. The single API server will go
 offline during its reboot.
 
-## Enable after supervised maintenance
+## Optional Linux patch timer
 
 Use a dedicated, non-shallow checkout of reviewed main at `~/homelab`.
 Install Python 3.10+, Git, kubectl, crane, cosign and the talosctl version
@@ -70,6 +84,9 @@ ordered upgrade with image pre-pulling. Check `journalctl --user -u homelab-upda
 and the private directory for completion records.
 
 ## Stop and recover
+
+Pause the local Codex task before taking over maintenance. For the optional
+Linux timer, use the procedure below.
 
 Disable future runs with `systemctl --user disable --now homelab-update.timer`.
 If a pending marker exists, investigate node versions, boot IDs, etcd,

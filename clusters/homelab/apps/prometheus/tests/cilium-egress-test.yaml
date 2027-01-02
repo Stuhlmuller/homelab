@@ -89,3 +89,30 @@ tests:
       - expr: *invalid
         eval_time: 7m30s
         exp_samples: *firing
+  - interval: 30s
+    input_series:
+      - series: 'up{job="hubble-egress",node="worker"}'
+        values: '1x16'
+      - series: 'cilium_drop_count_total{job="cilium-egress",direction="EGRESS",node="worker",reason="Unsupported L3 protocol"}'
+        values: '100x10 103x2 104x3'
+      - series: 'hubble_flows_processed_total{job="hubble-egress",node="worker",type="Drop",protocol="ICMPv6",verdict="DROPPED",source_ip="fe80::1"}'
+        values: '_x11 2x5'
+      - series: 'hubble_flows_processed_total{job="hubble-egress",node="worker",type="Drop",protocol="UDP",verdict="DROPPED",source_ip="fe80::2"}'
+        values: '_x11 1x5'
+      - series: 'cilium_drop_count_total{job="cilium-egress",direction="EGRESS",node="worker",reason="Policy denied"}'
+        values: '0x10 3x2 4x3'
+      - series: 'hubble_flows_to_world_total{job="hubble-egress",node="worker",traffic_direction="egress",reason="POLICY_DENIED",source="home-assistant/home-assistant",destination_ip="255.255.255.255",protocol="UDP",port="1900"}'
+        values: '_x11 2x5'
+      - series: 'hubble_drop_total{job="hubble-egress",node="worker",traffic_direction="egress",reason="POLICY_DENIED",source="tailscale/ts-tailnet-dns-abcde",destination_ip="10.97.225.203",protocol="ICMPv4"}'
+        values: '_x11 4x2 6x3'
+      - series: 'hubble_flows_processed_total{job="hubble-egress",node="worker",type="Drop",protocol="ICMPv4",verdict="DROPPED",source_ip="10.245.1.18"}'
+        values: '_x11 4x5'
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="CiliumEgressDropped"})'
+        eval_time: 6m
+        exp_samples: []
+      - expr: 'count(ALERTS{alertname="CiliumEgressDropped"})'
+        eval_time: 7m
+        exp_samples:
+          - labels: '{}'
+            value: 2

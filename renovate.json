@@ -16,38 +16,6 @@
   "pinDigests": true,
   "packageRules": [
     {
-      "matchFileNames": [
-        "platform/versions.yaml"
-      ],
-      "automerge": false,
-      "groupName": null,
-      "addLabels": [
-        "platform",
-        "maintenance"
-      ],
-      "separateMinorPatch": true,
-      "separateMultipleMinor": true,
-      "minimumReleaseAge": "7 days",
-      "internalChecksFilter": "strict"
-    },
-    {
-      "matchFileNames": [
-        "platform/versions.yaml"
-      ],
-      "automerge": false,
-      "groupName": null,
-      "addLabels": [
-        "platform",
-        "maintenance"
-      ],
-      "matchUpdateTypes": [
-        "minor",
-        "major"
-      ],
-      "dependencyDashboardApproval": true,
-      "minimumReleaseAge": "14 days"
-    },
-    {
       "matchManagers": [
         "dockerfile"
       ],
@@ -225,30 +193,6 @@
     ]
   },
   "customManagers": [
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^platform\\/versions\\.yaml$/"
-      ],
-      "matchStrings": [
-        "(?:^|\\n)talos: (?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)"
-      ],
-      "datasourceTemplate": "github-releases",
-      "depNameTemplate": "siderolabs/talos",
-      "versioningTemplate": "semver"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^platform\\/versions\\.yaml$/"
-      ],
-      "matchStrings": [
-        "(?:^|\\n)kubernetes: (?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)"
-      ],
-      "datasourceTemplate": "github-releases",
-      "depNameTemplate": "kubernetes/kubernetes",
-      "versioningTemplate": "semver"
-    },
     {
       "customType": "regex",
       "managerFilePatterns": [

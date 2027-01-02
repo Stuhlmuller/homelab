@@ -54,10 +54,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/uptime-kuma/stack.hcl
   - id: openwiki-source-c0298bf2a9abe434d64356e2
     resource: repo://IaC/terragrunt-catalog/modules/argocd-application-kubernetes/main.tf
-generated: { by: "codex", at: "2027-01-02T07:10:43.210Z" }
+generated: { by: "codex", at: "2027-01-02T07:16:37.512Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-02T07:10:43.210Z
+    at: 2027-01-02T07:16:37.512Z
 ---
 
 # Argo CD Image Updater

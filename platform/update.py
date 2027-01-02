@@ -45,15 +45,12 @@ def versions(text):
 
 
 def choose(current, desired):
-    pending = []
     for key, line in LINES.items():
         for version in (current[key], desired[key]):
             require(version.rsplit(".", 1)[0] == line, "minor change requires supervised migration")
         delta = int(desired[key].split(".")[-1]) - int(current[key].split(".")[-1])
         require(delta >= 0, "refusing downgrade")
-        if delta:
-            pending.append(key)
-    return next(iter(pending), None)
+    return next((key for key in LINES if desired[key] != current[key]), None)
 
 
 def inventory(nodes, api):
@@ -62,7 +59,7 @@ def inventory(nodes, api):
     for node in nodes:
         name, status = node["metadata"]["name"], node["status"]
         internal = [a["address"] for a in status["addresses"] if a["type"] == "InternalIP"]
-        require(name not in result and internal == [NODES[name]] and
+        require(name in NODES and name not in result and internal == [NODES[name]] and
                 ("node-role.kubernetes.io/control-plane" in node["metadata"]["labels"]) == (name == "acer"),
                 "unexpected node identity")
         require(not node["spec"].get("unschedulable") and any(
@@ -88,7 +85,7 @@ def talos(node, *args, timeout=900):
 
 def healthy():
     talos("acer", "health", "--control-plane-nodes", NODES["acer"],
-          "--worker-nodes", ",".join(list(NODES.values())[:-1]), "--wait-timeout", "5m")
+          "--worker-nodes", ",".join(ip for name, ip in NODES.items() if name != "acer"), "--wait-timeout", "5m")
     require(run("kubectl", "get", "--raw=/readyz") == "ok", "API unavailable")
     alerts = json.loads(run("kubectl", "get", "--raw=" + PROM + "alerts"))
     require(alerts["status"] == "success" and not any(
@@ -119,7 +116,7 @@ def render(desired, directory):
     choose(desired, desired)
     directory.mkdir(mode=0o700)
     version = desired["talos"]
-    ref = installer(version)
+    ref = installer(version, offline=True)
     (directory / f"talos-{version.removeprefix('v')}.yaml").write_text(
         f"machine:\n  install:\n    image: {ref}\n")
     version = desired["kubernetes"]
@@ -132,13 +129,13 @@ def render(desired, directory):
         (directory / f"{prefix}kubernetes-{version.removeprefix('v')}.yaml").write_text(content)
 
 
-def installer(version):
+def installer(version, *, offline=False):
     digest = run("crane", "digest", INSTALLER + ":" + version)
     require(re.fullmatch(r"sha256:[0-9a-f]{64}", digest), "invalid installer digest")
     ref = INSTALLER + "@" + digest
     pin = ROOT / f"clusters/homelab/talos/patches/talos-{version.removeprefix('v')}.yaml"
-    if pin.exists():
-        require(f"image: {INSTALLER}:{version}@{digest}" in pin.read_text(),
+    if not offline or pin.exists():
+        require(pin.is_file() and f"    image: {INSTALLER}:{version}@{digest}" in pin.read_text().splitlines(),
                 "installer differs from reviewed offline pin")
     run("cosign", "verify", "--certificate-identity-regexp", r"@siderolabs\.com$",
         "--certificate-oidc-issuer", "https://accounts.google.com", ref)
@@ -209,6 +206,7 @@ def execute(key, target, nodes, api, sha, state):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="check live health without upgrading")
     mode.add_argument("--render", type=Path, metavar="NEW_DIRECTORY")
     mode.add_argument("--apply", type=Path, metavar="PRIVATE_BACKUP_DIRECTORY")
     args = parser.parse_args()
@@ -232,6 +230,10 @@ def main():
         desired = versions((ROOT / "platform/versions.yaml").read_text())
     nodes, api = observe()
     require(len({v for v, _ in nodes.values()}) == 1, "mixed Talos versions")
+    if args.check:
+        healthy()
+        print("Platform health checks passed")
+        return
     current = {"talos": nodes["acer"][0], "kubernetes": api}
     key = choose(current, desired)
     print("Current", current, "desired", desired, "next", key, flush=True)
