@@ -1,0 +1,14 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: seerr-backup
+  namespace: media
+spec:
+  groups:
+    - name: seerr.backup
+      rules:
+        - record: homelab_cronjob:recovery_max_age_seconds
+          expr: vector(27 * 60 * 60)
+          labels:
+            namespace: media
+            cronjob: seerr-backup

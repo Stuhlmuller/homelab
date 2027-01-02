@@ -14,6 +14,10 @@ sources:
     resource: repo://clusters/homelab/apps/homepage/gateway.cjs
   - id: openwiki-source-ca4271752d0cae359d7ce8c7
     resource: repo://clusters/homelab/apps/homepage/templates/deployment.yaml
+  - id: openwiki-source-144ae7d73b3d2b447d169298
+    resource: repo://clusters/homelab/apps/istio/istio-podmonitors.yaml
+  - id: openwiki-source-4f0cd00a83fdfe525eae3761
+    resource: repo://clusters/homelab/apps/istio/kustomization.yaml
   - id: openwiki-source-1a1a01e3db3c30a111cb3145
     resource: repo://clusters/homelab/apps/openclaw/assistant/config.json
   - id: openwiki-source-b26876230e53fd853d7bcbea
@@ -24,10 +28,10 @@ sources:
     resource: repo://clusters/homelab/apps/renovate/kustomization.yaml
   - id: openwiki-source-8412fea3ae511bb478ea11c7
     resource: repo://clusters/homelab/apps/sonarr/values.yaml
-generated: { by: "codex", at: "2027-01-01T01:14:04.841Z" }
+generated: { by: "codex", at: "2027-01-02T05:42:44.513Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-02T05:09:00.257Z
+    at: 2027-01-02T05:42:44.513Z
 ---
 
 # Application Notes
@@ -114,7 +118,7 @@ The [media backup retirement](../guides/media-cloud-backup.md) covers the former
 The Kiali server and operator are removed from desired state along with their
 routes and access rules. Uptime Kuma retains a paused workload monitor for
 history. Prometheus continues scraping Istio through the
-[Istio PodMonitors](../../clusters/homelab/apps/prometheus/istio-podmonitors.yaml).
+[Istio PodMonitors](../../clusters/homelab/apps/istio/istio-podmonitors.yaml).
 
 ### Historical mesh visibility incidents
 
@@ -285,10 +289,10 @@ current load before changing the CPU cap.
 ## Prometheus
 
 Prometheus owns the durable notification path from in-cluster alert rules to
-Alertmanager and its native Discord receiver. It selects repo-owned `ServiceMonitor`
-objects and repo-owned `PrometheusRule` objects in the `monitoring` namespace
-without requiring Helm release labels, so cross-workload alert coverage can
-live beside the responsible application manifests.
+Alertmanager and its native Discord receiver. Put specialized checks in the
+owning app's overlay. Prometheus selects rules across namespaces and restricts
+ServiceMonitor discovery to the [configured namespaces](../../clusters/homelab/apps/prometheus/values.yaml).
+Check target discovery after moving a monitor.
 
 The [Prometheus server policy](../../clusters/homelab/apps/prometheus/server-policy.yaml)
 selects the server StatefulSet's service account and operator label. Grafana,
@@ -304,7 +308,7 @@ before and after enforcement, and verify Grafana queries and the Uptime Kuma
 check.
 
 Argo CD application health and sync alerting has a Prometheus-native safety
-net in `clusters/homelab/apps/prometheus/argocd-prometheusrules.yaml`. Keep
+net in `clusters/homelab/argocd/self-management/argocd-prometheusrules.yaml`. Keep
 that rule file aligned with the Grafana-managed Argo CD alerts, but do not
 depend on Grafana rule evaluation for the only Argo CD notification path. After
 rollout, validate that the `argocd-application-health` `PrometheusRule` is

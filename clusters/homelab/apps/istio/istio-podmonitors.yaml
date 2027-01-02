@@ -2,7 +2,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
 metadata:
   name: istio-ztunnel
-  namespace: monitoring
+  namespace: istio-system
   labels:
     release: prometheus
     app.kubernetes.io/part-of: istio
@@ -21,7 +21,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
 metadata:
   name: istio-envoy
-  namespace: monitoring
+  namespace: istio-system
   labels:
     release: prometheus
     app.kubernetes.io/part-of: istio
@@ -40,7 +40,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
 metadata:
   name: istiod
-  namespace: monitoring
+  namespace: istio-system
   labels:
     release: prometheus
     app.kubernetes.io/part-of: istio

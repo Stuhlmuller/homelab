@@ -2,7 +2,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: argocd-application-controller
-  namespace: monitoring
+  namespace: argocd
   labels:
     app.kubernetes.io/name: argocd-application-controller
     app.kubernetes.io/part-of: argocd
@@ -26,7 +26,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: argocd-repo-server
-  namespace: monitoring
+  namespace: argocd
   labels:
     app.kubernetes.io/name: argocd-repo-server
     app.kubernetes.io/part-of: argocd
@@ -50,7 +50,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: argocd-server
-  namespace: monitoring
+  namespace: argocd
   labels:
     app.kubernetes.io/name: argocd-server
     app.kubernetes.io/part-of: argocd
@@ -69,20 +69,3 @@ spec:
       path: /metrics
       interval: 30s
       honorLabels: false
----
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
-metadata:
-  name: image-promotion
-  namespace: monitoring
-  labels:
-    homelab.stuhlmuller.dev/cluster: homelab
-spec:
-  namespaceSelector:
-    matchNames: [argocd]
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: image-promotion-metrics
-  endpoints:
-    - port: http-metrics
-      interval: 1m

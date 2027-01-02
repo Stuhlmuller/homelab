@@ -1,4 +1,4 @@
-rule_files: [argocd.yaml]
+rule_files: [argocd.yaml, promotion.yaml]
 evaluation_interval: 1m
 tests:
   - interval: 1m

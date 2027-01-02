@@ -8,8 +8,12 @@ sources:
     resource: repo://clusters/homelab/apps/homepage/access.json
   - id: openwiki-source-3b6af3eaae778163abccf7af
     resource: repo://clusters/homelab/apps/maintainerr/networkpolicy.yaml
+  - id: openwiki-source-65960680fcfe19c7890857e0
+    resource: repo://clusters/homelab/apps/prometheus/job-prometheusrules.yaml
   - id: openwiki-source-b0f5f10bed10ce59debb3f73
     resource: repo://clusters/homelab/apps/seerr/backup-cronjob.yaml
+  - id: openwiki-source-8f11554fce30517c8b16736b
+    resource: repo://clusters/homelab/apps/seerr/backup-monitor.yaml
   - id: openwiki-source-f73e0e790899320eafa53319
     resource: repo://clusters/homelab/apps/seerr/backup-pvc.yaml
   - id: openwiki-source-ff95f25900efd6e7c38f0c43
@@ -26,10 +30,10 @@ sources:
     resource: repo://IaC/homelab/us-west-2/apps/seerr/stack.hcl
   - id: openwiki-source-2920a01be3fb4c9b893d1acd
     resource: repo://scripts/pocket-id-clients.py
-generated: { by: "codex", at: "2026-12-28T04:54:57.657Z" }
+generated: { by: "codex", at: "2027-01-02T05:42:44.513Z" }
 verified:
   - by: openwiki/0.7.0
-    at: 2027-01-02T04:20:58.378Z
+    at: 2027-01-02T05:42:44.513Z
 ---
 
 # Seerr
@@ -146,7 +150,8 @@ publication. The [original claim](../../clusters/homelab/apps/seerr/backup-pvc.y
 Settings include account and integration secrets. Limit archive access to
 authorized operators.
 
-`SeerrBackupOverdue` fires when the active schedule goes more than 27 hours
+`DailyRecoveryJobOverdue` uses the [Seerr deadline](../../clusters/homelab/apps/seerr/backup-monitor.yaml)
+and fires when the active schedule goes more than 27 hours
 without a successful backup, including a new schedule that never ran. Inspect
 the CronJob's last success, recent Jobs, and backup claim. A missed schedule
 can leave no Job to inspect.

@@ -1,0 +1,34 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: image-promotion
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: image-promotion
+    app.kubernetes.io/part-of: argocd-image-updater
+    homelab.stuhlmuller.dev/cluster: homelab
+spec:
+  groups:
+    - name: homelab.image-promotion
+      interval: 1m
+      rules:
+        - alert: ImageUpdaterSkipped
+          expr: |
+            time() - max by (namespace, application, alias) (homelab_image_promotion_progress_timestamp_seconds) > 1800
+          for: 10m
+          labels:
+            severity: warning
+            managed_by: prometheus-rule
+          annotations:
+            summary: Image Updater skipped {{ $labels.application }} / {{ $labels.alias }}.
+            description: Check promotion history, registry credentials, recovery gates and the last verified manifest request.
+            runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/argocd-image-updater.md#diagnose-an-empty-tag-list
+        - alert: ImageUpdaterPromotionMetricsMissing
+          expr: absent(homelab_image_promotion_progress_timestamp_seconds)
+          for: 15m
+          labels:
+            severity: warning
+            managed_by: prometheus-rule
+          annotations:
+            summary: Image Updater promotion metrics are missing.
+            description: Check the promotion container and Prometheus scrape before relying on skipped update alerts.

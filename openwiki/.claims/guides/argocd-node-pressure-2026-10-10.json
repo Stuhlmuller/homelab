@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:010bd4627a4df63e40b35212e077097b045cf3bc6135ac0930ee91dbd75d9011",
+  "claims": [
+    {
+      "id": "claim_848365ea42f5493bb7e14d56fd9788c4",
+      "statement": "Argo CD application progression is monitored for a 30-minute stall.",
+      "evidence": [
+        {
+          "resource": "repo://clusters/homelab/argocd/self-management/argocd-prometheusrules.yaml#L58-L60",
+          "version": "repo-lines-v1:sha256:2beac2dbb2e1a786dee3bd9e3a6b3f726d64dbc87135149820be6b78b2544364:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc0Zjk4MjMxNGRiMDg4OTVmMWQyZDk3OWExODEwZDFlZDdhMjJkNDFlOGY4OWExODYwZmRhNzBlZGVjN2IzOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGM0ZjgzODY2ZjY0ZWI0YWVjOWE5MzJmMDU5NTk3MmZiNDUxZTRhNWY5NDAxNzNmMDk5ZmIwNjBlZWVhZmRmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTZlMGQ1Y2I0YzJkMGY3YmQ4MzBlMGM0MGRiYWFkMTU3Yzk2ZGY0NDIxYTQ0YTBjNmY0NmJhMmVhODM1OTdiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTQ4OGZiM2NhZjRlZGI2OWRjYTQ0ZjUyZWNlYzRiMmVlZWZmNjRhMjJhZDg1MzE1ZWY5MmMyMTMzYzhjMDZkMiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.0",
+    "at": "2027-01-02T05:42:44.513Z"
+  }
+}

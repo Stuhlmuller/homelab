@@ -4,6 +4,8 @@ kind: Kustomization
 components:
   - ../../components/mesh-default-deny-from-namespace
 resources:
+  - argocd-servicemonitors.yaml
+  - argocd-prometheusrules.yaml
   - namespace.yaml
   - default-appproject.yaml
   - appproject.yaml

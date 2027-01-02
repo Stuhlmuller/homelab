@@ -101,7 +101,7 @@ grafana.ini:
     skip_org_role_sync: false
     use_pkce: true
 podAnnotations:
-  homelab.rst.io/alerting-provisioning-version: "27"
+  homelab.rst.io/alerting-provisioning-version: "28"
 plugins:
   - elasticsearch@12.10.0@http://nora.nora.svc.cluster.local:4000/raw/grafana/elasticsearch-12.10.0.zip
   - grafana-advisor-app@1.1.4@http://nora.nora.svc.cluster.local:4000/raw/grafana/grafana-advisor-app-1.1.4.zip
@@ -297,6 +297,10 @@ alerting:
           - node
           - condition
           - namespace
+          - deployment
+          - statefulset
+          - persistentvolumeclaim
+          - service
           - pod
           - container
           - app
@@ -422,7 +426,8 @@ alerting:
                     type: prometheus
                     uid: prometheus
                   editorMode: code
-                  expr: count(up == 0)
+                  expr: |
+                    count by (namespace, service, job, pod, instance) (up == 0)
                   instant: true
                   intervalMs: 1000
                   legendFormat: Down targets
@@ -478,6 +483,8 @@ alerting:
             execErrState: Alerting
             for: 10m
             annotations:
+              discord_firing: Scrape target down
+              discord_resolved: Scrape target recovered
               summary: One or more Prometheus scrape targets are down.
               runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/validation-runbook.md
             labels:
@@ -626,6 +633,8 @@ alerting:
             execErrState: Alerting
             for: 5m
             annotations:
+              discord_firing: Container crash looping
+              discord_resolved: Container recovered
               summary: One or more Kubernetes pod containers are stuck in CrashLoopBackOff.
               runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/validation-runbook.md
             labels:
@@ -646,32 +655,24 @@ alerting:
                     uid: prometheus
                   editorMode: code
                   expr: |
+                    max by (namespace, statefulset) (
+                      kube_statefulset_replicas{statefulset=~"(.+-)?postgres(-.+)?"} > 0
+                    )
+                    unless on (namespace, statefulset)
                     (
-                      sum by (namespace, pod, container) (
-                        increase(prober_probe_total{
-                          container="postgres",
-                          namespace=~"affine|automation|media",
-                          pod=~"affine-postgres-0|media-postgres-local-0|n8n-postgres-0",
-                          probe_type="Readiness",
-                          result="successful"
-                        }[2m])
-                      ) == bool 0
-                    )
-                    or
-                    sum by (namespace, pod, container) (
-                      absent_over_time(prober_probe_total{namespace="affine",pod="affine-postgres-0",container="postgres",probe_type="Readiness",result="successful"}[2m])
-                    )
-                    or
-                    sum by (namespace, pod, container) (
-                      absent_over_time(prober_probe_total{namespace="automation",pod="n8n-postgres-0",container="postgres",probe_type="Readiness",result="successful"}[2m])
-                    )
-                    or
-                    sum by (namespace, pod, container) (
-                      absent_over_time(prober_probe_total{namespace="media",pod="media-postgres-local-0",container="postgres",probe_type="Readiness",result="successful"}[2m])
+                      count by (namespace, statefulset) (
+                        label_replace(
+                          group by (namespace, pod, owner_name) (kube_pod_owner{owner_kind="StatefulSet",owner_is_controller="true"})
+                          and on (namespace, pod)
+                          (increase(prober_probe_total{container="postgres",probe_type="Readiness",result="successful"}[2m]) > 0),
+                          "statefulset", "$1", "owner_name", "(.+)"
+                        )
+                      ) >= on (namespace, statefulset)
+                      max by (namespace, statefulset) (kube_statefulset_replicas)
                     )
                   instant: true
                   intervalMs: 1000
-                  legendFormat: '{{ "{{" }} namespace {{ "}}" }}/{{ "{{" }} pod {{ "}}" }} readiness unavailable'
+                  legendFormat: '{{ "{{" }} namespace {{ "}}" }}/{{ "{{" }} statefulset {{ "}}" }} readiness unavailable'
                   maxDataPoints: 43200
                   range: false
                   refId: A
@@ -722,8 +723,10 @@ alerting:
             execErrState: Alerting
             for: 3m
             annotations:
+              discord_firing: PostgreSQL unavailable
+              discord_resolved: PostgreSQL recovered
               summary: A monitored PostgreSQL database has no recent successful readiness probes.
-              description: The AFFiNE, n8n, or media PostgreSQL target has a stalled success counter or no success samples in the two-minute window. Inspect the labeled Pod and kubelet probe scrape before recovery.
+              description: Fewer PostgreSQL pods passed readiness in the last two minutes than the StatefulSet requests. Check its pods and kubelet probe scrapes.
               runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/monitoring-resource-requests.md#postgresql-readiness-alert
             labels:
               severity: critical
@@ -913,6 +916,8 @@ alerting:
             execErrState: Alerting
             for: 5m
             annotations:
+              discord_firing: Deployment unavailable
+              discord_resolved: Deployment recovered
               summary: A Kubernetes Deployment has desired replicas but no available replicas.
               runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/guides/validation-runbook.md
             labels:
@@ -1016,10 +1021,13 @@ alerting:
                     type: prometheus
                     uid: prometheus
                   editorMode: code
-                  expr: max(100 * (1 - kubelet_volume_stats_available_bytes{namespace=~"monitoring|media|automation|ai"} / kubelet_volume_stats_capacity_bytes{namespace=~"monitoring|media|automation|ai"}))
+                  expr: |
+                    max by (namespace, persistentvolumeclaim) (
+                      100 * (1 - kubelet_volume_stats_available_bytes / (kubelet_volume_stats_capacity_bytes > 0))
+                    )
                   instant: true
                   intervalMs: 1000
-                  legendFormat: Max PVC used percent
+                  legendFormat: PVC used percent
                   maxDataPoints: 43200
                   range: false
                   refId: A
@@ -1072,6 +1080,8 @@ alerting:
             execErrState: Alerting
             for: 15m
             annotations:
+              discord_firing: PVC space low or metrics unavailable
+              discord_resolved: PVC monitoring recovered
               summary: PVC filesystem usage exceeds 85 percent, or capacity metrics are unavailable.
               description: Missing metrics do not prove disk exhaustion. Check the PVC usage query and kubelet metrics before diagnosing capacity. NFS subdirectory claims report their shared backing filesystem, not individual claim quotas. See the storage metrics runbook for the Kubernetes 1.34.1 collector regression and post-upgrade checks.
               runbook_url: https://github.com/Stuhlmuller/homelab/blob/main/openwiki/operations/pvc-metrics-recovery.md
@@ -1591,7 +1601,7 @@ alerting:
                     type: prometheus
                     uid: prometheus
                   editorMode: code
-                  expr: kube_node_status_condition{node=~"acer|zimaboard-0|zimaboard-1|zimaboard-2",condition="Ready",status="true"} == bool 0
+                  expr: kube_node_status_condition{node!="",condition="Ready",status="true"} == bool 0
                   instant: true
                   intervalMs: 1000
                   legendFormat: '{{ "{{" }} node {{ "}}" }} Ready=false'
@@ -1665,7 +1675,7 @@ alerting:
                     type: prometheus
                     uid: prometheus
                   editorMode: code
-                  expr: kube_node_status_condition{node=~"acer|zimaboard-0|zimaboard-1|zimaboard-2",condition=~"MemoryPressure|DiskPressure|PIDPressure|NetworkUnavailable",status="true"} == 1
+                  expr: kube_node_status_condition{node!="",condition=~"MemoryPressure|DiskPressure|PIDPressure|NetworkUnavailable",status="true"} == 1
                   instant: true
                   intervalMs: 1000
                   legendFormat: '{{ "{{" }} node {{ "}}" }} {{ "{{" }} condition {{ "}}" }}'
@@ -1742,11 +1752,11 @@ alerting:
                   expr: |
                     100 *
                     sum by (node) (
-                      rate(container_cpu_usage_seconds_total{node=~"acer|zimaboard-0|zimaboard-1|zimaboard-2",container!="",image!=""}[5m])
+                      rate(container_cpu_usage_seconds_total{node!="",container!="",image!=""}[5m])
                     )
                     /
                     max by (node) (
-                      machine_cpu_cores{node=~"acer|zimaboard-0|zimaboard-1|zimaboard-2"}
+                      machine_cpu_cores{node!=""}
                     )
                   instant: true
                   intervalMs: 1000
@@ -1824,11 +1834,11 @@ alerting:
                   expr: |
                     100 *
                     sum by (node) (
-                      container_memory_working_set_bytes{node=~"acer|zimaboard-0|zimaboard-1|zimaboard-2",container!="",image!=""}
+                      container_memory_working_set_bytes{node!="",container!="",image!=""}
                     )
                     /
                     max by (node) (
-                      machine_memory_bytes{node=~"acer|zimaboard-0|zimaboard-1|zimaboard-2"}
+                      machine_memory_bytes{node!=""}
                     )
                   instant: true
                   intervalMs: 1000

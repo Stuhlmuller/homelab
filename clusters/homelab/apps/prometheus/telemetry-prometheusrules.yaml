@@ -1,0 +1,37 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: monitoring-coverage
+  namespace: monitoring
+spec:
+  groups:
+    - name: homelab.monitoring
+      interval: 1m
+      rules:
+        - alert: SustainedRuleEvaluationFailures
+          expr: |
+            sum by (rule_group) (increase(prometheus_rule_evaluation_failures_total[2m])) > 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Prometheus cannot evaluate a rule group.
+            description: Check failed rules in {{ $labels.rule_group }} before relying on its alerts.
+        - alert: MountedPVCMetricsMissing
+          # Some volume drivers never publish filesystem capacity.
+          expr: |
+            group by (namespace, persistentvolumeclaim) (
+              kube_pod_spec_volumes_persistentvolumeclaims_info
+              and on (namespace, pod) (kube_pod_status_phase{phase="Running"} == 1)
+              and on (namespace, persistentvolumeclaim) present_over_time(kubelet_volume_stats_capacity_bytes[24h])
+            )
+            unless on (namespace, persistentvolumeclaim)
+            (kubelet_volume_stats_available_bytes / (kubelet_volume_stats_capacity_bytes > 0))
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: A mounted PVC stopped reporting usable filesystem metrics.
+            description: Check the kubelet and driver for {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }}.
+            discord_firing: PVC metrics unavailable
+            discord_resolved: PVC metrics alert cleared
