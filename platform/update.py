@@ -154,7 +154,7 @@ def installer(version, *, offline=False):
                 "installer differs from reviewed offline pin")
     run("cosign", "verify", "--certificate-identity-regexp", r"@siderolabs\.com$",
         "--certificate-oidc-issuer", "https://accounts.google.com", ref)
-    return ref
+    return ref if offline else "harbor.stinkyboi.com/mirror/" + ref
 
 
 def wait_ready(expected, api, baseline, reboot=None):
